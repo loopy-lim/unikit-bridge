@@ -60,6 +60,10 @@ export const OPTION_INNER_KIND: Record<string, PostcardFieldKind> = {
 export type PostcardField = {
   name: string;
   kind: PostcardFieldKind;
+  /** Schema-declared default for a non-optional bool (`#[serde(default)]`).
+   * When set, an absent/undefined property encodes as this value instead of
+   * asserting isBool(). */
+  defaultBool?: boolean;
   refType?: string;
   enumVariants?: string[];
   tupleItems?: PostcardField[];

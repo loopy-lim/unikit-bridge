@@ -48,6 +48,8 @@ export function cppEncodeWithGetter(
     case 'f32':
       return `${indent}w.push_f32(unikit_f32(rt, ${get}, "${field.name}"));`;
     case 'bool':
+      if (field.defaultBool !== undefined)
+        return `${indent}{ auto _v = ${get}; w.push_bool(_v.isBool() ? _v.getBool() : ${field.defaultBool ? 'true' : 'false'}); }`;
       return `${indent}{ auto _v = ${get}.getBool(); w.push_bool(_v); }`;
     case 'string':
       return `${indent}{ auto _v = ${get}.getString(rt).utf8(rt); w.push_string(_v); }`;

@@ -37,6 +37,7 @@ export function postcardField(
   const kind = classifyPostcardField(source, definitions);
   if (!kind) return null;
   const field: PostcardField = { name, kind };
+  if (kind === 'bool' && typeof source.default === 'boolean') field.defaultBool = source.default;
   if (kind === 'enum_str') field.enumVariants = source.enum as string[];
   if (kind === 'struct' && source.$ref) field.refType = refTypeName(source.$ref);
   if (kind === 'tuple' && Array.isArray(source.items)) {
