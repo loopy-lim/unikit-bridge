@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -1007,6 +1010,8 @@ jobs:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
     needs: [changes]
     uses: ./.github/workflows/miri.yml
+    permissions:
+      contents: read
     with:
       candidate_sha: ${{ github.sha }}
 
@@ -1014,6 +1019,8 @@ jobs:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
     needs: [changes]
     uses: ./.github/workflows/sanitizer.yml
+    permissions:
+      contents: read
     with:
       candidate_sha: ${{ github.sha }}
 
@@ -1021,6 +1028,8 @@ jobs:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
     needs: [changes]
     uses: ./.github/workflows/fuzz.yml
+    permissions:
+      contents: read
     with:
       candidate_sha: ${{ github.sha }}
 

@@ -1,5 +1,8 @@
 name: Benchmark
 
+permissions:
+  contents: read
+
 # 벤치마크 회귀 감지 (masterplan 4-2). 수동 트리거 + main 머지 후 선택 실행.
 # criterion 결과를 GitHub Steps summary 로 남긴다. 성능 회귀 임계 초과 시
 # (criterion 기본 임계) job 을 실패시켜 가시화한다.

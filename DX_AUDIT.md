@@ -1,5 +1,7 @@
 # unikit-bridge DX 감사 최종 보고서
 
+> 이 2026-09 보고서의 `packages/<pkg>/src/` 경로는 2026-11-13 통합 전 기준이다. 현재 위치는 `packages/rustra/src/<pkg>/`다.
+
 - 작업 ID: `integrate-report` — 4개 분야 감사의 상위 불편 포인트 취합
 - 소스: `.loop-dx/audit-onboarding.md`, `.loop-dx/audit-devloop.md`, `.loop-dx/audit-errors.md`, `.loop-dx/audit-consumer.md`
 - 대상: unikit-bridge 모노레포 (Rust 코어 + TS 코드젠/어댑터 브릿지 프레임워크)
@@ -248,7 +250,7 @@
 | M8   | ✅ 완료 | `packages/devtools` — `timeline-report.ts` 등 프레임 포렌식 필드 additive 확장 + 테스트                                                                                                                                                                                                                                            |
 | M9   | ✅ 완료 | 4개 호스트 엔트리(node/bun/tauri/react-native) 옵션 정합화, 전 예제 generated 재생성                                                                                                                                                                                                                                               |
 | M10  | ✅ 완료 | CONTRIBUTING에 tauri 시스템 의존성 사전조건 명시, CI ts-checks 선두 `test:fast` 스모크                                                                                                                                                                                                                                             |
-| S1   | ✅ 완료 | `crates/unikit-bridge/src/codegen_names.rs` 등 — 타입명 정화(예약어/내장명 회피), 하위 호환 alias 유지, 전 예제 generated 갱신                                                                                                                                                                                                            |
+| S1   | ✅ 완료 | `crates/unikit-bridge/src/codegen_names.rs` 등 — 타입명 정화(예약어/내장명 회피), 하위 호환 alias 유지, 전 예제 generated 갱신                                                                                                                                                                                                     |
 | S2   | ✅ 완료 | 우산 3계층 재정의(test/test:local/test:compat), PR 필수 게이트 Linux-safe 교체, `docs/gate-map.md` 갱신                                                                                                                                                                                                                            |
 | S3   | ✅ 완료 | 중복 2쌍 제거(`test:runtime:bun-ffi`, `bench:bun` 소멸 확인), 스크립트 정리                                                                                                                                                                                                                                                        |
 | S4   | ✅ 완료 | `docs/function-registration.md`(en/ko) — 두 저작 모델 기능 지원 매트릭스 표                                                                                                                                                                                                                                                        |

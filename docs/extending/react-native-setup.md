@@ -68,8 +68,7 @@ usually unnecessary.
 Add the dependencies with Bun 1.4 or later, then run setup:
 
 ```bash
-bun add @unikit-bridge/react-native@0.10.0 @unikit-bridge/types@0.12.1
-bun add -d @unikit-bridge/cli@0.12.0
+bun add @unikit-bridge/rustra@0.13.0
 bunx --bun unikit setup --config unikit.json
 ```
 
@@ -90,7 +89,7 @@ bun run unikit:ios      # Prepare iOS Pods
 These scripts do not install or launch the app. If an existing customized script
 conflicts, use the preparation command printed by setup. RN-only apps use setup
 without `--run`; `--run` executes a Node/Bun project's `demo` script.
-Update the JS packages and native Unikit 0.12.0 together, then rebuild the app.
+Update the JS packages and native Unikit 0.13.0 together, then rebuild the app.
 Setup success, registry publication and command results on a simulator/device
 are separate checks.
 

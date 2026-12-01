@@ -62,8 +62,7 @@ target 이름은 Cargo metadata에서 추론하므로 보통 `rustLibrary`는 �
 Bun 1.4 이상으로 의존성을 추가한 뒤 setup을 실행합니다.
 
 ```bash
-bun add @unikit-bridge/react-native@0.10.0 @unikit-bridge/types@0.12.1
-bun add -d @unikit-bridge/cli@0.12.0
+bun add @unikit-bridge/rustra@0.13.0
 bunx --bun unikit setup --config unikit.json
 ```
 
@@ -82,7 +81,7 @@ bun run unikit:ios      # iOS Pods 준비
 이 스크립트는 앱을 설치하거나 실행하지 않습니다. 기존 커스텀 스크립트와 충돌하면
 setup이 출력한 준비 명령을 사용합니다. RN만 설정한 앱은 `setup --run` 대신 setup만
 실행합니다. `--run`은 Node/Bun 프로젝트의 `demo` 스크립트용입니다.
-JS 패키지와 네이티브 Unikit 0.12.0을 함께 갱신하고 앱을 다시 빌드해야 합니다.
+JS 패키지와 네이티브 Unikit 0.13.0을 함께 갱신하고 앱을 다시 빌드해야 합니다.
 setup 성공, registry 발행, Simulator·실기기 명령 검증은 각각 별도의 확인입니다.
 
 생성 결과는 기본적으로 다음과 같습니다.

@@ -213,7 +213,7 @@ Release 워크플로를 가리키는 trusted publisher) GitHub Actions가 워크
 ## 4단계 — rollback
 
 - **npm registry**: Bun에는 dist-tag 변경 명령이 없으므로 이 관리 작업만
-  `bunx --bun npm dist-tag add @unikit-bridge/node@<previous> latest`로 실행한다 — dist-tag 되돌리기로 즉시
+  `bunx --bun npm dist-tag add @unikit-bridge/rustra@<previous> latest`로 실행한다 — dist-tag 되돌리기로 즉시
   rollback (패키지 자체는 삭제하지 않는다). 전 패키지 동일 적용.
 - **crates.io**: 불가 (버전 영구). `cargo update --precise <previous>`를 사용자 안내로 대체.
 - **깃**: 버전 커밋 revert 후 반드시 다음 patch 버전으로 재발행한다(같은 버전 재발행 불가).

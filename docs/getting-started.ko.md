@@ -4,16 +4,16 @@
 
 여러 인자와 일반 반환값을 사용하는 API는 [일반 함수 등록](./function-registration.ko.md)을 참고하세요.
 
-> **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 아래에 명시한 독립 npm 패키지 버전을
-> 대상으로 한다. 네이티브 라이브러리·JS 패키지·생성물을 함께 갱신한다.
-> [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
+> **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 npm 패키지 `@unikit-bridge/rustra@0.13.0`을
+> 대상으로 한다. 네이티브 라이브러리·npm 패키지·생성물을 함께 갱신한다.
+> [패키지 통합](migrations/package-consolidation.ko.md)과 [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
 
 unikit는 Rust 패키지를 한 번 정의하면 Node, Bun, Tauri, React Native 어디에서나 동작하는 TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크다.
 
 이 가이드는 unikit를 처음 사용하는 개발자가 10분 안에 첫 패키지를 만들고 TypeScript 클라이언트를 생성하는 것을 목표로 한다.
 
-> 용어: **unikit**는 Rust 크레이트와 npm 스코프(`@unikit-bridge/*`), **unikit-bridge**는
-> 이 저장소를 가리킨다. 같은 프로젝트의 두 이름이다.
+> 용어: **unikit**는 프로젝트와 CLI의 이름이고 Rust 크레이트는 **`unikit-bridge`**다.
+> TypeScript는 **`@unikit-bridge/rustra`**의 하위 경로(`/node`, `/types` 등)로 제공한다.
 
 ## 전제 조건
 
