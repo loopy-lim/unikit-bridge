@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Play } from 'lucide-react';
+import { Check, ChevronDown, Play } from 'lucide-react';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { compileFormula } from '../../playground-core/formula.mjs';
 
@@ -29,7 +29,7 @@ function integer(raw: string, min: number, max: number) {
   return Number.isInteger(value) && value >= min && value <= max ? value : null;
 }
 
-const fieldClass = 'playground-field h-11 min-w-0 w-full rounded-md px-2.5 text-base';
+const fieldClass = 'playground-field h-11 min-w-0 w-full rounded-md text-base';
 const labelClass = 'grid min-w-0 gap-1.5 text-sm font-medium';
 const stageIndex = { idle: -1, compile: 0, load: 1, invoke: 2, success: 3 } as const;
 
@@ -91,9 +91,12 @@ export function Playground({ children }: { children: ReactNode }) {
             <legend className="mb-2 text-sm font-semibold">01 수식 만들기</legend>
             <label className={labelClass}>
               연산자
-              <select value={operator} onChange={event => { setOperator(event.target.value as Operator); resetResult(); }} className={fieldClass}>
-                {Object.entries(operators).map(([name, item]) => <option key={name} value={name}>{item.label} ({item.sign})</option>)}
-              </select>
+              <span className="relative min-w-0">
+                <select value={operator} onChange={event => { setOperator(event.target.value as Operator); resetResult(); }} className={`${fieldClass} playground-select`}>
+                  {Object.entries(operators).map(([name, item]) => <option key={name} value={name}>{item.label} ({item.sign})</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute inset-e-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              </span>
             </label>
             <label className={labelClass}>
               더할 상수
