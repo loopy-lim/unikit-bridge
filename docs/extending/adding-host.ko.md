@@ -314,7 +314,7 @@ builder.run(tauri::generate_context!()).expect("failed to run");
 // examples/calculator/apps/<host>-app.ts
 import { addNumbers } from '../generated/commands.js';
 import { createMyHostEngine } from '../../../packages/myhost/src/index.js';
-import { configure } from '@unikit-bridge/types';
+import { configure } from '@unikit-bridge/rustra/types';
 
 // transport 구현
 const engine = createMyHostEngine({
@@ -343,7 +343,7 @@ console.log(`<host> runtime result: ${result.value}`);
 // examples/calculator/apps/<host>-app.ts (모킹 버전)
 import { addNumbers } from '../generated/commands.js';
 import { createMyHostEngine } from '../../../packages/myhost/src/index.js';
-import { configure } from '@unikit-bridge/types';
+import { configure } from '@unikit-bridge/rustra/types';
 
 const calls: Array<{ command: string; args: unknown }> = [];
 
@@ -446,7 +446,7 @@ Electron은 Node.js 기반이므로 subprocess stdio로 시작:
 import { spawnSync } from 'node:child_process';
 import { addNumbers } from '../generated/commands.js';
 import { createElectronEngine } from '../../../packages/electron/src/index.js';
-import { configure } from '@unikit-bridge/types';
+import { configure } from '@unikit-bridge/rustra/types';
 
 const engine = createElectronEngine({
   invoke(command, args) {

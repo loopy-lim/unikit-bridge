@@ -97,13 +97,13 @@ and only when a native cancellation handle exists, does it propagate into Rust.
 ### Command Helper Usage Example
 
 Each command helper generated in `commands.ts` does not take an engine directly —
-it calls the generated paths from `@unikit-bridge/types` (`invokeGenerated*`). The default
+it calls the generated paths from `@unikit-bridge/rustra/types` (`invokeGenerated*`). The default
 platform entry point registers `configureLazy()`, and the first call installs the
 engine exactly once. Manual `configure(engine)` is an explicit override.
 
 ```ts
 // examples/calculator/generated/commands.ts (auto-generated, slightly simplified)
-import { createGeneratedFields2 } from '@unikit-bridge/types';
+import { createGeneratedFields2 } from '@unikit-bridge/rustra/types';
 
 export const addNumbers = createGeneratedFields2<AddNumbersInput, AddNumbersOutput>(
   1,
@@ -119,8 +119,8 @@ Usage example (Tauri):
 ```ts
 // examples/tauri-calculator/src/app.ts
 import { addNumbers } from '../../calculator/generated/commands.js';
-import { createTauriEngine } from '../../../packages/tauri/src/index.js';
-import { configure } from '@unikit-bridge/types';
+import { createTauriEngine } from '../../../packages/rustra/src/tauri/index.js';
+import { configure } from '@unikit-bridge/rustra/types';
 
 const engine = createTauriEngine({ invoke: window.__TAURI__.core.invoke });
 configure(engine); // installs the engine into the global invoke
@@ -194,7 +194,7 @@ Provides the core types and logic.
 | `PackageBuilder`   | Created with `Package::builder(id)`. Register commands with `.command_fn(handler)` / `.command(name, handler)`, then `.build()`                                                                                                                                                 |
 | `GeneratedPackage` | The result of `generate_typescript()`. Holds the `schema_json`, `types_ts`, `commands_ts`, `contract_hash` fields. `write_schema_to_dir()` publishes schema.json (deprecated: `write_to_dir()`, which also regenerated TS surfaces from Rust — `unikit codegen` owns those now) |
 | `UnikitError`      | Implements `Serialize`. `command.not_found`, `command.invalid_args`, `internal` error codes + a `custom(code, message)` constructor + `code()` and `message()` getters                                                                                                          |
-| `build!`           | Provided by `unikit-bridge-macros`. Registers multiple commands in one go as `unikit_bridge::build!("id", fn1, fn2).done()`                                                                                                                                                                   |
+| `build!`           | Provided by `unikit-bridge-macros`. Registers multiple commands in one go as `unikit_bridge::build!("id", fn1, fn2).done()`                                                                                                                                                     |
 | `tauri_support`    | Provided when `cfg(feature = "tauri")` is enabled. `UnikitState`, the single `unikit_dispatch` Tauri command, and the `register()` builder injection function                                                                                                                   |
 | `__private` module | The `CommandInput`, `CommandOutput` sealed traits. Used by the proc macro to verify command type constraints at compile time. Not exposed as public API                                                                                                                         |
 

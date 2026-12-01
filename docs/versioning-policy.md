@@ -47,7 +47,8 @@ Per-version migration notes live in
 Recent removal: `RendererHost` (with `HostMessage`, `MessageKind`,
 `RendererCapabilities`, `Size`, `SurfaceOptions`, `host_supports_eval`) is
 deprecated as of 0.6.0 and removed under the pre-1.0 rule above — in the
-0.7.0 npm packages (changesets) and in the `unikit` crate 0.9.0 release
+0.7.0 npm packages (changesets) and in version 0.9.0 of `rustra`
+(the Rust line's name before the 0.13.0 consolidation)
 (crates.io publishing is manual, so crate versions trail the npm line). The
 replacement is a host-specific adapter boundary — each embedding host
 bridges its own renderer/events via the published channel and FFI surfaces.
@@ -87,7 +88,7 @@ above; any later change then follows the deprecation procedure.
 | `unikit_ffi_hot_reload`                               | Experimental | Landed this cycle. Hot-reload injection with replace semantics; the skip report and error ladder may still change between releases.                                                                                                                                    |
 | `hot-core` module (`DylibCore`·`HotCoreHandle`·watch) | Experimental | Dev-time native dylib hot-swap primitive behind the `hot-core` cargo feature. API and swap semantics may change between releases. Release builds are unaffected (the static-linking path is unchanged). Design: `docs/dev/plans/2026-09-09-native-hot-core-design.md`. |
 | `unikit_ffi_capture_snapshot`                         | Experimental | B1 inspector dump. Shape changes are breaking, except additive fields, which are backward-compatible.                                                                                                                                                                  |
-| `@unikit-bridge/types` inspector                      | Experimental | `DumpedWire` + `parseSnapshot`/`serializeSnapshot` mirror the blob contract above (additive fields allowed). `unikit inspect` renders this experimental format and inherits its status.                                                                                |
+| `@unikit-bridge/rustra/types` inspector               | Experimental | `DumpedWire` + `parseSnapshot`/`serializeSnapshot` mirror the blob contract above (additive fields allowed). `unikit inspect` renders this experimental format and inherits its status.                                                                                |
 
 ## MSRV policy
 

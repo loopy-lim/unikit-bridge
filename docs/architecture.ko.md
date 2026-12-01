@@ -96,13 +96,13 @@ Promise 기반 `invokeBatch`도 보장한다. 진행 중 `AbortSignal`은 JSON/�
 ### command helper 사용 예시
 
 `commands.ts`에 생성된 각 command helper는 엔진을 직접 받지 않는다 —
-`@unikit-bridge/types`의 생성 경로(`invokeGenerated*`)를 호출한다. 기본 플랫폼 진입점은
+`@unikit-bridge/rustra/types`의 생성 경로(`invokeGenerated*`)를 호출한다. 기본 플랫폼 진입점은
 `configureLazy()`를 등록하고 첫 호출이 엔진을 한 번만 설치한다. 수동
 `configure(engine)`는 명시적 override다.
 
 ```ts
 // examples/calculator/generated/commands.ts (자동 생성됨, 일부 단순화)
-import { createGeneratedFields2 } from '@unikit-bridge/types';
+import { createGeneratedFields2 } from '@unikit-bridge/rustra/types';
 
 export const addNumbers = createGeneratedFields2<AddNumbersInput, AddNumbersOutput>(
   1,
@@ -118,8 +118,8 @@ export const addNumbers = createGeneratedFields2<AddNumbersInput, AddNumbersOutp
 ```ts
 // examples/tauri-calculator/src/app.ts
 import { addNumbers } from '../../calculator/generated/commands.js';
-import { createTauriEngine } from '../../../packages/tauri/src/index.js';
-import { configure } from '@unikit-bridge/types';
+import { createTauriEngine } from '../../../packages/rustra/src/tauri/index.js';
+import { configure } from '@unikit-bridge/rustra/types';
 
 const engine = createTauriEngine({ invoke: window.__TAURI__.core.invoke });
 configure(engine); // 글로벌 invoke 에 엔진 설치
@@ -193,7 +193,7 @@ crates/
 | `PackageBuilder`   | `Package::builder(id)`로 생성. `.command_fn(handler)` / `.command(name, handler)`로 command 등록 후 `.build()`                                                                                                                                                  |
 | `GeneratedPackage` | `generate_typescript()`의 결과. `schema_json`, `types_ts`, `commands_ts`, `contract_hash` 필드 보유. `write_schema_to_dir()`로 schema.json 발행 (deprecated: `write_to_dir()` — Rust에서 TS 표면까지 재생성하던 구(舊) 듀얼 패스, 이제 `unikit codegen`의 소관) |
 | `UnikitError`      | `Serialize` 구현. `command.not_found`, `command.invalid_args`, `internal` 에러 코드 + `custom(code, message)` 생성자 + `code()`, `message()` getter                                                                                                             |
-| `build!`           | `unikit-bridge-macros`에서 제공. `unikit_bridge::build!("id", fn1, fn2).done()` 형태로 다중 command 일괄 등록                                                                                                                                                                 |
+| `build!`           | `unikit-bridge-macros`에서 제공. `unikit_bridge::build!("id", fn1, fn2).done()` 형태로 다중 command 일괄 등록                                                                                                                                                   |
 | `tauri_support`    | `cfg(feature = "tauri")` 활성화 시 제공. `UnikitState`, `unikit_dispatch` 단일 Tauri command, `register()` 빌더 주입 함수                                                                                                                                       |
 | `__private` 모듈   | `CommandInput`, `CommandOutput` sealed 트레이트. proc macro가 컴파일 타임에 command 타입 제약을 검증하는 데 사용. public API로 노출되지 않음                                                                                                                    |
 

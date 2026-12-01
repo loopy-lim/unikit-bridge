@@ -3,21 +3,22 @@
 ## Supported Versions
 
 unikit is pre-1.0 — security fixes land on `main` and ship in the next
-minor release. The latest published version (`@unikit-bridge/*` on npm, `unikit`
-on crates.io) is the supported surface.
+minor release. The supported line covers the `@unikit-bridge/rustra` npm package
+and the `unikit-bridge` Rust crate.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.3.x   | ✅        |
-| < 0.3   | ❌        |
+| 0.13.x  | ✅        |
+| < 0.13  | ❌        |
 
 ## Reporting a Vulnerability
 
 **Do not open a public issue for security vulnerabilities.**
 
 Use [GitHub private vulnerability reporting](https://github.com/loopy-lim/unikit-bridge/security/advisories/new)
-(Repo → Security → Report a vulnerability). If that is unavailable, email
-the maintainer via the address on the GitHub profile.
+(Repo → Security → Report a vulnerability). If private reporting is ever unavailable,
+open a public issue that only asks for a private security contact — do not include
+vulnerability details in it.
 
 Include:
 
@@ -36,7 +37,7 @@ in the advisory unless you prefer to stay anonymous.
   allocation/free protocol, payload size gates
 - `packages/*` — generated code injection (identifier whitelisting),
   transport framing
-- Codegen output executed by consumers (`unikit generate`)
+- Codegen output executed by consumers (`unikit codegen`, alias `unikit generate`)
 
 **Out of scope:**
 

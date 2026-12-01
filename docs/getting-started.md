@@ -14,8 +14,8 @@ unikit is a bridge framework that automatically generates a TypeScript client â€
 
 This guide aims to get a developer new to unikit building their first package and generating a TypeScript client within 10 minutes.
 
-> Terminology: **unikit** is the Rust crate name on crates.io (`unikit-bridge`);
-> **unikit-bridge** is this repository. TypeScript ships as **`@unikit-bridge/rustra`**
+> Terminology: **unikit** is the project and CLI name; the Rust crate is
+> **`unikit-bridge`**. TypeScript ships as **`@unikit-bridge/rustra`**
 > with subpath exports (`/node`, `/types`, â€¦).
 
 ## 10-Minute Summary
