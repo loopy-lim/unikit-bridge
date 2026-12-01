@@ -14,7 +14,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 unikit-bridge = { path = "../crates/unikit-bridge" }
 serde = { version = "1", features = ["derive"] }
-schemars = { version = "0.8", features = ["derive", "preserve_order"] }
+schemars = { version = "1.2", features = ["derive", "preserve_order"] }
 
 [[bin]]
 name = "invoke_frame"
