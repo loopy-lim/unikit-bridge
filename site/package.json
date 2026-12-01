@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "preview:playground": "bun playground-compiler.mjs",
-    "test:playground": "sh build-playground.sh",
+    "dev": "bun run build:playground && next dev",
+    "build": "bun run build:playground && next build",
+    "build:playground": "sh build-playground.sh",
+    "test:playground": "bun run build:playground && bun playground-core/verify.mjs",
     "start": "bun x serve out",
     "typecheck": "next typegen && tsc --noEmit",
     "deploy": "bun x wrangler@latest deploy"

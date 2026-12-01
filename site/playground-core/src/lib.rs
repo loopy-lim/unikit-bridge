@@ -7,11 +7,14 @@ struct Operands {
     right: i32,
 }
 
+#[link(wasm_import_module = "formula")]
+unsafe extern "C" {
+    fn eval(left: i32, right: i32) -> i64;
+}
+
 #[command]
 fn calculate(input: Operands) -> Result<i64> {
-    let left = i64::from(input.left);
-    let right = i64::from(input.right);
-    Ok(include!(concat!(env!("OUT_DIR"), "/formula.rs")))
+    Ok(unsafe { eval(input.left, input.right) })
 }
 
 static PACKAGE: OnceLock<Package> = OnceLock::new();
