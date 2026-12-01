@@ -1,15 +1,8 @@
-"use client";
-
-import type { ReactNode } from "react";
-import {
-  Badge,
-  Button,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@unikit-bridge/ui";
-import { SiteBrand, RustraMark } from "./brand";
+import Link from "next/link";
+import { SiteBrand } from "./brand";
+import { CodeSample, HighlightedCode } from "./code-sample";
+import { ECHO_FUNCTION, ExamplesSection } from "./examples";
+import { FamilyFlow } from "./family-flow";
 import { ThemeToggle } from "./site-theme";
 
 const CTA_PRIMARY_CLASS =
@@ -22,23 +15,24 @@ const DOCS_URL =
   "https://github.com/loopy-lim/unikit-bridge/blob/main/docs/getting-started.md";
 const NPM_URL = "https://www.npmjs.com/package/@unikit-bridge/rustra";
 
-function SiteNav() {
+export function SiteNav() {
   return (
-    <header className="border-b border-border/80">
+    <header className="border-b border-border/80 bg-background">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <SiteBrand />
-        <nav className="flex items-center gap-2.5 text-sm sm:gap-3">
+        <nav aria-label="주요 메뉴" className="flex items-center gap-2.5 text-sm sm:gap-3">
+          <a href="https://unikit.ll3.kr" className="site-focusable hidden text-muted-foreground hover:text-foreground lg:inline">UniKit</a>
           <a
-            href="#install"
-            className="site-focusable text-muted-foreground transition-colors hover:text-foreground"
-          >
-            설치
-          </a>
-          <a
-            href="#why"
+            href="/#install"
             className="site-focusable hidden text-muted-foreground transition-colors hover:text-foreground sm:inline"
           >
-            왜 rustra
+            문서
+          </a>
+          <a
+            href="/#examples"
+            className="site-focusable hidden text-muted-foreground transition-colors hover:text-foreground md:inline"
+          >
+            코드 예제
           </a>
           <a
             href={GITHUB_URL}
@@ -48,6 +42,7 @@ function SiteNav() {
           >
             GitHub
           </a>
+          <Link href="/playground" className="site-focusable whitespace-nowrap text-muted-foreground hover:text-foreground">플레이그라운드</Link>
           <ThemeToggle />
         </nav>
       </div>
@@ -57,37 +52,28 @@ function SiteNav() {
 
 function Hero() {
   return (
-    <section className="border-b border-border/60 py-14 sm:py-16 lg:py-20">
-      <div className="site-hero-in mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-4 sm:gap-5">
-          <RustraMark
-            size={96}
-            className="size-16 sm:size-20 md:size-24"
-          />
-          <p className="site-display text-5xl font-semibold tracking-tight text-foreground sm:text-6xl md:text-7xl">
-            rustra
-          </p>
+    <section className="family-hero border-b border-border/70">
+      <div className="family-shell">
+        <div className="family-copy min-w-0">
+          <h1 className="family-wordmark">rustra</h1>
+          <p className="family-tagline mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">Rust 코어를 TS에서 호출.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Node · Bun · Tauri · React Native</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/playground" className={CTA_PRIMARY_CLASS}>브라우저에서 실행</Link>
+            <a href="#examples" className={CTA_SECONDARY_CLASS}>코드 예제</a>
+          </div>
         </div>
-        <h1 className="mt-4 max-w-3xl text-xl font-medium leading-snug tracking-tight text-foreground sm:text-2xl md:text-3xl">
-          한 Rust 코어 → Node, Bun, Tauri, React Native.
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          컴팩트 바이너리 와이어와 CI 계약 게이트로, 스키마 깨짐을 막으면서
-          타입 안전 클라이언트를 각 호스트에 생성합니다.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <a href="#install" className={CTA_PRIMARY_CLASS}>
-            시작하기
-          </a>
-          <a
-            href={GITHUB_URL}
-            className={CTA_SECONDARY_CLASS}
-            rel="noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
-        </div>
+        <FamilyFlow
+          presentation="exchange"
+          title="Rust 함수 호출" replayLabel="다시 재생" routesLabel="클라이언트 대상"
+          file="src/lib.rs" code={<HighlightedCode code={ECHO_FUNCTION} language="rust" />} build="unikit codegen"
+          routes={[
+            { id: "node", label: "Node", outputs: ["TypeScript 클라이언트", "N-API · Frame"] },
+            { id: "bun", label: "Bun", outputs: ["TypeScript 클라이언트", "Bun FFI · Frame"] },
+            { id: "tauri", label: "Tauri", outputs: ["TypeScript 클라이언트", "Tauri IPC · Frame"] },
+            { id: "native", label: "RN", outputs: ["TypeScript 클라이언트", "React Native · Frame"] },
+          ]}
+        />
       </div>
     </section>
   );
@@ -101,57 +87,20 @@ function ValueSection() {
     >
       <div className="site-section-in mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="site-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          정의는 한 번, 호출은 어디서나
+          언제 쓰면 좋나요?
         </h2>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Rust에서{" "}
-          <code className="site-mono text-[0.95em]">#[command]</code>로
-          정의하면{" "}
-          <code className="site-mono text-[0.95em]">rustra codegen</code>이
-          플랫폼별 타입 안전 클라이언트를 만듭니다. 같은 계약, 같은 Frame
-          와이어.
-        </p>
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <FeatureCard
-            label="Wire"
-            title="Frame 바이너리"
-            body="요청 페이로드 기준 JSON 대비 약 11.8× 작습니다. (페이로드 바이트, RTT 아님)"
-          />
-          <FeatureCard
-            label="Contract"
-            title="CI 계약 게이트"
-            body="스키마 해시를 깨는 변경을 CI에서 차단해 호스트별 드리프트를 막습니다."
-          />
-          <FeatureCard
-            label="Hosts"
-            title="네 플랫폼"
-            body="Node, Bun, Tauri, React Native가 같은 EngineClient 경로를 공유합니다."
-          />
-        </div>
+        <dl className="mt-4 grid gap-4 border-y border-border py-4 sm:grid-cols-2 sm:gap-8">
+          <div>
+            <dt className="text-sm font-semibold">기존 Rust 로직을 재사용할 때</dt>
+            <dd className="mt-1 text-sm text-muted-foreground">검증이나 파일 처리 코드를 TypeScript로 다시 쓰지 않고 호출하세요.</dd>
+          </div>
+          <div>
+            <dt className="text-sm font-semibold">같은 코어를 여러 앱에 연결할 때</dt>
+            <dd className="mt-1 text-sm text-muted-foreground">Rust 계약 하나에서 Node·Bun·Tauri·React Native 클라이언트를 생성하세요.</dd>
+          </div>
+        </dl>
       </div>
     </section>
-  );
-}
-
-function FeatureCard({
-  label,
-  title,
-  body,
-}: {
-  label: string;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div className="site-card rounded-xl border border-border bg-background p-5 hover:border-foreground/25">
-      <Badge variant="outline">{label}</Badge>
-      <h3 className="mt-3 text-base font-semibold tracking-tight text-foreground">
-        {title}
-      </h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        {body}
-      </p>
-    </div>
   );
 }
 
@@ -163,26 +112,13 @@ function InstallSection() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="site-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          설치
+          설치 문서
         </h2>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          CLI로 클라이언트를 생성하고, 호스트 런타임 패키지로 연결합니다.
-        </p>
-        <div className="mt-8 max-w-3xl space-y-4">
-          <div>
-            <p className="mb-2 text-sm font-medium text-foreground">CLI</p>
-            <pre className="site-mono overflow-x-auto rounded-md border border-border bg-muted p-4 text-xs text-foreground">
-              bun add -g @unikit-bridge/rustra{"\n"}rustra codegen
-            </pre>
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-medium text-foreground">
-              TypeScript 호출
-            </p>
-            <pre className="site-mono overflow-x-auto rounded-md border border-border bg-muted p-4 text-xs text-foreground">{`import { addNumbers } from './generated/node.js';
-
-const { sum } = await addNumbers({ a: 42, b: 58 });`}</pre>
-          </div>
+        <p className="mt-3 text-sm text-muted-foreground">Rust · Bun 1.4 이상 · Node.js. Cargo 패키지가 아직 게시되지 않아 저장소에서 실행합니다.</p>
+        <div className="mt-4 max-w-3xl">
+          <CodeSample title="Node 예제 실행 · 터미널" language="sh" code={`git clone https://github.com/loopy-lim/unikit-bridge.git
+cd unikit-bridge
+bun run try:node`} />
         </div>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <a
@@ -191,7 +127,7 @@ const { sum } = await addNumbers({ a: 42, b: 58 });`}</pre>
             rel="noreferrer"
             target="_blank"
           >
-            Getting started
+            전체 가이드 · GitHub
           </a>
           <a
             href={NPM_URL}
@@ -201,98 +137,7 @@ const { sum } = await addNumbers({ a: 42, b: 58 });`}</pre>
           >
             npm 패키지
           </a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PreviewScene({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="site-card rounded-xl border border-border bg-background p-5 hover:border-foreground/25">
-      <div className="mb-4 flex">
-        <Badge variant="outline">{label}</Badge>
-      </div>
-      <div className="flex min-h-28 flex-col justify-center gap-4">{children}</div>
-    </div>
-  );
-}
-
-function LiveSection() {
-  return (
-    <section className="py-14 sm:py-16 lg:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <h2 className="site-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          같은 UI 키트로 만든 소개 페이지
-        </h2>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          이 사이트는{" "}
-          <code className="site-mono text-[0.95em]">@unikit-bridge/ui</code>를
-          그대로 씁니다. 아래는 실제 컴포넌트입니다.
-        </p>
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <PreviewScene label="호스트">
-            <Tabs defaultValue="node">
-              <TabsList variant="line">
-                <TabsTrigger value="node">Node</TabsTrigger>
-                <TabsTrigger value="bun">Bun</TabsTrigger>
-                <TabsTrigger value="tauri">Tauri</TabsTrigger>
-                <TabsTrigger value="rn">RN</TabsTrigger>
-              </TabsList>
-              <TabsContent value="node">
-                <span className="text-sm text-foreground">
-                  N-API 어댑터로 같은 계약을 호출합니다.
-                </span>
-              </TabsContent>
-              <TabsContent value="bun">
-                <span className="text-sm text-foreground">
-                  Bun FFI 경로로 같은 Frame 와이어를 태웁니다.
-                </span>
-              </TabsContent>
-              <TabsContent value="tauri">
-                <span className="text-sm text-foreground">
-                  데스크톱 WebView에서도 동일한 클라이언트를 씁니다.
-                </span>
-              </TabsContent>
-              <TabsContent value="rn">
-                <span className="text-sm text-foreground">
-                  React Native JSI/Nitro 경로와 계약 패리티를 유지합니다.
-                </span>
-              </TabsContent>
-            </Tabs>
-          </PreviewScene>
-          <PreviewScene label="액션">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge>Frame</Badge>
-              <Badge variant="secondary">codegen</Badge>
-              <Badge variant="outline">contract gate</Badge>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                onPress={() => {
-                  window.open(DOCS_URL, "_blank", "noreferrer");
-                }}
-              >
-                문서 열기
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onPress={() => {
-                  window.open(GITHUB_URL, "_blank", "noreferrer");
-                }}
-              >
-                저장소
-              </Button>
-            </div>
-          </PreviewScene>
+          <a href="#examples" className={CTA_SECONDARY_CLASS}>생성되는 코드 보기</a>
         </div>
       </div>
     </section>
@@ -317,7 +162,7 @@ export function LandingPage() {
         <Hero />
         <ValueSection />
         <InstallSection />
-        <LiveSection />
+        <ExamplesSection repoUrl={GITHUB_URL} />
       </main>
       <Footer />
     </div>

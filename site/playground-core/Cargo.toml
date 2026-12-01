@@ -1,0 +1,21 @@
+[package]
+name = "rustra-playground"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+unikit-bridge = { path = "../../crates/unikit-bridge" }
+serde = { version = "1", features = ["derive"] }
+schemars = "0.8"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true

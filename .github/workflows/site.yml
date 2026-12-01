@@ -6,12 +6,18 @@ on:
   push:
     branches: [main]
     paths:
-      - "site/**"
-      - ".github/workflows/site.yml"
+      - 'Cargo.toml'
+      - 'site/**'
+      - 'crates/unikit-bridge*/**'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/site.yml'
   pull_request:
     paths:
-      - "site/**"
-      - ".github/workflows/site.yml"
+      - 'Cargo.toml'
+      - 'site/**'
+      - 'crates/unikit-bridge*/**'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/site.yml'
   workflow_dispatch:
 
 concurrency:
@@ -35,6 +41,13 @@ jobs:
       - name: Install dependencies
         working-directory: site
         run: bun install --frozen-lockfile
+
+      - name: Install the Rust WebAssembly target
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: Test the Rustra playground engine
+        working-directory: site
+        run: bun run test:playground
 
       - name: Typecheck
         working-directory: site
