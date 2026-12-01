@@ -36,7 +36,7 @@ yarn android
 
 For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+From the app directory, use Ruby 3.3 or newer and install the locked CocoaPods toolchain:
 
 ```sh
 bundle install
@@ -45,8 +45,10 @@ bundle install
 Then, and every time you update your native dependencies, run:
 
 ```sh
-bundle exec pod install
+bundle exec pod install --project-directory=ios
 ```
+
+The example uses CocoaPods 1.17, whose `cocoapods-core` requires Active Support < 8. [GHSA-8474-xrp6-wh69](https://github.com/advisories/GHSA-8474-xrp6-wh69) remains open for the locked 7.2.x build dependency. Use trusted Podfiles and podspecs; revisit the lock when a compatible fix is available.
 
 For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
 
