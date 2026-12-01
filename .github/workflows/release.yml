@@ -48,24 +48,32 @@ jobs:
   miri:
     needs: candidate
     uses: ./.github/workflows/miri.yml
+    permissions:
+      contents: read
     with:
       candidate_sha: ${{ needs.candidate.outputs.sha }}
 
   sanitizer:
     needs: candidate
     uses: ./.github/workflows/sanitizer.yml
+    permissions:
+      contents: read
     with:
       candidate_sha: ${{ needs.candidate.outputs.sha }}
 
   fuzz:
     needs: candidate
     uses: ./.github/workflows/fuzz.yml
+    permissions:
+      contents: read
     with:
       candidate_sha: ${{ needs.candidate.outputs.sha }}
 
   tsan:
     needs: candidate
     uses: ./.github/workflows/tsan.yml
+    permissions:
+      contents: read
     with:
       candidate_sha: ${{ needs.candidate.outputs.sha }}
 
