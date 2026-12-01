@@ -1,0 +1,2231 @@
+{
+  "schemaVersion": 1,
+  "seeds": [
+    {
+      "seed": "0a0325e54994fd591a04a19f9e1cc757dc5c28bf",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "0bd16e02fa02617d35c52b7319f63fb0351420f5",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000d0a57b5127fda22c",
+        "input": {
+          "aBits": "365b5b5b5b5b5b5b",
+          "bBits": "3636363636363636"
+        },
+        "value": {
+          "f64Bits": "2ca2fd27517ba5d0"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000d0a57b5127fda22c",
+        "input": {
+          "aBits": "365b5b5b5b5b5b5b",
+          "bBits": "3636363636363636"
+        },
+        "value": {
+          "f64Bits": "2ca2fd27517ba5d0"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "0d113bd566c106cfb99b9ec13d79880c6eb04cea",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000083be26f33ee0e346",
+        "input": {
+          "aBits": "64726f637373227b",
+          "bBits": "226140227b3a2273"
+        },
+        "value": {
+          "f64Bits": "46e3e03ef326be83"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000083be26f33ee0e346",
+        "input": {
+          "aBits": "64726f637373227b",
+          "bBits": "226140227b3a2273"
+        },
+        "value": {
+          "f64Bits": "46e3e03ef326be83"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "0f5620512e336f24d4e59688a642a133497e4cc6",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000105812d08dcd6818",
+        "input": {
+          "aBits": "2c2c2c3030303422",
+          "bBits": "2c2c2c2c2c2c2c2c"
+        },
+        "value": {
+          "f64Bits": "1868cd8dd0125810"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000105812d08dcd6818",
+        "input": {
+          "aBits": "2c2c2c3030303422",
+          "bBits": "2c2c2c2c2c2c2c2c"
+        },
+        "value": {
+          "f64Bits": "1868cd8dd0125810"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "182ac405f735f5e095b38da732a228060defbef0",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "1a26c7c3ec6b0115618b19e185e629afccd1a97e",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "1ceed036dafd020a455fb5f1dd0698d23e7401df",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000d32bc53bb228e178",
+        "input": {
+          "aBits": "5c5c5c5c5c5c227b",
+          "bBits": "5c735c5c5c5c5c5c"
+        },
+        "value": {
+          "f64Bits": "78e128b23bc52bd3"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000d32bc53bb228e178",
+        "input": {
+          "aBits": "5c5c5c5c5c5c227b",
+          "bBits": "5c735c5c5c5c5c5c"
+        },
+        "value": {
+          "f64Bits": "78e128b23bc52bd3"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "22b5a949a09ece15b3ad3d826aa54ff735c54d27",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000004e46f6a855e06134",
+        "input": {
+          "aBits": "3a2f7364723a227b",
+          "bBits": "3a223041307b3a7b"
+        },
+        "value": {
+          "f64Bits": "3461e055a8f6464e"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000004e46f6a855e06134",
+        "input": {
+          "aBits": "3a2f7364723a227b",
+          "bBits": "3a223041307b3a7b"
+        },
+        "value": {
+          "f64Bits": "3461e055a8f6464e"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "265f04a8deb3011002a216e0ce37ac443021f75e",
+      "command": "addNumbers",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000740014636f6d6d616e642e696e76616c69645f617267735e706f737463617264206465636f64653a20466f756e64206120766172696e742074686174206469646e2774207465726d696e6174652e20497320746865207573697a6520746f6f2062696720666f72207468697320706c6174666f726d3f"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000740014636f6d6d616e642e696e76616c69645f617267735e706f737463617264206465636f64653a20466f756e64206120766172696e742074686174206469646e2774207465726d696e6174652e20497320746865207573697a6520746f6f2062696720666f72207468697320706c6174666f726d3f"
+      }
+    },
+    {
+      "seed": "275aa1718f9dfdcb7c3318295fb8883abe627651",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000002acbba852b06a958",
+        "input": {
+          "aBits": "4c4c4c3a4c4c227b",
+          "bBits": "4c4c4c4c4c4c4c4c"
+        },
+        "value": {
+          "f64Bits": "58a9062b85bacb2a"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000002acbba852b06a958",
+        "input": {
+          "aBits": "4c4c4c3a4c4c227b",
+          "bBits": "4c4c4c4c4c4c4c4c"
+        },
+        "value": {
+          "f64Bits": "58a9062b85bacb2a"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "2c255f88774ff950735fed72f57d03550dd29bcf",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000073d93fde3f0a7726",
+        "input": {
+          "aBits": "3333333539353535",
+          "bBits": "3333333333333333"
+        },
+        "value": {
+          "f64Bits": "26770a3fde3fd973"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000073d93fde3f0a7726",
+        "input": {
+          "aBits": "3333333539353535",
+          "bBits": "3333333333333333"
+        },
+        "value": {
+          "f64Bits": "26770a3fde3fd973"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "2e0abf2c8719f5d9708fbae2c8d4f147e3e4285c",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000af0e0e7046a67f2e",
+        "input": {
+          "aBits": "6463726f6373227b",
+          "bBits": "0a0a0a227b213a73"
+        },
+        "value": {
+          "f64Bits": "2e7fa646700e0eaf"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000af0e0e7046a67f2e",
+        "input": {
+          "aBits": "6463726f6373227b",
+          "bBits": "0a0a0a227b213a73"
+        },
+        "value": {
+          "f64Bits": "2e7fa646700e0eaf"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "2e458feda23d2d69599e5ee54742a23957ef14e8",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "2ee44d36cc79f347c9bf51a6f26cd0952399c1a7",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "32075d8d3d8df1ecb81832c4549109a887a77fba",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "35012399337329c72bcc54fcaee82c92e6509582",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "36a30b797a4437cdc724b96ae019b9592680d634",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d2d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d2d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "36a4ecca5dd57fbc9c16c2d1b3f483ec3c094077",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0d0d0d0d0d73227b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0d0d0d0d0d73227b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "39857d2d2a7466a6deb179fb398e3128590b6366",
+      "command": "addNumbers",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "3ce44e2e582c8aef21a1e416f0196825e31d9620",
+      "command": "addNumbers",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000fcfafcfcfc5d",
+        "input": {
+          "a": "-128",
+          "b": "1614501879614"
+        },
+        "value": {
+          "i64": "1614501879486"
+        },
+        "canonical": true
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "4266f22c17468ac6b9cfb85e04ab8d5e3e4a44d1",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "42697051f7df820138d367a3aa637ef3f1fe7a70",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000075ea45596f0f803c",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "0909227b3a7b3a2f"
+        },
+        "value": {
+          "f64Bits": "3c800f6f5945ea75"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000075ea45596f0f803c",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "0909227b3a7b3a2f"
+        },
+        "value": {
+          "f64Bits": "3c800f6f5945ea75"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "43920a9ccfd45760c10d4927d9c7c501bd9d55f9",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "6364726f6373227b",
+          "bBits": "7d2c32323a227364"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": true
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "46491bde5f01e5c4ae070791b86e47086ec7a897",
+      "command": "addNumbers",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000f5f8c1c8c8c8ccc4cc01",
+        "input": {
+          "a": "-7369183262742691362",
+          "b": "-25"
+        },
+        "value": {
+          "i64": "-7369183262742691387"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000f5f8c1c8c8c8ccc4cc01",
+        "input": {
+          "a": "-7369183262742691362",
+          "b": "-25"
+        },
+        "value": {
+          "i64": "-7369183262742691387"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "48222214b61de950c6bc25306c16a3cec01b03ce",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000b988286bd49a6223",
+        "input": {
+          "aBits": "3a2273656373227b",
+          "bBits": "293022322261227b"
+        },
+        "value": {
+          "f64Bits": "23629ad46b2888b9"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000b988286bd49a6223",
+        "input": {
+          "aBits": "3a2273656373227b",
+          "bBits": "293022322261227b"
+        },
+        "value": {
+          "f64Bits": "23629ad46b2888b9"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "4825e12eb959404d69b7af1e5726d78a5b657af2",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000cab475914bee346",
+        "input": {
+          "aBits": "64726f637373227b",
+          "bBits": "2261227b3a227373"
+        },
+        "value": {
+          "f64Bits": "46e3be145947ab0c"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000cab475914bee346",
+        "input": {
+          "aBits": "64726f637373227b",
+          "bBits": "2261227b3a227373"
+        },
+        "value": {
+          "f64Bits": "46e3be145947ab0c"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "4b431ee6d11d2193265f13f2423c9af210a5cb03",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "524a3a64d2bd4a451bcc48fa8eac12b3e3ac10d0",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "536f6235643b95ba9b1bbbbcac8271800dbc35b7",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "544b7fe747d8eabb33a206cc14819d4e75740bc2",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "55243af7723aba4f5b2ee7d37e3bb75486fc7e00",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000792e1f69b365f145",
+        "input": {
+          "aBits": "6364726f6373227b",
+          "bBits": "227b3a227364726f"
+        },
+        "value": {
+          "f64Bits": "45f165b3691f2e79"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000792e1f69b365f145",
+        "input": {
+          "aBits": "6364726f6373227b",
+          "bBits": "227b3a227364726f"
+        },
+        "value": {
+          "f64Bits": "45f165b3691f2e79"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "5622935f84b08b55924a28b84b2010dcee5bd85d",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "59d3094973c2f5994dafec213d10073fbbbd0ff9",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "5d0a5037f2f36fbe8fdfe6322f377fd193c96cce",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "5e5cea9c20b15be5a9fc5a8a7a718f6db37e5a9a",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "6828fc09b99befd4dc71f0988044324e18f65022",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000024ff0d61bb596f1e",
+        "input": {
+          "aBits": "3131313535393935",
+          "bBits": "2d2d2d2d2d2d2d65"
+        },
+        "value": {
+          "f64Bits": "1e6f59bb610dff24"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000024ff0d61bb596f1e",
+        "input": {
+          "aBits": "3131313535393935",
+          "bBits": "2d2d2d2d2d2d2d65"
+        },
+        "value": {
+          "f64Bits": "1e6f59bb610dff24"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "6866131874fdee20ee2a06f8f2cc0d13731a2eac",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "691b37425d39e16f98d4be217da64555c119d735",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "69237b455e8413c77febbfe8a90940db249c20da",
+      "command": "addNumbers",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "6e1aba1f84c519e911eb42213a101e4c9865e341",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "6ede5677b86c1c3f202108630421fbd93799650c",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000c1610a6d4389af5e",
+        "input": {
+          "aBits": "2c30313a2265227b",
+          "bBits": "726f296373736222"
+        },
+        "value": {
+          "f64Bits": "5eaf89436d0a61c1"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000c1610a6d4389af5e",
+        "input": {
+          "aBits": "2c30313a2265227b",
+          "bBits": "726f296373736222"
+        },
+        "value": {
+          "f64Bits": "5eaf89436d0a61c1"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "6f66d25e3e12ec7ff1b621fff42bcd045716ce22",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000075ea45596f0f803c",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "0909227b3a7b3a2f"
+        },
+        "value": {
+          "f64Bits": "3c800f6f5945ea75"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000075ea45596f0f803c",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "0909227b3a7b3a2f"
+        },
+        "value": {
+          "f64Bits": "3c800f6f5945ea75"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "706ec74e2aa01b96d2dc1f7b9a04d2d9d57948f1",
+      "command": "addNumbers",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000ffffffffffffff6f",
+        "input": {
+          "a": "-31243722414882816",
+          "b": "-281474976710656"
+        },
+        "value": {
+          "i64": "-31525197391593472"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "72983e03c88968330b59b3cdd76982fa032a9c61",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "09090909096f227b",
+          "bBits": "0909290909090909"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "09090909096f227b",
+          "bBits": "0909290909090909"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "7a94a7e7dc65333cc3b0003d0139b4bd4f2e28ed",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000005101000000000000",
+        "input": {
+          "aBits": "3037373737373737",
+          "bBits": "0d0d0d3338303330"
+        },
+        "value": {
+          "f64Bits": "0000000000000151"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000005101000000000000",
+        "input": {
+          "aBits": "3037373737373737",
+          "bBits": "0d0d0d3338303330"
+        },
+        "value": {
+          "f64Bits": "0000000000000151"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "7b721da5d7f068ddb55214addd2aeba5b442df79",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000b8d00773d9db7b2e",
+        "input": {
+          "aBits": "37333333332e3535",
+          "bBits": "3737373535373737"
+        },
+        "value": {
+          "f64Bits": "2e7bdbd97307d0b8"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000b8d00773d9db7b2e",
+        "input": {
+          "aBits": "37333333332e3535",
+          "bBits": "3737373535373737"
+        },
+        "value": {
+          "f64Bits": "2e7bdbd97307d0b8"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "7fb5578814e581afe619ac08a84390d58863e0d1",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "814bd5d94c9197b452050f8e10e20df2ac64f023",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000015b6a5703b06a958",
+        "input": {
+          "aBits": "4c4c4c4c4c4c227b",
+          "bBits": "4c4c4c4c4c4c4c4c"
+        },
+        "value": {
+          "f64Bits": "58a9063b70a5b615"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000015b6a5703b06a958",
+        "input": {
+          "aBits": "4c4c4c4c4c4c227b",
+          "bBits": "4c4c4c4c4c4c4c4c"
+        },
+        "value": {
+          "f64Bits": "58a9063b70a5b615"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "8258ab6ecf863504af287e210f915d11a3dff25b",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "86e5ecd0c6ac6df0ee61377fe4bfbec54e746579",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000fa0825310584b164",
+        "input": {
+          "aBits": "7365726f6373227b",
+          "bBits": "313a2261227b3a22"
+        },
+        "value": {
+          "f64Bits": "64b18405312508fa"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000fa0825310584b164",
+        "input": {
+          "aBits": "7365726f6373227b",
+          "bBits": "313a2261227b3a22"
+        },
+        "value": {
+          "f64Bits": "64b18405312508fa"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "89f40bc915439c586ef29862ba9b3c714f8f5263",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000cab475914bee346",
+        "input": {
+          "aBits": "64726f637373227b",
+          "bBits": "2261227b3a227373"
+        },
+        "value": {
+          "f64Bits": "46e3be145947ab0c"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000cab475914bee346",
+        "input": {
+          "aBits": "64726f637373227b",
+          "bBits": "2261227b3a227373"
+        },
+        "value": {
+          "f64Bits": "46e3be145947ab0c"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "8ba0767aaab799584c67dab09ba90b8faefa6ee7",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "8ff26c9222fe2b71bed5ee26c668d5b1238d0161",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000b36907b7bb65f16d",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "3a7b3a2f727b3a2f"
+        },
+        "value": {
+          "f64Bits": "6df165bbb70769b3"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000b36907b7bb65f16d",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "3a7b3a2f727b3a2f"
+        },
+        "value": {
+          "f64Bits": "6df165bbb70769b3"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "90139848ce0e229ea1b08d1ed75fd38ddbee765f",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "9207208e33b738941a14ddb4c906352974d8f5c7",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000056a872edfd287f2c",
+        "input": {
+          "aBits": "363672236373227b",
+          "bBits": "3636363636363636"
+        },
+        "value": {
+          "f64Bits": "2c7f28fded72a856"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000056a872edfd287f2c",
+        "input": {
+          "aBits": "363672236373227b",
+          "bBits": "3636363636363636"
+        },
+        "value": {
+          "f64Bits": "2c7f28fded72a856"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "99d026a4eec7efaa8b6016337d6eee53e36cf34c",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "9c7b4f0db4aa78bca90dece71760368835429f19",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000071965582f1607020",
+        "input": {
+          "aBits": "3030303030725c22",
+          "bBits": "3030303030303030"
+        },
+        "value": {
+          "f64Bits": "207060f182559671"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000071965582f1607020",
+        "input": {
+          "aBits": "3030303030725c22",
+          "bBits": "3030303030303030"
+        },
+        "value": {
+          "f64Bits": "207060f182559671"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "9d834c294772b1c4cec50658f9ec9ed399a5387f",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000b4c865feb473813d",
+        "input": {
+          "aBits": "7365726f6373227b",
+          "bBits": "0a0a0a0a0a7b3a22"
+        },
+        "value": {
+          "f64Bits": "3d8173b4fe65c8b4"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000b4c865feb473813d",
+        "input": {
+          "aBits": "7365726f6373227b",
+          "bBits": "0a0a0a0a0a7b3a22"
+        },
+        "value": {
+          "f64Bits": "3d8173b4fe65c8b4"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "a05390c3d25dad4576a8ec7569d1a5fe8ca9253a",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "a14547171af9361c8598bb551f5f8e20e8b81dac",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000d0c37992ec02a255",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "222c30313a223a2f"
+        },
+        "value": {
+          "f64Bits": "55a202ec9279c3d0"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000d0c37992ec02a255",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "222c30313a223a2f"
+        },
+        "value": {
+          "f64Bits": "55a202ec9279c3d0"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "a2fce0ad608e741c86f6a4711dfb05906c6c1ea0",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "a4b7ed942dd31b9fc01fb4100283be6c13b3d444",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "aa2821d1032ccb8c844b77849c5f5bf8cda308c7",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a0a0a0a0a22227b",
+          "bBits": "0a0a0a0a0a0a0a0a"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a0a0a0a0a22227b",
+          "bBits": "0a0a0a0a0a0a0a0a"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "ab80f66191e817cc509551a4ba0c59b765ad0c2a",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "ad11c3e4739af77fc5b855b2e9cb2a821137974d",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "adf5e18a41d232577990043487f84903b6b68f8d",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "af9cae3ec6f3ff26778061860b102d77ddd1641d",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a0a0a0a0a0a225b",
+          "bBits": "0a0a0a0a0a0a2c0a"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a0a0a0a0a0a225b",
+          "bBits": "0a0a0a0a0a0a2c0a"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "b31a29edfe2d19301481e8e6dc02eb234674ea6d",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "b5686433f4c6062b66441b0c88235309bcdda3f9",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0909095b5b5b5b5b",
+          "bBits": "0909090909090909"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0909095b5b5b5b5b",
+          "bBits": "0909090909090909"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "b576cdd696cd2ccb9437ec440f1b7bc7b917b594",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "b577f6e63d48532353bb975ad02bfe3e93258e12",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "b5fea1907638df5de065013fe2ceaea921930012",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "7325317b3a7b3a2f"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "7325317b3a7b3a2f"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "b84ac33b5a3d3653b9a95880e74140d4bd0af540",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000cd335cb0fb2d8e2e",
+        "input": {
+          "aBits": "64726f63735b227b",
+          "bBits": "0a0a317364726f63"
+        },
+        "value": {
+          "f64Bits": "2e8e2dfbb05c33cd"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000cd335cb0fb2d8e2e",
+        "input": {
+          "aBits": "64726f63735b227b",
+          "bBits": "0a0a317364726f63"
+        },
+        "value": {
+          "f64Bits": "2e8e2dfbb05c33cd"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "b85592aec985ac235b1ef116c66d14010633a742",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000fa0825310584b164",
+        "input": {
+          "aBits": "7365726f6373227b",
+          "bBits": "313a2261227b3a22"
+        },
+        "value": {
+          "f64Bits": "64b18405312508fa"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000fa0825310584b164",
+        "input": {
+          "aBits": "7365726f6373227b",
+          "bBits": "313a2261227b3a22"
+        },
+        "value": {
+          "f64Bits": "64b18405312508fa"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "b9a6a6a212e6e0a8fa778aed382946d3d8e474b4",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "7325317b3a7b3a2f"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "7325317b3a7b3a2f"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "bac3d5593920be69e6025458037eafddd0a95925",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "baebe5ef6b2ea83bca4dd3ecfa61c89840228271",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a30313a225c225b",
+          "bBits": "0a0a0a0a0a0a0a0a"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a30313a225c225b",
+          "bBits": "0a0a0a0a0a0a0a0a"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "bb37967beff242e078af1199454f26e511e52c07",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000052f5e9931263c776",
+        "input": {
+          "aBits": "5b5b5b3a2273227b",
+          "bBits": "5b5b5b5b5b5b5b5b"
+        },
+        "value": {
+          "f64Bits": "76c7631293e9f552"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000052f5e9931263c776",
+        "input": {
+          "aBits": "5b5b5b3a2273227b",
+          "bBits": "5b5b5b5b5b5b5b5b"
+        },
+        "value": {
+          "f64Bits": "76c7631293e9f552"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "bbc4cbebb53fa6094fed27b5269b4c5c4de337fc",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "2264726f6373227b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "2264726f6373227b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "bce9b79c9a08148eaf5e4743c3d20432f3c0b894",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000292f1128f2b2b064",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "313a2261227b3a22"
+        },
+        "value": {
+          "f64Bits": "64b0b2f228112f29"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000292f1128f2b2b064",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "313a2261227b3a22"
+        },
+        "value": {
+          "f64Bits": "64b0b2f228112f29"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "bda09a52e45bd413b6dd02efff16233744b6f992",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000297b5ec331ad7d6c",
+        "input": {
+          "aBits": "7b3a226f6373227b",
+          "bBits": "31322b223a226122"
+        },
+        "value": {
+          "f64Bits": "6c7dad31c35e7b29"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000297b5ec331ad7d6c",
+        "input": {
+          "aBits": "7b3a226f6373227b",
+          "bBits": "31322b223a226122"
+        },
+        "value": {
+          "f64Bits": "6c7dad31c35e7b29"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "be69b38f2d3dbceeaf0c896a5780b93ba4f990f5",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000b8d325ace7aaa45f",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "2c302c30315b3a22"
+        },
+        "value": {
+          "f64Bits": "5fa4aae7ac25d3b8"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000b8d325ace7aaa45f",
+        "input": {
+          "aBits": "7364726f6373227b",
+          "bBits": "2c302c30315b3a22"
+        },
+        "value": {
+          "f64Bits": "5fa4aae7ac25d3b8"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "bfe5c4b772ff8b792a4b215125290d9f500598f1",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "30315b3a222d227b",
+          "bBits": "0032333a2262222c"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": true
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "c1f5efd603bdcec03a7aea2dc4c41e60fe28d5bd",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0909095b5b5b5b5b",
+          "bBits": "0909090909090909"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0909095b5b5b5b5b",
+          "bBits": "0909090909090909"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "c339e08d298d1509c0d158d19c87787d53418638",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000015b6a5703b06a958",
+        "input": {
+          "aBits": "4c4c4c4c4c4c227b",
+          "bBits": "4c4c4c4c4c4c4c4c"
+        },
+        "value": {
+          "f64Bits": "58a9063b70a5b615"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000015b6a5703b06a958",
+        "input": {
+          "aBits": "4c4c4c4c4c4c227b",
+          "bBits": "4c4c4c4c4c4c4c4c"
+        },
+        "value": {
+          "f64Bits": "58a9063b70a5b615"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "c3be69d13812bf37dabbbbf4e358e91732d915fe",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "3222630d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": true
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "c62ca3b187955b6572e42eb557ad7c61851aacb1",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "c66e096267879497ecaf857562eca6ea2d81817d",
+      "command": "addNumbers",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000ff01",
+        "input": {
+          "a": "-64",
+          "b": "-64"
+        },
+        "value": {
+          "i64": "-128"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "cad06f1868eb4724f6dbf3e0d59a42dc8c484e8f",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "010000000000000070eea9b004177c26",
+        "input": {
+          "aBits": "3535313135353935",
+          "bBits": "3135353131353531"
+        },
+        "value": {
+          "f64Bits": "267c1704b0a9ee70"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "010000000000000070eea9b004177c26",
+        "input": {
+          "aBits": "3535313135353935",
+          "bBits": "3135353131353531"
+        },
+        "value": {
+          "f64Bits": "267c1704b0a9ee70"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "d36bccc6f4320366154c9a9df962c84d4ff70ee7",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000bd4101c180405000",
+        "input": {
+          "aBits": "202020202020205b",
+          "bBits": "2020202020202020"
+        },
+        "value": {
+          "f64Bits": "00504080c10141bd"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000bd4101c180405000",
+        "input": {
+          "aBits": "202020202020205b",
+          "bBits": "2020202020202020"
+        },
+        "value": {
+          "f64Bits": "00504080c10141bd"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "d61be5e37a485a459c31c197621c16111079d4f0",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "725c373737725c22",
+          "bBits": "725c373737725c37"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "725c373737725c22",
+          "bBits": "725c373737725c37"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "d6c23660dcd297b9a417172b45061f6282f7ecb1",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000003e741865275a4a26",
+        "input": {
+          "aBits": "5c30313a225c225b",
+          "bBits": "0a0a0a0a0a0a0a22"
+        },
+        "value": {
+          "f64Bits": "264a5a276518743e"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000003e741865275a4a26",
+        "input": {
+          "aBits": "5c30313a225c225b",
+          "bBits": "0a0a0a0a0a0a0a22"
+        },
+        "value": {
+          "f64Bits": "264a5a276518743e"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "e3f3674d4f98ad7015d556d50d5c10bf509dfaeb",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d0d0d0d0d"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "e74175b6833962dfedc31488986f55152b45b3c8",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000007d81d7bf506b7a26",
+        "input": {
+          "aBits": "3037373737373737",
+          "bBits": "3632353431303330"
+        },
+        "value": {
+          "f64Bits": "267a6b50bfd7817d"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000007d81d7bf506b7a26",
+        "input": {
+          "aBits": "3037373737373737",
+          "bBits": "3632353431303330"
+        },
+        "value": {
+          "f64Bits": "267a6b50bfd7817d"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "eb24aa093bcedbfadae60ee85380d85e514f8364",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "eb981ea03f8fffcd61601cb509c93cadacc398ee",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000fa0825310584b163",
+        "input": {
+          "aBits": "7365726f6373227b",
+          "bBits": "303a2261227b3a22"
+        },
+        "value": {
+          "f64Bits": "63b18405312508fa"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000fa0825310584b163",
+        "input": {
+          "aBits": "7365726f6373227b",
+          "bBits": "303a2261227b3a22"
+        },
+        "value": {
+          "f64Bits": "63b18405312508fa"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "ef4479a8b0ffc2f86b054fc21e19bd03a5be9001",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d0d0a2c0a"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "0a2c0a0a225b225b",
+          "bBits": "0d0d0d0d0d0a2c0a"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "f3935ce6dde0da3be939939cc8d234ac46f70c35",
+      "command": "multiply",
+      "original": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      },
+      "truncated": {
+        "outcome": "error",
+        "code": "command.invalid_args",
+        "response": "0000000000000000500014636f6d6d616e642e696e76616c69645f617267733a706f737463617264206465636f64653a204869742074686520656e64206f66206275666665722c206578706563746564206d6f72652064617461"
+      }
+    },
+    {
+      "seed": "fa15bd3f8e8c6d4e4e3c653f148ee5899946b5a3",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "7b3a22733a2b227b",
+          "bBits": "6d216d306d6d6d22"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "0100000000000000000000000000f07f",
+        "input": {
+          "aBits": "7b3a22733a2b227b",
+          "bBits": "6d216d306d6d6d22"
+        },
+        "value": {
+          "f64Bits": "7ff0000000000000"
+        },
+        "canonical": false
+      }
+    },
+    {
+      "seed": "fa978220befb78f4dce24eb86cb74371ffab8d36",
+      "command": "multiply",
+      "original": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "09092d5b5b5b5b5b",
+          "bBits": "0909090909090909"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      },
+      "truncated": {
+        "outcome": "ok",
+        "response": "01000000000000000000000000000000",
+        "input": {
+          "aBits": "09092d5b5b5b5b5b",
+          "bBits": "0909090909090909"
+        },
+        "value": {
+          "f64Bits": "0000000000000000"
+        },
+        "canonical": false
+      }
+    }
+  ]
+}
