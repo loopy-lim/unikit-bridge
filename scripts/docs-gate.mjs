@@ -115,10 +115,8 @@ export function verifyDocs(root, { docsDir = 'docs' } = {}) {
         }
         // `-->` 뒤 눈에 보이지 않는 공백도 허용한다 — 미허용 시 `f.ts -->` 같은
         // 존재하지 않는 경로 진단이 나온다(end 마커 trimEnd와 대칭).
-        const path = line
-          .slice(BEGIN.length)
-          .replace(/\s*-->\s*$/, '')
-          .trim();
+        const rest = line.slice(BEGIN.length).trim();
+        const path = rest.endsWith('-->') ? rest.slice(0, -3).trimEnd() : rest;
         if (path === '') {
           failures.push({ message: `${rel}:${lineNo} — docs:sync:begin에 참조 경로가 없다` });
           open = null;
