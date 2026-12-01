@@ -39,12 +39,13 @@ function seedNpmConsumer(root, { mismatchVersion } = {}) {
   writeJson(join(root, 'package.json'), { private: true, dependencies: NPM });
   const packages = { '': { dependencies: NPM } };
   for (const [name, version] of Object.entries(NPM)) {
-    const installed = mismatchVersion && name === '@unikit-bridge/rustra' ? mismatchVersion : version;
+    const installed =
+      mismatchVersion && name === '@unikit-bridge/rustra' ? mismatchVersion : version;
     const packageDir = join(root, 'node_modules', ...name.split('/'));
     writeJson(join(packageDir, 'package.json'), { name, version: installed });
     packages[`node_modules/${name}`] = {
       version: installed,
-      resolved: `https://registry.npmjs.org/${name.replace('/', '%2f')}/-/${name.split('/')[1]}-${installed}.tgz`,
+      resolved: `https://registry.npmjs.org/${name.replaceAll('/', '%2f')}/-/${name.split('/')[1]}-${installed}.tgz`,
       integrity: 'sha512-fixture',
     };
   }
@@ -162,7 +163,8 @@ test('contamination scan rejects package overrides and workspace/file/git npm de
   }
 });
 
-test('contamination scan accepts only the CLI-compatible caret for the requested npm line', () => {  const { root, cleanup } = scratch();
+test('contamination scan accepts only the CLI-compatible caret for the requested npm line', () => {
+  const { root, cleanup } = scratch();
   try {
     writeJson(join(root, 'package.json'), {
       private: true,
@@ -281,7 +283,10 @@ test('npm provenance rejects a resolved version mismatch', () => {
   const { root, cleanup } = scratch();
   try {
     seedNpmConsumer(root, { mismatchVersion: '0.9.0' });
-    assert.throws(() => assertExactNpmProvenance(root, NPM), /@unikit-bridge\/rustra.*0\.9\.0.*0\.10\.0/);
+    assert.throws(
+      () => assertExactNpmProvenance(root, NPM),
+      /@unikit-bridge\/rustra.*0\.9\.0.*0\.10\.0/,
+    );
   } finally {
     cleanup();
   }
@@ -291,7 +296,10 @@ test('npm provenance rejects a newer patch resolved through the allowed caret', 
   const { root, cleanup } = scratch();
   try {
     seedNpmConsumer(root, { mismatchVersion: '0.10.1' });
-    assert.throws(() => assertExactNpmProvenance(root, NPM), /@unikit-bridge\/rustra.*0\.10\.1.*0\.10\.0/);
+    assert.throws(
+      () => assertExactNpmProvenance(root, NPM),
+      /@unikit-bridge\/rustra.*0\.10\.1.*0\.10\.0/,
+    );
   } finally {
     cleanup();
   }
@@ -414,7 +422,10 @@ test('registry fixture pins all Unikit crates and exports the cdylib native entr
       /pub fn package\(\) -> Package \{\s*let package = Package::builder\("app\.demo"\)\.command_fn\(echo\)\.command_fn\(fail_echo\)\.build\(\);\s*package\.register_ffi\(\);\s*package\s*\}/,
     );
     assert.doesNotMatch(lib, /Package::builder\("app\.demo"\)\s*let package/);
-    assert.match(readFileSync(join(root, 'package.json'), 'utf8'), /"@unikit-bridge\/rustra": "0\.10\.0"/);
+    assert.match(
+      readFileSync(join(root, 'package.json'), 'utf8'),
+      /"@unikit-bridge\/rustra": "0\.10\.0"/,
+    );
     assert.doesNotThrow(() => assertNoConsumerContamination(root, { expectedNpm: NPM }));
   } finally {
     cleanup();

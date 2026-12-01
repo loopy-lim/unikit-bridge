@@ -847,6 +847,24 @@ test('sections referencing different Rust manifests emit one consistency warning
   );
 });
 
+test('consistency diagnostics preserve literal pipes in manifest paths', () => {
+  withConfig(
+    {
+      schema: './generated/schema.json',
+      output: './generated',
+      ...HOST_SECTIONS,
+      bun: { rustManifest: './a|b/Cargo.toml', rustPackage: 'backend' },
+    },
+    (path) => {
+      const { checks } = collectDoctorReport(options(path), makeRunner({}));
+      const warning = checks.find((item) => item.id === 'config.rust_consistency');
+      assert.ok(
+        warning?.detail?.includes(`${join(dirname(path), 'a|b', 'Cargo.toml')} package backend`),
+      );
+    },
+  );
+});
+
 test('single-section config stays matrix-free for backward compatibility', () => {
   withProject(
     {

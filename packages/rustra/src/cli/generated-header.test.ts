@@ -58,9 +58,12 @@ describe('header syntax per file type — CI01 root cause', () => {
     const out = generatedFileHeader('AndroidManifest.xml', 'test', '<manifest>\n');
     expect(out.startsWith('<!--')).toBe(true);
     expect(out).toContain('unikit generated');
-    for (const line of out.split('\n')) {
-      const body = line.replace(/^\s*<!--/, '').replace(/-->.*$/, '');
-      expect(body.includes('--')).toBe(false);
+    const [header, content] = out.split('\n\n');
+    expect(content).toBe('<manifest>\n');
+    for (const line of header!.split('\n')) {
+      expect(line.startsWith('<!--')).toBe(true);
+      expect(line.endsWith('-->')).toBe(true);
+      expect(line.slice(4, -3)).not.toContain('--');
     }
   });
 

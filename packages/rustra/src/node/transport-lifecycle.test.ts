@@ -27,22 +27,26 @@ for (const [name, response] of [
   ['array', '[]'],
   ['missing-ok', JSON.stringify({ id: 1, result: 7 })],
   ['failed-error-object', JSON.stringify({ id: 1, ok: false, error: {} })],
-]) {
+] as const) {
   void processTest(
     `a malformed JSON response (${name}) rejects without crashing the Node host`,
     () => {
-      const producer = `process.stdin.once('data',()=>process.stdout.write(${JSON.stringify(response + '\n')}))`;
       const script = `
       import assert from 'node:assert/strict';
-      import {createNodeLoopTransport} from ${JSON.stringify(adapterUrl)};
-      const transport=createNodeLoopTransport({command:process.execPath,args:['-e',${JSON.stringify(producer)}]});
+      const { createNodeLoopTransport } = await import(process.argv[1]);
+      const producer = "process.stdin.once('data', () => console.log(process.argv[1]))";
+      const transport = createNodeLoopTransport({ command: process.execPath, args: ['-e', producer, '--', process.argv[2]] });
       try { await assert.rejects(async()=>await transport.invoke('ping'),error=>error.code==='invoke.malformed'); }
       finally {transport.dispose();}
     `;
-      const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
-        encoding: 'utf8',
-        timeout: 2_000,
-      });
+      const result = spawnSync(
+        process.execPath,
+        ['--input-type=module', '-e', script, '--', adapterUrl, response],
+        {
+          encoding: 'utf8',
+          timeout: 2_000,
+        },
+      );
       assert.equal(result.status, 0, result.stderr || String(result.error));
     },
   );
