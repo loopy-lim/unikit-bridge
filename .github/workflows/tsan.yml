@@ -1,5 +1,8 @@
 name: ThreadSanitizer
 
+permissions:
+  contents: read
+
 # A09 보완 트랙 — ThreadSanitizer 야간 검증 (nitro 파리티 안전성 강화 2026-11-01).
 #
 # sanitizer.yml 의 ASan/LSan 이 메모리 오염·누수를 담당하는 반면 TSan 은

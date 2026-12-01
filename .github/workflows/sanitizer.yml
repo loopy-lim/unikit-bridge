@@ -1,5 +1,8 @@
 name: Sanitizer
 
+permissions:
+  contents: read
+
 # A09 — AddressSanitizer/LeakSanitizer 야간 검증.
 #
 # 안정화 통합 문서(2026-09-05)의 A09 정의는 "sanitizer — native 환경, 수동

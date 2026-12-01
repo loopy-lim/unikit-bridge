@@ -1,5 +1,8 @@
 name: Fuzz
 
+permissions:
+  contents: read
+
 # Frame 디코드 경로(신뢰 경계) 무작위 입력 검증 — 10분 타임박스 (배경 트랙 B2).
 # cargo-fuzz 는 nightly + 별도 crate (fuzz/, 메인 workspace 비멤버) 로 격리.
 # 크래시 아티팩트는 업로드 후 이슈로 수동 등록한다.
