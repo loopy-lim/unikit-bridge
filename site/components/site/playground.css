@@ -1,0 +1,55 @@
+.playground-page {
+  --lab-edge: color-mix(in srgb, hsl(var(--foreground)) 23%, hsl(var(--background)));
+  --lab-field-edge: color-mix(in srgb, hsl(var(--foreground)) 54%, hsl(var(--background)));
+  --lab-result: #18181b;
+  --lab-result-ink: #fafafa;
+  --lab-result-muted: #c6c6cd;
+  --lab-success: #166534;
+  --lab-result-success: #86efac;
+  --lab-error: #a12b23;
+  min-height: 100dvh;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.dark .playground-page {
+  --lab-edge: #52525b;
+  --lab-result: #27272a;
+  --lab-success: #86efac;
+  --lab-error: #ffb4a9;
+  color-scheme: dark;
+}
+
+.playground-workbench {
+  border: 1px solid var(--lab-edge);
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+}
+
+.playground-field {
+  border: 1px solid var(--lab-field-edge);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.playground-field[aria-invalid='true'] { border-color: var(--lab-error); }
+
+.playground-terminal {
+  min-width: 0;
+  border-radius: calc(var(--radius) - 1px);
+  background: var(--lab-result);
+  color: var(--lab-result-ink);
+}
+
+@media (min-width: 768px) {
+  .playground-terminal { border-start-start-radius: 0; border-end-start-radius: 0; }
+}
+
+@media (max-width: 767px) {
+  .playground-terminal { border-start-start-radius: 0; border-start-end-radius: 0; }
+}
+
+.playground-page :is(input, select, button, summary, pre):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}

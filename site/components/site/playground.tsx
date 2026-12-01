@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Play } from 'lucide-react';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { compileFormula } from '../../playground-core/formula.mjs';
 
@@ -8,9 +9,9 @@ const operators = {
   multiply: { label: '곱하기', sign: '*' },
 } as const;
 const steps = [
-  { title: '수식 → WASM', detail: '연산자를 WASM 명령으로, 상수를 정수 바이트로 변환해 eval 함수가 든 새 모듈을 만듭니다.' },
-  { title: 'rustra 런타임 연결', detail: '미리 빌드해 둔 Rust WASM을 불러와 수식 모듈의 eval을 formula.eval로 연결합니다.' },
-  { title: 'Rust 명령 호출', detail: 'run_command가 rustra에 등록된 calculate를 호출합니다. calculate는 수식 모듈을 실행하고 i64 결과를 BigInt로 돌려줍니다.' },
+  { title: 'WASM 생성', detail: '연산자와 상수를 바이트로 바꿔 새 수식 모듈을 만듭니다.' },
+  { title: '런타임 연결', detail: '새 모듈의 eval 함수를 미리 빌드한 rustra에 연결합니다.' },
+  { title: '결과 반환', detail: 'rustra가 입력값을 수식에 넣고 정수 결과를 돌려줍니다.' },
 ];
 
 async function loadRuntime() {
@@ -28,7 +29,7 @@ function integer(raw: string, min: number, max: number) {
   return Number.isInteger(value) && value >= min && value <= max ? value : null;
 }
 
-const fieldClass = 'site-focusable h-11 min-w-0 w-full rounded-md border border-border bg-background px-3 text-base text-foreground';
+const fieldClass = 'playground-field h-11 min-w-0 w-full rounded-md px-2.5 text-base';
 const labelClass = 'grid min-w-0 gap-1.5 text-sm font-medium';
 const stageIndex = { idle: -1, compile: 0, load: 1, invoke: 2, success: 3 } as const;
 
@@ -80,12 +81,14 @@ export function Playground({ children }: { children: ReactNode }) {
   function resetResult() { setProgress({ stage: 'idle' }); }
 
   const current = progress.stage === 'error' ? stageIndex[progress.failed] : stageIndex[progress.stage];
+  const resultText = progress.stage === 'success' ? progress.value.toString() : null;
   return (
     <>
-      <form onSubmit={run} aria-labelledby="playground-run-title" className="overflow-hidden rounded-xl border border-border bg-card">
-        <h2 id="playground-run-title" className="border-b border-border px-4 py-3 text-sm font-semibold sm:px-5">컴파일할 수식</h2>
-        <div className="grid gap-5 p-4 sm:p-5">
+      <div className="playground-workbench grid min-w-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <form onSubmit={run} aria-labelledby="playground-run-title" className="grid min-w-0 gap-4 p-4 sm:p-5 lg:p-6">
+          <h2 id="playground-run-title" className="text-lg font-semibold">입력</h2>
           <fieldset disabled={busy} className="grid min-w-0 grid-cols-2 gap-3">
+            <legend className="mb-2 text-sm font-semibold">01 수식 만들기</legend>
             <label className={labelClass}>
               연산자
               <select value={operator} onChange={event => { setOperator(event.target.value as Operator); resetResult(); }} className={fieldClass}>
@@ -96,10 +99,10 @@ export function Playground({ children }: { children: ReactNode }) {
               더할 상수
               <input value={offset} onChange={event => { setOffset(event.target.value); resetResult(); }} aria-invalid={attempted && extra === null} maxLength={12} className={fieldClass} />
             </label>
-            <pre className="site-mono col-span-2 overflow-x-auto rounded-md border border-border bg-muted/40 px-3 py-2 text-xs sm:text-sm" aria-label="컴파일되는 수식" tabIndex={0}><code>({`left ${operators[operator].sign} right`}) + ({extra ?? '상수'})</code></pre>
+            <pre className="site-mono col-span-2 overflow-x-auto rounded-md bg-muted px-3 py-2 text-xs sm:text-sm" aria-label="컴파일되는 수식" tabIndex={0}><code>({`left ${operators[operator].sign} right`}) + ({extra ?? '상수'})</code></pre>
           </fieldset>
-          <fieldset disabled={busy} className="grid min-w-0 grid-cols-2 gap-3 border-t border-border pt-3">
-            <legend className="pr-2 text-xs font-medium text-muted-foreground">브라우저에서 넣을 값</legend>
+          <fieldset disabled={busy} className="grid min-w-0 grid-cols-2 gap-3">
+            <legend className="mb-2 text-sm font-semibold">02 숫자 넣기</legend>
             <label className={labelClass}>
               왼쪽 값
               <input value={left} onChange={event => { setLeft(event.target.value); resetResult(); }} aria-invalid={attempted && a === null} maxLength={16} className={fieldClass} />
@@ -109,35 +112,45 @@ export function Playground({ children }: { children: ReactNode }) {
               <input value={right} onChange={event => { setRight(event.target.value); resetResult(); }} aria-invalid={attempted && b === null} maxLength={16} className={fieldClass} />
             </label>
           </fieldset>
-          {invalid && <p role="alert" className="text-sm text-muted-foreground">상수는 ±999,999 이내, 입력값은 -2,147,483,648부터 2,147,483,647 사이의 정수여야 합니다.</p>}
-          <button type="submit" disabled={busy} className="site-focusable h-11 cursor-pointer rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground disabled:cursor-default disabled:opacity-60 sm:justify-self-start">
-            {busy ? '처리 중…' : '컴파일하고 실행'}
+          {invalid && <p role="alert" className="text-sm text-[var(--lab-error)]">상수는 ±999,999 이내, 입력값은 -2,147,483,648부터 2,147,483,647 사이의 정수여야 합니다.</p>}
+          <button type="submit" disabled={busy} className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-default disabled:opacity-60 sm:justify-self-start">
+            <Play className="size-4" aria-hidden />{busy ? '처리 중…' : '컴파일하고 실행'}
           </button>
-        </div>
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/40 px-4 py-3 text-sm sm:px-5">
-          <label htmlFor="playground-result" className="text-muted-foreground">실행 결과</label>
-          <output id="playground-result" className="site-mono break-all text-base font-medium">{progress.stage === 'success' ? progress.value.toString() : '—'}</output>
-        </div>
-      </form>
-      <section className="mt-7" aria-labelledby="playground-trace-title">
-        <h2 id="playground-trace-title" className="site-display text-xl font-semibold">실행 과정</h2>
-        <ol className="mt-2 divide-y divide-border border-y border-border" aria-live="polite">
+        </form>
+        <section aria-labelledby="playground-result-title" className="playground-terminal flex min-h-36 flex-col p-4 sm:p-5 lg:p-6">
+          <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 border-b border-[var(--lab-result-muted)]/50 pb-3">
+            <h2 id="playground-result-title" className="text-lg font-semibold">실행 결과</h2>
+            {resultText !== null && <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--lab-result-success)]"><Check className="size-3.5" aria-hidden />실행 성공</span>}
+          </div>
+          <output aria-labelledby="playground-result-title" className="block py-4 [overflow-wrap:anywhere] md:my-auto">
+            {resultText === null ? (
+              <span className="text-sm text-[var(--lab-result-muted)]">{busy ? '컴파일 및 실행 중…' : progress.stage === 'error' ? '실행하지 못했습니다.' : '실행하면 계산 결과가 여기에 표시됩니다.'}</span>
+            ) : (
+              <>
+                <span className="site-mono block text-sm text-[var(--lab-result-muted)]">({a} {operators[operator].sign} {b}) + ({extra})</span>
+                <span className={`site-mono mt-2 block font-semibold tabular-nums ${resultText.length > 12 ? 'text-xl' : 'text-4xl lg:text-5xl'}`}>{resultText}</span>
+              </>
+            )}
+          </output>
+        </section>
+      </div>
+      <section className="mt-6 sm:mt-7" aria-labelledby="playground-trace-title">
+        <h2 id="playground-trace-title" className="text-lg font-semibold">실행 과정</h2>
+        <ol className="mt-2 grid border-y border-[var(--lab-edge)] md:grid-cols-3" aria-live="polite">
           {steps.map((step, index) => (
-            <li key={step.title} className="grid gap-1 py-3">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-                <span className="site-mono text-xs text-muted-foreground">0{index + 1}</span>
-                <strong>{step.title}</strong>
-                <span className="ml-auto text-xs font-medium">{index < current ? '완료' : index === current ? (progress.stage === 'error' ? '실패' : '진행 중') : '대기'}</span>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">{step.detail}{index === 0 && progress.stage === 'success' && ` (${progress.formula.bytes.length} 바이트)`}</p>
+            <li key={step.title} className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 px-1 py-3 text-sm not-first:border-t not-first:border-[var(--lab-edge)] md:px-3 md:not-first:border-t-0 md:not-first:border-l">
+              <span className="site-mono text-xs text-muted-foreground" aria-hidden>0{index + 1}</span>
+              <strong>{step.title}</strong>
+              <span className={index < current ? 'text-xs font-semibold text-[var(--lab-success)]' : 'text-xs text-muted-foreground'}>{index < current ? '완료' : index === current ? (progress.stage === 'error' ? '실패' : '진행 중') : '대기'}</span>
+              <p className="col-start-2 col-end-4 text-sm leading-relaxed break-keep text-muted-foreground">{step.detail}{index === 0 && progress.stage === 'success' && ` (${progress.formula.bytes.length} 바이트)`}</p>
             </li>
           ))}
         </ol>
-        {progress.stage === 'error' && <pre tabIndex={0} role="alert" className="site-focusable mt-3 max-h-52 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted p-3 text-xs">{progress.message}</pre>}
+        {progress.stage === 'error' && <pre tabIndex={0} role="alert" className="mt-3 max-h-52 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-xs text-[var(--lab-error)]">{progress.message}</pre>}
       </section>
-      <details className="mt-5">
-        <summary className="site-focusable cursor-pointer py-2 text-sm font-medium">생성된 WASM과 Rust 소스 보기</summary>
-        <div className="mt-2 grid min-w-0 gap-3">
+      <details className="playground-workbench mt-4 lg:mt-5">
+        <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold sm:px-5">생성된 WASM과 Rust 소스 보기</summary>
+        <div className="grid min-w-0 gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
           <figure className="rustra-code-sample min-w-0 overflow-hidden rounded-xl border border-border bg-card">
             <figcaption className="site-mono border-b border-border bg-muted/45 px-3 py-2 text-xs font-medium text-foreground sm:px-4">01 · 수식 모듈 · WebAssembly 텍스트 (WAT)</figcaption>
             {progress.stage === 'success' ? (
