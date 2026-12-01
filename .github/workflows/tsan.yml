@@ -29,10 +29,6 @@ permissions:
 
 on:
   workflow_call:
-    inputs:
-      candidate_sha:
-        required: true
-        type: string
   workflow_dispatch:
   schedule:
     - cron: '19 20 * * 2' # 수요일 KST 새벽 5:19 — sanitizer(일요일)·miri(일요일)·fuzz(토요일)와 분산
@@ -53,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@nightly
         with:
           components: rust-src
