@@ -119,14 +119,14 @@ function 으로 발급한다(진짜 유니캐스트). CallInvoker 가 있으면 
 
 ## 참고
 
-- **설치 버전 기준**: 아래 표는 `Cargo.toml`과 `packages/rustra/package.json`에서 읽는다. `bun run test:docs`가 README·시작하기 설치 명령과 이 표를 검증한다. Rust와 통합 npm 패키지는 같은 릴리스 라인(현재 `0.13.0`)을 공유하며, 어댑터 코드는 `@unikit-bridge/rustra` 서브패스 export에 있다. 소스 정합만이며 CI·발행·실기기 검증을 뜻하지 않는다.
+- **설치 버전 기준**: 아래 표는 `Cargo.toml`과 `packages/rustra/package.json`에서 읽는다. `bun run test:docs`가 README·시작하기 설치 명령과 이 표를 검증한다. Rust와 npm 패키지의 버전은 독립적이며, 어댑터 코드는 `@unikit-bridge/rustra` 서브패스 export에 있다. 소스 정합만이며 CI·발행·실기기 검증을 뜻하지 않는다.
 
 <!-- release:versions:begin -->
 
 | Package                 | Manifest version |
 | ----------------------- | ---------------- |
 | Rust workspace crates   | 0.13.0           |
-| `@unikit-bridge/rustra` | 0.13.0           |
+| `@unikit-bridge/rustra` | 0.14.0           |
 
 <!-- release:versions:end -->
 

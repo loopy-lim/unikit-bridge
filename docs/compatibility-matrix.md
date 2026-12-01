@@ -64,14 +64,14 @@ Every host exposes the same `{ handle, close() }` contract; only the issuer (tra
 
 ## Notes
 
-- **Installation version source**: the table below reads `Cargo.toml` and `packages/rustra/package.json`. `bun run test:docs` validates README/getting-started commands and this table. Rust and the unified npm package share one release line (`0.13.0` today); adapter code lives in subpath exports of `@unikit-bridge/rustra`. Manifest coherence does not prove current-branch CI, publication, or physical-device acceptance.
+- **Installation version source**: the table below reads `Cargo.toml` and `packages/rustra/package.json`. `bun run test:docs` validates README/getting-started commands and this table. The Rust and npm packages are versioned independently; adapter code lives in subpath exports of `@unikit-bridge/rustra`. Manifest coherence does not prove current-branch CI, publication, or physical-device acceptance.
 
 <!-- release:versions:begin -->
 
 | Package                 | Manifest version |
 | ----------------------- | ---------------- |
 | Rust workspace crates   | 0.13.0           |
-| `@unikit-bridge/rustra` | 0.13.0           |
+| `@unikit-bridge/rustra` | 0.14.0           |
 
 <!-- release:versions:end -->
 

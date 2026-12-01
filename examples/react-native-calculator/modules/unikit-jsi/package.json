@@ -5,7 +5,7 @@
   "main": "src/index.ts",
   "react-native": "src/index.ts",
   "peerDependencies": {
-    "@unikit-bridge/rustra": "^0.13.0",
+    "@unikit-bridge/rustra": "^0.14.0",
     "react-native": ">=0.76"
   }
 }
