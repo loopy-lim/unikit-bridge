@@ -99,8 +99,8 @@ unikit의 선택: **RPC 표면 전체(정의→코드젠→와이어→검증)�
 Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령으로 프로젝트 생성부터 첫 호출까지 실행한다:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 init my-project --setup
-# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.13.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.14.0 init my-project --setup
+# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.14.0 init my-bun-project --host bun --setup
 ```
 
 `--setup`은 클라이언트 생성, 의존성 설치, Rust 빌드, 스캐폴드의 `echo` 데모 실행을
@@ -133,9 +133,9 @@ setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 
 ```
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 codegen --config unikit.json   # 모든 표면 렌더링
-bunx --bun @unikit-bridge/rustra@0.13.0 dev --config unikit.json       # Rust 감시 + 재생성
-bunx --bun @unikit-bridge/rustra@0.13.0 generate --config unikit.json --check   # CI 동기화 게이트
+bunx --bun @unikit-bridge/rustra@0.14.0 codegen --config unikit.json   # 모든 표면 렌더링
+bunx --bun @unikit-bridge/rustra@0.14.0 dev --config unikit.json       # Rust 감시 + 재생성
+bunx --bun @unikit-bridge/rustra@0.14.0 generate --config unikit.json --check   # CI 동기화 게이트
 ```
 
 → 전체 워크스루: [시작하기 가이드](docs/getting-started.ko.md)
@@ -155,7 +155,7 @@ schemars = { version = "0.8", features = ["derive"] }
 [패키지 통합](docs/migrations/package-consolidation.ko.md)을 참고한다.
 
 ```bash
-bun add @unikit-bridge/rustra@0.13.0
+bun add @unikit-bridge/rustra@0.14.0
 # 어댑터 import: @unikit-bridge/rustra/node, /bun, /tauri, /react-native 등
 ```
 
