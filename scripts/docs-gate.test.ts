@@ -10,6 +10,8 @@ import {
   collectMirrorDocs,
   stripGeneratedHeader,
   verifyDocs,
+  verifyEvidencePaths,
+  verifyExecutablePackageRefs,
   verifyMirrors,
 } from './docs-gate.mjs';
 
@@ -59,14 +61,13 @@ function region(path: string, bodyLines: string[], lang = 'ts') {
 }
 
 /** root 밑에 문서와 참조 파일을 쓰고 root를 돌려준다. */
-function fixture(docRel: string, docText: string, refRel: string, refBody: string) {
+function fixture(...pairs: string[]) {
   const root = makeTmp();
-  const docPath = join(root, docRel);
-  mkdirSync(docPath.slice(0, docPath.lastIndexOf('/')), { recursive: true });
-  writeFileSync(docPath, docText);
-  const refPath = join(root, refRel);
-  mkdirSync(refPath.slice(0, refPath.lastIndexOf('/')), { recursive: true });
-  writeFileSync(refPath, refBody);
+  for (let i = 0; i < pairs.length; i += 2) {
+    const path = join(root, pairs[i]!);
+    mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true });
+    writeFileSync(path, pairs[i + 1] ?? '');
+  }
   return root;
 }
 
@@ -488,6 +489,394 @@ void test('미러 스코프는 최상위 + 고정 하위 디렉터리 1단계다
   const report = verifyMirrors(root);
   assert.equal(report.ok, true, JSON.stringify(report.failures));
   assert.equal(report.checked, 4);
+});
+
+void test('안전 계약 근거는 디렉터리와 줄 번호가 붙은 파일을 허용한다', () => {
+  const root = fixture(
+    'docs/safety-contract.md',
+    '`examples/probe` `examples/probe/main.ts:2` `examples/probe/main.ts:3-5` `examples/probe/main.ts:67,103` `examples/probe/main.ts:4-6,122-125` `examples/probe/main.ts:569+`',
+    'examples/probe/main.ts',
+    '',
+    'docs/safety-contract.ko.md',
+    '',
+  );
+  assert.deepEqual(verifyEvidencePaths(root).failures, []);
+});
+
+void test('한국어 안전 계약에서 사라진 근거 하나를 줄 번호와 함께 보고한다', () => {
+  const root = fixture(
+    'docs/safety-contract.ko.md',
+    '# 계약\n`crates/gone.rs:3-8`',
+    'docs/safety-contract.md',
+    '',
+  );
+  const { failures } = verifyEvidencePaths(root);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0].message, /docs\/safety-contract\.ko\.md:2 — .*crates\/gone\.rs$/);
+  assert.equal(spawnSync(process.execPath, [gatePath], { cwd: root }).status, 1);
+});
+
+void test('이전 패키지 import 하나를 실행 예제의 파일·줄과 함께 보고한다', () => {
+  const root = fixture(
+    'docs/guide.md',
+    "# Guide\nimport { x } from '@unikit-bridge/node';",
+    'docs/guide.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0].message, /docs\/guide\.md:2 — .*@unikit-bridge\/node$/);
+  assert.equal(spawnSync(process.execPath, [gatePath], { cwd: root }).status, 1);
+});
+
+void test('산문, 하위 경로 import, 마이그레이션 문서는 실행 참조로 세지 않는다', () => {
+  const root = fixture(
+    'README.md',
+    "Replaced `@unikit-bridge/node`.\nimport '@unikit-bridge/react/subpath';",
+    'docs/migrations/v1.md',
+    "import '@unikit-bridge/node';",
+  );
+  assert.deepEqual(verifyExecutablePackageRefs(root).failures, []);
+});
+
+void test('설치·실행 명령의 명령행 형태 전부를 잡고 산문만 남긴다', () => {
+  const root = fixture(
+    'docs/commands.md',
+    [
+      '```sh',
+      'bun i -g @unikit-bridge/cli@0.12.0',
+      'bunx --bun @unikit-bridge/cli diff',
+      'npm install \\',
+      '  @unikit-bridge/node',
+      'yarn add @unikit-bridge/types',
+      'npx @unikit-bridge/cli@0.12.0 doctor',
+      '```',
+      'Previously npm install was needed for @unikit-bridge/node users.',
+      'Run `pnpm add @unikit-bridge/bun` to install.',
+    ].join('\n'),
+    'docs/commands.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    [
+      'docs/commands.md:2 @unikit-bridge/cli',
+      'docs/commands.md:3 @unikit-bridge/cli',
+      'docs/commands.md:5 @unikit-bridge/node',
+      'docs/commands.md:6 @unikit-bridge/types',
+      'docs/commands.md:7 @unikit-bridge/cli',
+      'docs/commands.md:10 @unikit-bridge/bun',
+    ],
+  );
+});
+
+void test('부수효과 import와 세미콜론 뒤 인자를 잡고 산문 from·셸 주석은 놓친다', () => {
+  const root = fixture(
+    'docs/demo.md',
+    [
+      'import "@unikit-bridge/node";',
+      'npm install @unikit-bridge/node; npm test',
+      'We migrated from "@unikit-bridge/node" last year.',
+      'npm install @unikit-bridge/rustra # replaces @unikit-bridge/node',
+    ].join('\n'),
+    'docs/demo.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    ['docs/demo.md:1 @unikit-bridge/node', 'docs/demo.md:2 @unikit-bridge/node'],
+  );
+});
+
+void test('세미콜론 없는 여러 줄 import는 따라가되 빈 줄 뒤 산문 from은 경계로 삼는다', () => {
+  const root = fixture(
+    'docs/multi.md',
+    [
+      'import {',
+      '  x,',
+      "} from '@unikit-bridge/node'",
+      '',
+      'We migrated from "@unikit-bridge/types" last year.',
+    ].join('\n'),
+    'docs/multi.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    ['docs/multi.md:3 @unikit-bridge/node'],
+  );
+});
+
+void test('펜스 안 여러 줄 import, 인라인 import는 잡고 산문 import 문장은 놓친다', () => {
+  const root = fixture(
+    'docs/blocks.md',
+    [
+      '```ts',
+      'import {',
+      '  x,',
+      "} from '@unikit-bridge/node'",
+      '',
+      "import { y } from './local'",
+      '```',
+      '',
+      'We used to import helpers from "@unikit-bridge/bun" last year.',
+      '`import "@unikit-bridge/types"`',
+      'Run `const x = require("@unikit-bridge/cli")` locally.',
+    ].join('\n'),
+    'docs/blocks.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    [
+      'docs/blocks.md:4 @unikit-bridge/node',
+      'docs/blocks.md:10 @unikit-bridge/types',
+      'docs/blocks.md:11 @unikit-bridge/cli',
+    ],
+  );
+});
+
+void test('따옴표 안 #, 로컬 경로, 셸 주석 안 import를 구분한다', () => {
+  const root = fixture(
+    'docs/quotes.md',
+    [
+      '```sh',
+      'npm install "./tools #1" @unikit-bridge/node',
+      'npm install @unikit-bridge/rustra # previously: import "@unikit-bridge/node";',
+      'npm install "./dir/@unikit-bridge/node"',
+      'yarn add @unikit-bridge/types && yarn build',
+      '```',
+    ].join('\n'),
+    'docs/quotes.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    ['docs/quotes.md:2 @unikit-bridge/node', 'docs/quotes.md:5 @unikit-bridge/types'],
+  );
+});
+
+void test('미완 import 절 추적, 셸 펜스 안 백틱, 이스케이프 따옴표, 인용 경로 공백을 구분한다', () => {
+  const root = fixture(
+    'docs/edge.md',
+    [
+      'import "./setup.js"',
+      'import "@unikit-bridge/node"',
+      '',
+      'import { x } from "./local"',
+      'We migrated from "@unikit-bridge/types" last year.',
+      '',
+      '```bash',
+      '# previously: `import "@unikit-bridge/bun"`',
+      'npm install "./a\\" #1" @unikit-bridge/cli',
+      'npm install "./vendor @unikit-bridge/react"',
+      '```',
+    ].join('\n'),
+    'docs/edge.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    ['docs/edge.md:2 @unikit-bridge/node', 'docs/edge.md:9 @unikit-bridge/cli'],
+  );
+});
+
+void test('셸 명령 경계, JS 주석, 완결된 부수효과 import 뒤 산문을 구분한다', () => {
+  const root = fixture(
+    'docs/edges.md',
+    [
+      '```sh',
+      'cd examples/calculator && bun add @unikit-bridge/node',
+      'npm install @unikit-bridge/rustra && echo "@unikit-bridge/node"',
+      '```',
+      '',
+      '```ts',
+      '// Previously: import { createClient } from "@unikit-bridge/types";',
+      "import { createClient } from '@unikit-bridge/rustra/node';",
+      '/* import "@unikit-bridge/bun"; */',
+      '```',
+      '',
+      'import "./setup.js"',
+      'We migrated from "@unikit-bridge/bun" last year.',
+    ].join('\n'),
+    'docs/edges.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    ['docs/edges.md:2 @unikit-bridge/node'],
+  );
+});
+
+void test('인라인 cd 체인, 주석 뒤 import 줄번호, 연속 설치 한 번, 주석 백슬래시를 구분한다', () => {
+  const root = fixture(
+    'docs/edges.md',
+    [
+      'Run `cd examples/calculator && bun add @unikit-bridge/node` first.',
+      '',
+      '```ts',
+      '// Set up the adapter first.',
+      'import "@unikit-bridge/types";',
+      '```',
+      '',
+      '```sh',
+      'npm install @unikit-bridge/node \\',
+      '  @unikit-bridge/rustra',
+      '```',
+      '',
+      '```sh',
+      '# npm install \\',
+      'bun add @unikit-bridge/node',
+      '```',
+    ].join('\n'),
+    'docs/edges.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    [
+      'docs/edges.md:1 @unikit-bridge/node',
+      'docs/edges.md:5 @unikit-bridge/types',
+      'docs/edges.md:9 @unikit-bridge/node',
+      'docs/edges.md:15 @unikit-bridge/node',
+    ],
+  );
+});
+
+void test('여러 줄 연속 인자의 줄 귀속, 인라인 중복 스캔 방지, 인라인 주석 제거 일관성', () => {
+  const root = fixture(
+    'docs/edges.md',
+    [
+      '```sh',
+      'npm install \\',
+      '  @unikit-bridge/node \\',
+      '  @unikit-bridge/types',
+      '```',
+      '',
+      'Run `cd examples/calculator && bun add @unikit-bridge/node && bun test`.',
+      'Run `npm install @unikit-bridge/rustra # replaces @unikit-bridge/node`.',
+    ].join('\n'),
+    'docs/edges.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    [
+      'docs/edges.md:3 @unikit-bridge/node',
+      'docs/edges.md:4 @unikit-bridge/types',
+      'docs/edges.md:7 @unikit-bridge/node',
+    ],
+  );
+});
+
+void test('YAML run 단계, 줄바꿈된 인라인 명령, 인라인 셸 주석 안 import를 구분한다', () => {
+  const root = fixture(
+    'docs/edges.md',
+    [
+      '```yaml',
+      '- run: bun install -g @unikit-bridge/cli # or: bun add -d @unikit-bridge/rustra',
+      '```',
+      '',
+      '- Install with `bun add',
+      '  @unikit-bridge/node`.',
+      '',
+      'Run `npm install @unikit-bridge/rustra # previously: import "@unikit-bridge/types"()`.',
+    ].join('\n'),
+    'docs/edges.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    ['docs/edges.md:2 @unikit-bridge/cli', 'docs/edges.md:6 @unikit-bridge/node'],
+  );
+});
+
+void test('bun -e 인자의 JS만 import 로 스캔하고 일반 따옴표 인자는 놓친다', () => {
+  const root = fixture(
+    'docs/edges.md',
+    [
+      '```bash',
+      `bun -e "import * as n from '@unikit-bridge/rustra/node'; console.log(Object.keys(n))"`,
+      `bun -e "import * as n from '@unikit-bridge/node'; console.log(Object.keys(n))"`,
+      `echo "import '@unikit-bridge/types'"`,
+      `node --eval "import '@unikit-bridge/bun'"`,
+      '```',
+      "Run `echo \"import '@unikit-bridge/types'\"` and `createEngine('@unikit-bridge/react')`.",
+    ].join('\n'),
+    'docs/edges.ko.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.deepEqual(
+    failures.map((entry) => entry.message.replace(/ — 실행 예제가 이전 패키지를 사용한다: /, ' ')),
+    ['docs/edges.md:3 @unikit-bridge/node', 'docs/edges.md:5 @unikit-bridge/bun'],
+  );
+});
+
+void test('주석이 든 중괄호와 큰따옴표 import, extending 가이드도 실행 참조로 센다', () => {
+  const root = fixture(
+    'docs/extending/setup.md',
+    'import { /* alias */ value } from "@unikit-bridge/types";',
+    'docs/extending/setup.ko.md',
+    "import type { EngineClient } from '@unikit-bridge/rustra/types';",
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0].message, /docs\/extending\/setup\.md:1 — .*@unikit-bridge\/types$/);
+});
+
+void test('안전 계약 문서가 없으면 실패하고 공백이 든 근거 경로도 존재해야 한다', () => {
+  const absent = fixture('docs/other.md', '', 'docs/other.ko.md', '');
+  assert.deepEqual(verifyEvidencePaths(absent).failures, []);
+  const lone = fixture('docs/safety-contract.md', '', 'docs/other.ko.md', '');
+  assert.deepEqual(
+    verifyEvidencePaths(lone).failures.map((entry) => entry.message),
+    ['docs/safety-contract.ko.md — 안전 계약 문서의 짝이 없다'],
+  );
+  const spaced = fixture(
+    'docs/safety-contract.md',
+    '`examples/bridge demo/missing.ts:4-6` `examples/bridge`',
+    'docs/safety-contract.ko.md',
+    '',
+    'examples/bridge',
+    '',
+  );
+  const { failures } = verifyEvidencePaths(spaced);
+  assert.equal(failures.length, 1);
+  assert.match(
+    failures[0].message,
+    /safety-contract\.md:1 — 근거 경로가 없다: examples\/bridge demo\/missing\.ts$/,
+  );
+});
+
+void test('README 미러의 정적·동적 로드와 설치·실행 명령에서 패키지마다 보고한다', () => {
+  const root = fixture(
+    'README.ko.md',
+    [
+      "import {\n  x,\n} from '@unikit-bridge/node';",
+      "require('@unikit-bridge/react'); import('@unikit-bridge/bun');",
+      'bun add -D @unikit-bridge/types @unikit-bridge/devtools@latest',
+      'npm i @unikit-bridge/testing',
+      'npm install @unikit-bridge/react-native',
+      'bun install @unikit-bridge/tauri',
+      'bunx --bun @unikit-bridge/cli@latest',
+    ].join('\n'),
+    'docs/a.md',
+    '',
+  );
+  const { failures } = verifyExecutablePackageRefs(root);
+  assert.equal(failures.length, 9);
+  assert.match(failures[0].message, /README\.ko\.md:3/);
 });
 
 void test('CLI: 미러 누락은 실제 프로세스 exit 1과 한국어 진단을 낸다 (마커와 무관한 독립 게이트)', () => {

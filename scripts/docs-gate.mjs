@@ -30,7 +30,7 @@
  * `root`(저장소 루트)를 주입받아 로직은 저장소 docs 없이 테스트 가능(docs-gate.test.ts).
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -115,7 +115,10 @@ export function verifyDocs(root, { docsDir = 'docs' } = {}) {
         }
         // `-->` 뒤 눈에 보이지 않는 공백도 허용한다 — 미허용 시 `f.ts -->` 같은
         // 존재하지 않는 경로 진단이 나온다(end 마커 trimEnd와 대칭).
-        const path = line.slice(BEGIN.length).replace(/\s*-->\s*$/, '').trim();
+        const path = line
+          .slice(BEGIN.length)
+          .replace(/\s*-->\s*$/, '')
+          .trim();
         if (path === '') {
           failures.push({ message: `${rel}:${lineNo} — docs:sync:begin에 참조 경로가 없다` });
           open = null;
@@ -217,8 +220,7 @@ function verifyRegion(root, rel, lines, open, endLine, failures, regions) {
     if (d !== r) {
       const show = (s) => (s === undefined ? '<끝>' : JSON.stringify(s));
       failures.push({
-        message:
-          `${rel}:${beginLine} — ${open.path}: line ${i + 1} differs — doc: ${show(d)} vs file: ${show(r)}`,
+        message: `${rel}:${beginLine} — ${open.path}: line ${i + 1} differs — doc: ${show(d)} vs file: ${show(r)}`,
       });
       return;
     }
@@ -297,11 +299,396 @@ export function verifyMirrors(root, { docsDir = 'docs', allowlist = MIRROR_ALLOW
   return { ok: failures.length === 0, failures, checked: docs.length };
 }
 
+const EVIDENCE_DOCS = ['safety-contract.md', 'safety-contract.ko.md'];
+const EVIDENCE_PATH = /`((?:crates|packages|scripts|examples)\/[^`]+)`/g;
+const CITATION_SUFFIX = /:\d+(?:[-,]\d+)*\+?$/;
+
+export function verifyEvidencePaths(root, { docsDir = 'docs' } = {}) {
+  const failures = [];
+  const present = EVIDENCE_DOCS.filter((name) => existsSync(join(root, docsDir, name)));
+  for (const name of EVIDENCE_DOCS) {
+    const rel = join(docsDir, name);
+    if (present.length > 0 && present.length < EVIDENCE_DOCS.length && !present.includes(name)) {
+      failures.push({ message: `${rel} — 안전 계약 문서의 짝이 없다` });
+      continue;
+    }
+    if (!present.includes(name)) continue;
+    const lines = readFileSync(join(root, rel), 'utf8').split(/\r?\n/);
+    for (const [index, line] of lines.entries()) {
+      for (const [, token] of line.matchAll(EVIDENCE_PATH)) {
+        const path = token.replace(CITATION_SUFFIX, '');
+        if (!existsSync(join(root, path))) {
+          failures.push({ message: `${rel}:${index + 1} — 근거 경로가 없다: ${path}` });
+        }
+      }
+    }
+  }
+  return { ok: failures.length === 0, failures };
+}
+
+const LEGACY_PACKAGE =
+  '@unikit-bridge/(?:types|node|bun|tauri|react-native|react|testing|devtools|cli)(?![\\w-])';
+const MODULE_REF = new RegExp(
+  String.raw`(?:\b(?:import|export)\s*(?:type\s*)?(?:(?!\n\s*\n)[^;])*?\bfrom\s*|\brequire\s*\(\s*|\bimport\s*(?:\(\s*)?)(['"])(${LEGACY_PACKAGE})\1`,
+  'g',
+);
+const COMMAND_LINE = /^\s*(?:[$>]\s?)?(?:bunx?|npx|npm|yarn|pnpm)\b/;
+const LEGACY_ARGUMENT = new RegExp(`^(${LEGACY_PACKAGE})(?=@|$)`);
+const INLINE_CODE = /`([^`]+)`/g;
+const FROM_CLAUSE_REF = new RegExp(String.raw`\bfrom\s*(['"])(${LEGACY_PACKAGE})\1`, 'g');
+const STATEMENT_START = /^\s*(?:import|export|const|let|var)\b|^\s*(?:require|import)\(/;
+const FENCE_OPEN = /^\s*(`{3,}|~{3,})\s*(\S*)/;
+const SHELL_FENCE = /^(?:sh|bash|shell|console|zsh|fish)$/i;
+
+function executableDocs(root, docsDir) {
+  const top = readdirSync(join(root, docsDir), { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => join(docsDir, entry.name));
+  const extending = join(docsDir, 'extending');
+  const nested = existsSync(join(root, extending))
+    ? readdirSync(join(root, extending))
+        .filter((name) => name.endsWith('.md'))
+        .map((name) => join(extending, name))
+    : [];
+  return ['README.md', 'README.ko.md', ...top.sort(), ...nested.sort()];
+}
+
+export function stripShellComment(text) {
+  let quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quote) {
+      if (char === '\\' && quote === '"') {
+        i += 1;
+        continue;
+      }
+      if (char === quote) quote = null;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === '#' && (i === 0 || /\s/.test(text[i - 1]))) return text.slice(0, i);
+  }
+  return text;
+}
+
+export function shellArguments(command) {
+  const args = [];
+  let current = '';
+  let start = -1;
+  let quote = null;
+  for (let i = 0; i < command.length; i++) {
+    const char = command[i];
+    if (char === '\\' && quote !== "'" && i + 1 < command.length) {
+      if (start < 0) start = i;
+      current += command[++i];
+      continue;
+    }
+    if (quote) {
+      if (start < 0) start = i;
+      if (char === quote) quote = null;
+      else current += char;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      if (start < 0) start = i;
+      quote = char;
+      continue;
+    }
+    if (/[\s;|&]/.test(char)) {
+      if (current !== '') {
+        args.push({ value: current, start });
+        current = '';
+        start = -1;
+      }
+      continue;
+    }
+    if (start < 0) start = i;
+    current += char;
+  }
+  if (current !== '') args.push({ value: current, start });
+  return args;
+}
+
+export function shellSegments(command) {
+  const segments = [];
+  let start = 0;
+  let quote = null;
+  for (let i = 0; i < command.length; i++) {
+    const char = command[i];
+    if (char === '\\' && quote !== "'" && i + 1 < command.length) {
+      i += 1;
+      continue;
+    }
+    if (quote) {
+      if (char === quote) quote = null;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === ';' || char === '|' || char === '&') {
+      segments.push({ value: command.slice(start, i), start });
+      if ((char === '|' || char === '&') && command[i + 1] === char) i += 1;
+      start = i + 1;
+    }
+  }
+  segments.push({ value: command.slice(start), start });
+  return segments;
+}
+
+const EVAL_FLAGS = new Set(['-e', '--eval', '-p', '--print']);
+const SHELL_WORDS = new Set(
+  'bun bunx npm npx yarn pnpm node cargo git echo cd ls mkdir rm cp mv curl wget sh bash zsh unikit rustup rustc docker python python3 pip make tar cat export set source sudo open xcrun pod gradle xcodebuild swift java gh'.split(
+    ' ',
+  ),
+);
+const SHELL_SPAN = /^\s*(?:[$>]\s?)?([\w-]+)\b/;
+
+function embeddedJsPrograms(command) {
+  const programs = [];
+  for (const segment of shellSegments(command)) {
+    const yaml = YAML_RUN.exec(segment.value);
+    const candidate = yaml
+      ? { value: segment.value.slice(yaml[0].length), start: segment.start + yaml[0].length }
+      : segment;
+    if (!/^\s*(?:bun|node)\s/.test(candidate.value)) continue;
+    const args = shellArguments(candidate.value);
+    for (const [index, arg] of args.entries())
+      if (EVAL_FLAGS.has(arg.value) && args[index + 1])
+        programs.push({
+          value: args[index + 1].value,
+          start: candidate.start + args[index + 1].start,
+        });
+  }
+  return programs;
+}
+
+function moduleReferences(source) {
+  return [...stripJsComments(source).matchAll(MODULE_REF)].map((match) => ({
+    value: match[2],
+    offset: match.index + match[0].lastIndexOf(match[2]),
+  }));
+}
+
+const YAML_RUN = /^\s*-?\s*run:\s*[|>]?-?\s*/;
+
+function legacyPackageArguments(command) {
+  const found = [];
+  for (const segment of shellSegments(command)) {
+    const yaml = YAML_RUN.exec(segment.value);
+    const candidate = yaml
+      ? { value: segment.value.slice(yaml[0].length), start: segment.start + yaml[0].length }
+      : segment;
+    if (!COMMAND_LINE.test(candidate.value)) continue;
+    for (const arg of shellArguments(candidate.value)) {
+      const match = LEGACY_ARGUMENT.exec(arg.value);
+      if (match) found.push({ value: match[1], start: candidate.start + arg.start });
+    }
+  }
+  return found;
+}
+
+export function stripJsComments(text) {
+  let out = '';
+  let quote = null;
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i];
+    if (quote) {
+      out += char;
+      if (char === '\\' && quote !== '`' && i + 1 < text.length) out += text[++i];
+      else if (char === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (char === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i += 1;
+      continue;
+    }
+    if (char === '/' && text[i + 1] === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) {
+        if (text[i] === '\n') out += '\n';
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === '`') quote = char;
+    out += char;
+    i += 1;
+  }
+  return out;
+}
+
+export function verifyExecutablePackageRefs(root, { docsDir = 'docs' } = {}) {
+  /** @type {{ message: string }[]} */
+  const failures = [];
+  for (const rel of executableDocs(root, docsDir)) {
+    if (!existsSync(join(root, rel))) continue;
+    /** @type {{ line: number, message: string }[]} */
+    const docFailures = [];
+    const lines = readFileSync(join(root, rel), 'utf8').split(/\r?\n/);
+    const failure = (line, name) => ({
+      line,
+      message: `${rel}:${line} — 실행 예제가 이전 패키지를 사용한다: ${name}`,
+    });
+    const fenceLines = fenceMask(lines);
+    const prose = lines.map((line, index) => (fenceLines[index] ? '' : line)).join('\n');
+    const lineStarts = prose
+      .split('\n')
+      .reduce((starts, text) => [...starts, starts.at(-1) + text.length + 1], [0]);
+    const lineOf = (offset) => lineStarts.findLastIndex((start) => start <= offset) + 1;
+    const spans = [...prose.matchAll(INLINE_CODE)].map((match) => ({
+      text: match[1],
+      start: match.index + 1,
+    }));
+    const spanAt = (offset) =>
+      spans.find((span) => offset >= span.start && offset < span.start + span.text.length);
+    const proseChars = [...prose];
+    for (const span of spans)
+      for (let i = 0; i < span.text.length; i += 1) proseChars[span.start + i] = ' ';
+    const proseWithoutSpans = proseChars.join('');
+    const report = (line, name) => docFailures.push(failure(line, name));
+    const reportCommand = (command, commandOffset) => {
+      for (const found of legacyPackageArguments(command))
+        report(lineOf(commandOffset + found.start), found.value);
+      for (const program of embeddedJsPrograms(command))
+        reportImports(program.value, commandOffset + program.start);
+    };
+    const reportImports = (source, sourceOffset) => {
+      for (const reference of moduleReferences(source))
+        report(lineOf(sourceOffset + reference.offset), reference.value);
+    };
+    let fence = null;
+    let shellBlock = false;
+    let block = { lines: [], texts: [] };
+    const flushBlock = () => {
+      if (block.texts.length > 0 && !shellBlock) {
+        let joined = '';
+        for (const text of block.texts) joined += `${text}\n`;
+        const stripped = stripJsComments(joined);
+        const starts = stripped
+          .split('\n')
+          .reduce((acc, text) => [...acc, acc.at(-1) + text.length + 1], [0]);
+        for (const reference of moduleReferences(stripped)) {
+          const index = starts.findLastIndex((start) => start <= reference.offset);
+          report(block.lines[index], reference.value);
+        }
+      }
+      block = { lines: [], texts: [] };
+    };
+    let carried = [];
+    const reportPieces = (pieces) => {
+      let cursor = 0;
+      const ranges = pieces.map((piece) => {
+        const range = { from: cursor, to: cursor + piece.text.length, line: piece.line };
+        cursor += piece.text.length + 1;
+        return range;
+      });
+      const command = pieces.map((piece) => piece.text).join(' ');
+      const lineAt = (offset) =>
+        (ranges.find((entry) => offset >= entry.from && offset <= entry.to) ?? ranges[0]).line;
+      for (const found of legacyPackageArguments(command)) report(lineAt(found.start), found.value);
+      for (const program of embeddedJsPrograms(command))
+        for (const reference of moduleReferences(program.value))
+          report(lineAt(program.start + reference.offset), reference.value);
+    };
+    const flushCarried = () => {
+      if (carried.length > 0) reportPieces(carried);
+      carried = [];
+    };
+    let pendingImport = false;
+    for (const [index, line] of lines.entries()) {
+      const marker = FENCE_OPEN.exec(line);
+      if (marker) {
+        if (fence === null) {
+          fence = marker[1];
+          shellBlock = SHELL_FENCE.test(marker[2]);
+          flushCarried();
+        } else if (marker[1][0] === fence[0] && marker[1].length >= fence.length) {
+          fence = null;
+          flushBlock();
+        }
+        continue;
+      }
+      if (fence !== null) {
+        block.lines.push(index + 1);
+        block.texts.push(line);
+      }
+      const source =
+        fence !== null
+          ? line
+          : proseWithoutSpans.slice(lineStarts[index], lineStarts[index + 1] - 1);
+      if (fence === null) {
+        const startsStatement = STATEMENT_START.test(source);
+        const clauseRef = startsStatement ? MODULE_REF : pendingImport ? FROM_CLAUSE_REF : null;
+        if (clauseRef) for (const match of source.matchAll(clauseRef)) report(index + 1, match[2]);
+        if (startsStatement) {
+          const opens = (source.match(/\{/g) ?? []).length;
+          const closes = (source.match(/\}/g) ?? []).length;
+          pendingImport = !/\bfrom\b/.test(source) && opens > closes;
+        } else if (pendingImport && (/\bfrom\b/.test(source) || source.trim() === ''))
+          pendingImport = false;
+      }
+      const commandLine = stripShellComment(source);
+      const pieces = [...carried, { text: commandLine, line: index + 1 }];
+      if (/\\\s*$/.test(commandLine)) {
+        pieces[pieces.length - 1] = { text: commandLine.replace(/\\\s*$/, ''), line: index + 1 };
+        carried = pieces;
+      } else {
+        reportPieces(pieces);
+        carried = [];
+      }
+    }
+    flushCarried();
+    flushBlock();
+    for (const span of spans) {
+      const stripped = stripShellComment(span.text);
+      const firstWord = SHELL_SPAN.exec(stripped)?.[1];
+      if (firstWord && SHELL_WORDS.has(firstWord)) reportCommand(stripped, span.start);
+      else reportImports(span.text, span.start);
+    }
+    docFailures.sort((a, b) => a.line - b.line);
+    failures.push(...docFailures.map(({ line, ...entry }) => entry));
+  }
+  return { ok: failures.length === 0, failures };
+}
+
+function fenceMask(lines) {
+  const mask = lines.map(() => false);
+  let fence = null;
+  for (const [index, line] of lines.entries()) {
+    const marker = FENCE_OPEN.exec(line);
+    if (marker) {
+      if (fence === null) fence = marker[1];
+      else if (marker[1][0] === fence[0] && marker[1].length >= fence.length) {
+        mask[index] = true;
+        fence = null;
+        continue;
+      }
+      mask[index] = true;
+      continue;
+    }
+    mask[index] = fence !== null;
+  }
+  return mask;
+}
+
 function run() {
   const root = process.cwd(); // bun run/node scripts는 저장소 루트에서 실행한다(api-surface와 같은 관례).
   const report = verifyDocs(root);
   const mirror = verifyMirrors(root);
-  const failures = [...report.failures, ...mirror.failures];
+  const failures = [
+    ...report.failures,
+    ...mirror.failures,
+    ...verifyEvidencePaths(root).failures,
+    ...verifyExecutablePackageRefs(root).failures,
+  ];
   // fail-closed: 불일치 판정을 마커 존재 판정보다 먼저 본다. 영역 파싱이 전부 깨진
   // 입력(CRLF, end 마커 뒤 공백, 종결 없는 begin)에서는 regions가 0이므로, 이 검사를
   // 먼저 하면 드리프트가 "no docs:sync markers found"로 위장해 거짓 통과한다.
