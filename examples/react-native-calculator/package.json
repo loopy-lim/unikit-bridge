@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@react-native-community/cli": "20.2.0",
-    "@react-native-community/cli-platform-android": "20.2.0",
+    "@react-native-community/cli-platform-android": "21.0.0",
     "@react-native-community/cli-platform-ios": "20.2.0",
     "@types/react": "~19.1.0",
     "typescript": "~5.9.2"
