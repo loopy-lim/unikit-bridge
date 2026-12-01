@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -23,6 +23,7 @@ import {
   type DoctorOptions,
   type DoctorRunner,
 } from './doctor.js';
+import { PANIC_STRATEGY_CHECK_ID } from './doctor-cargo-profile.js';
 
 function makeRunner(results: Record<string, DoctorCommandResult>): DoctorRunner {
   return (command, args) =>
@@ -153,6 +154,320 @@ test('Node/Bun-only config does not require RN platform tools', () => {
     assert.ok(
       !report.checks.some((check) => check.status === 'fail' && check.id.startsWith('rn.')),
     );
+  });
+});
+
+function panicStrategyCheck(
+  configPath: string,
+  cargoToml?: string | Buffer,
+  workspaceRoot?: string,
+  extraResults: Record<string, DoctorCommandResult> = {},
+) {
+  const manifestPath = join(dirname(configPath), 'Cargo.toml');
+  if (cargoToml) writeFileSync(manifestPath, cargoToml);
+  const results: Record<string, DoctorCommandResult> = {
+    'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
+    'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
+    'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
+  };
+  if (workspaceRoot)
+    results[`cargo metadata --format-version 1 --no-deps --manifest-path ${manifestPath}`] = {
+      ok: true,
+      stdout: JSON.stringify({
+        workspace_root: workspaceRoot,
+        packages: [{ name: 'core', manifest_path: manifestPath, targets: [] }],
+      }),
+      stderr: '',
+    };
+  const report = collectDoctorReport(
+    options(configPath),
+    makeRunner({ ...results, ...extraResults }),
+  );
+  return report.checks.find((check) => check.id === PANIC_STRATEGY_CHECK_ID);
+}
+
+test('doctor warns with a fix when a Cargo profile sets panic = "abort"', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const check = panicStrategyCheck(
+      path,
+      '[workspace]\nmembers = ["crates/core"]\n\n[profile.release]\npanic = "abort"\n',
+      dirname(path),
+    );
+    assert.ok(check);
+    assert.equal(check.status, 'warn');
+    assert.equal(check.required, false);
+    assert.match(check.summary, /\[profile\.release\]/);
+    assert.match(check.detail ?? '', /safety-contract\.md S1/);
+    assert.deepEqual(check.fix, [
+      `Remove panic = "abort" from [profile.release] in ${join(dirname(path), 'Cargo.toml')}`,
+    ]);
+  });
+});
+
+test('doctor passes the panic strategy check when no profile opts into abort', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const check = panicStrategyCheck(
+      path,
+      '[package]\nname = "core"\n\n[profile.release]\nlto = true\n',
+      dirname(path),
+    );
+    assert.ok(check);
+    assert.equal(check.status, 'pass');
+    assert.match(check.detail ?? '', /final host binary/);
+  });
+});
+
+test('doctor inspects a workspace-root manifest once when it is also the package manifest', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const root = dirname(path);
+    const check = panicStrategyCheck(
+      path,
+      '[workspace]\nmembers = ["crates/core"]\n\n[profile.release]\npanic = "abort"\n',
+      root,
+    );
+    assert.ok(check);
+    assert.equal(check.status, 'warn');
+    assert.deepEqual(check.fix, [
+      `Remove panic = "abort" from [profile.release] in ${join(root, 'Cargo.toml')}`,
+    ]);
+  });
+});
+
+test('doctor reports an unparseable manifest as uninspected instead of passing', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const check = panicStrategyCheck(
+      path,
+      '[package]\nname = "core"\n\n[profile.release]\npanic = "abort"\n\n[unterminated\n',
+    );
+    assert.ok(check);
+    assert.equal(check.status, 'warn');
+    assert.match(check.summary, /^Could not inspect .* for panic = "abort"$/);
+    assert.match(check.detail ?? '', /TOML parse failed/);
+  });
+});
+
+test('doctor keeps inspecting manifests that carry integers beyond Number precision', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const check = panicStrategyCheck(
+      path,
+      '[package]\nname = "core"\nbig = 9007199254740993\n\n[profile.release]\npanic = "abort"\n',
+    );
+    assert.ok(check);
+    assert.equal(check.status, 'warn');
+    assert.match(check.summary, /set panic = "abort"$/);
+  });
+});
+
+test('doctor rejects a manifest that is not valid UTF-8', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const check = panicStrategyCheck(
+      path,
+      Buffer.concat([
+        Buffer.from('[package]\nname = "core"\nodd = "'),
+        Buffer.from([0xff]),
+        Buffer.from('"\n'),
+      ]),
+    );
+    assert.ok(check);
+    assert.equal(check.status, 'warn');
+    assert.match(check.detail ?? '', /not valid UTF-8/);
+  });
+});
+
+test('doctor reports an uninspected workspace root next to an aborting member manifest', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const root = dirname(path);
+    mkdirSync(join(root, 'ws', 'Cargo.toml'), { recursive: true });
+    const check = panicStrategyCheck(
+      path,
+      '[package]\nname = "core"\n\n[profile.release]\npanic = "abort"\n',
+      join(root, 'ws'),
+    );
+    assert.ok(check);
+    assert.equal(check.status, 'warn');
+    assert.match(check.summary, /set panic = "abort"$/);
+    assert.match(
+      check.detail ?? '',
+      new RegExp(
+        `Not inspected: .*${escapeRegExp(join(root, 'ws', 'Cargo.toml'))}: not a regular file`,
+      ),
+    );
+    assert.equal(check.fix?.length, 2);
+  });
+});
+
+test(
+  'doctor names a permission failure as a read error, not an encoding error',
+  { skip: process.getuid?.() === 0 },
+  () => {
+    withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+      const manifestPath = join(dirname(path), 'Cargo.toml');
+      writeFileSync(manifestPath, '[package]\nname = "core"\n');
+      chmodSync(manifestPath, 0o000);
+      try {
+        const check = panicStrategyCheck(path);
+        assert.ok(check);
+        assert.equal(check.status, 'warn');
+        assert.match(check.detail ?? '', /cannot read: EACCES/);
+      } finally {
+        chmodSync(manifestPath, 0o644);
+      }
+    });
+  },
+);
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+test('doctor reports an undiscovered workspace root instead of passing', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const check = panicStrategyCheck(path, '[package]\nname = "core"\n');
+    assert.ok(check);
+    assert.equal(check.status, 'warn');
+    assert.match(check.summary, /^Could not inspect .* for panic = "abort"$/);
+    assert.match(check.detail ?? '', /workspace root not discovered — cargo not configured/);
+    assert.deepEqual(check.fix, [
+      `Run cargo metadata --manifest-path ${join(dirname(path), 'Cargo.toml')} to locate the workspace root profile`,
+    ]);
+  });
+});
+
+test('doctor inspects a host build manifest that is separate from the codegen manifest', () => {
+  withConfig(
+    {
+      schema: './generated/schema.json',
+      output: './generated',
+      node: { rustManifest: './hosts/node-core/Cargo.toml' },
+    },
+    (path) => {
+      const root = dirname(path);
+      const hostManifest = join(root, 'hosts', 'node-core', 'Cargo.toml');
+      mkdirSync(join(root, 'hosts', 'node-core'), { recursive: true });
+      writeFileSync(
+        hostManifest,
+        '[package]\nname = "node-core"\n\n[profile.release]\npanic = "abort"\n',
+      );
+      const check = panicStrategyCheck(path, '[workspace]\nmembers = ["crates/core"]\n', root, {
+        [`cargo metadata --format-version 1 --no-deps --manifest-path ${hostManifest}`]: {
+          ok: true,
+          stdout: JSON.stringify({
+            workspace_root: dirname(hostManifest),
+            packages: [{ name: 'node-core', manifest_path: hostManifest, targets: [] }],
+          }),
+          stderr: '',
+        },
+      });
+      assert.ok(check);
+      assert.equal(check.status, 'warn');
+      assert.match(check.summary, /set panic = "abort"$/);
+      assert.deepEqual(check.fix, [
+        `Remove panic = "abort" from [profile.release] in ${hostManifest}`,
+      ]);
+    },
+  );
+});
+
+test('doctor reports a host-only configuration as uninspected when cargo is unavailable', () => {
+  withConfig(
+    {
+      schema: './generated/schema.json',
+      output: './generated',
+      node: { rustManifest: './hosts/node-core/Cargo.toml' },
+    },
+    (path) => {
+      mkdirSync(join(dirname(path), 'hosts', 'node-core'), { recursive: true });
+      writeFileSync(
+        join(dirname(path), 'hosts', 'node-core', 'Cargo.toml'),
+        '[package]\nname = "node-core"\n',
+      );
+      const report = collectDoctorReport(
+        options(path),
+        makeRunner({
+          'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
+          'cargo --version': { ok: false, stdout: '', stderr: 'cargo: command not found' },
+          'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
+        }),
+      );
+      const check = report.checks.find((entry) => entry.id === PANIC_STRATEGY_CHECK_ID);
+      assert.ok(check);
+      assert.equal(check.status, 'warn');
+      assert.match(
+        check.summary,
+        /^Could not inspect .*hosts\/node-core\/Cargo\.toml for panic = "abort"$/,
+      );
+      assert.match(check.detail ?? '', /cargo is unavailable/);
+    },
+  );
+});
+
+test('doctor reports a configured host manifest that does not exist', () => {
+  withConfig(
+    {
+      schema: './generated/schema.json',
+      output: './generated',
+      node: { rustManifest: 'missing/Cargo.toml' },
+    },
+    (path) => {
+      writeFileSync(join(dirname(path), 'Cargo.toml'), '[workspace]\nmembers = ["crates/core"]\n');
+      const report = collectDoctorReport(
+        options(path),
+        makeRunner({
+          'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
+          'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
+          'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
+        }),
+      );
+      const check = report.checks.find((entry) => entry.id === PANIC_STRATEGY_CHECK_ID);
+      assert.ok(check);
+      assert.equal(check.status, 'warn');
+      assert.match(check.detail ?? '', /missing\/Cargo\.toml: configured manifest does not exist/);
+    },
+  );
+});
+
+test('doctor fails the manifest check and reports the gap when codegen.rustManifest is missing', () => {
+  withConfig(
+    {
+      schema: './generated/schema.json',
+      output: './generated',
+      codegen: { rustManifest: 'missing/Cargo.toml' },
+      node: { rustManifest: 'host/Cargo.toml' },
+    },
+    (path) => {
+      mkdirSync(join(dirname(path), 'host'), { recursive: true });
+      writeFileSync(join(dirname(path), 'host', 'Cargo.toml'), '[package]\nname = "host"\n');
+      const report = collectDoctorReport(
+        options(path),
+        makeRunner({
+          'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
+          'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
+          'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
+        }),
+      );
+      const manifestCheck = report.checks.find((entry) => entry.id === 'codegen.rust_manifest');
+      assert.ok(manifestCheck);
+      assert.equal(manifestCheck.status, 'fail');
+      assert.match(
+        manifestCheck.summary,
+        /Configured Cargo manifest does not exist: .*missing\/Cargo\.toml/,
+      );
+      const strategyCheck = report.checks.find((entry) => entry.id === PANIC_STRATEGY_CHECK_ID);
+      assert.ok(strategyCheck);
+      assert.equal(strategyCheck.status, 'warn');
+      assert.match(
+        strategyCheck.detail ?? '',
+        /missing\/Cargo\.toml: configured manifest does not exist/,
+      );
+    },
+  );
+});
+
+test('doctor skips the panic strategy check without a Cargo manifest', () => {
+  withConfig({ schema: './generated/schema.json', output: './generated', node: {} }, (path) => {
+    const check = panicStrategyCheck(path);
+    assert.ok(check);
+    assert.equal(check.status, 'skip');
   });
 });
 

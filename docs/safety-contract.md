@@ -47,7 +47,11 @@ boundaries, with the unchanged public ABI, are recorded in [ADR 0004](adr/0004-f
   assertion), `crates/unikit-bridge/tests/payload_robustness.rs` (hostile payloads converge into a
   clean `UnikitError` without abort/panic), `crates/unikit-bridge/src/events_tests.rs:88`
   (`panicking_sink_does_not_propagate`), `crates/unikit-bridge/src/ffi_tests.rs:374-385`
-  (emit keeps working after a panicking C callback).
+  (emit keeps working after a panicking C callback). The `unwind` precondition is reported,
+  not assumed: `crates/unikit-bridge/src/panic_strategy.rs` exports `PANIC_UNWIND` (pinned by its
+  doctest), and `unikit doctor`'s `cargo.panic_strategy` check
+  (`packages/rustra/src/cli/doctor-checks.ts`) warns when a reachable Cargo profile opts
+  into `panic = "abort"`.
 
 ### S2. Foreign exceptions stay inside the host callback
 
@@ -118,12 +122,12 @@ boundaries, with the unchanged public ABI, are recorded in [ADR 0004](adr/0004-f
   `crates/unikit-bridge/src/ffi_buffer_entries.rs:4-6,122-125` (Rust-side gates →
   `UnikitError::payload_too_large`), `crates/unikit-bridge/src/error.rs:127-130` (code ·
   non-retryable), `crates/unikit-bridge/src/ffi_lifecycle_entries.rs:80-94` (limit FFI symbols),
-  `packages/types/src/frame-engine-contract.ts:39-54` (`payloadTooLargeError` TS pre-gate).
+  `packages/rustra/src/types/frame-engine-contract.ts:81-91` (`payloadTooLargeError` TS pre-gate).
 - **On violation**: oversized payloads get
   `payload.too_large: payload NB exceeds max payload MB` — the handler never runs.
 - **Verified by**: `crates/unikit-bridge/tests/payload_robustness.rs`, `crates/unikit-bridge/src/error_tests.rs:15`
-  (non-retryable pinned), `packages/types/src/index.test.ts:2246` (no native call on
-  over-limit), `packages/react-native/src/index.test.ts:469-490` (pre-check forwarding).
+  (non-retryable pinned), `packages/rustra/src/types/index.test.ts:2562` (no native call on
+  over-limit), `packages/rustra/src/react-native/index.test.ts:704-725` (pre-check forwarding).
 
 ### S5. Hot core (experimental): poison, fail-closed publish, no dlclose
 
@@ -147,8 +151,8 @@ boundaries, with the unchanged public ABI, are recorded in [ADR 0004](adr/0004-f
 - **Evidence**: `crates/unikit-bridge/src/hot_core_watch.rs:58` (`MAX_SWAP_FAILURES_PER_BYTES = 5`),
   `crates/unikit-bridge/src/hot_core_watch.rs:64-99` (`FailureTracker` — per-byte poison),
   `crates/unikit-bridge/src/hot_core_watch.rs:147-177` (`attempt_swap` catch_unwind),
-  `packages/cli/src/dev.ts` `runConfigDev` (gate rejection → no reload emit, live
-  untouched; `publishGatedArtifact` only on pass), `packages/cli/src/dev-dylib.ts:191-207`
+  `packages/rustra/src/cli/dev.ts` `runConfigDev` (gate rejection → no reload emit, live
+  untouched; `publishGatedArtifact` only on pass), `packages/rustra/src/cli/dev-dylib.ts:191-207`
   (the `-hot-live` path convention), `crates/unikit-bridge/src/hot_core_dylib.rs:6-13,125`
   (the no-dlclose leak contract), `crates/unikit-bridge/src/hot_core_dylib.rs:309-330`
   (macOS ad-hoc re-sign — failures propagate loudly).
@@ -156,7 +160,7 @@ boundaries, with the unchanged public ABI, are recorded in [ADR 0004](adr/0004-f
   gate-rejected build stays in the cargo target directory. No unload path exists (the type
   is `'static`).
 - **Verified by**: `crates/unikit-bridge/src/hot_core_tests.rs:57-97` (poison cap and new-byte
-  resumption), `packages/cli/src/dev-parity-wiring.test.ts:569+` (only gate-passing builds
+  resumption), `packages/rustra/src/cli/dev-parity-wiring.test.ts:569+` (only gate-passing builds
   reach the live path), `examples/hot-core-probe` (standalone verifier — host/iOS
   simulator/Android emulator).
 
@@ -178,13 +182,13 @@ boundaries, with the unchanged public ABI, are recorded in [ADR 0004](adr/0004-f
   `FfiPostcardResponse`), `crates/unikit-bridge/src/ffi_dispatch.rs:74-77` (JSON encode failure
   fallback), `crates/unikit-bridge/src/hot_core_dylib.rs:223-228` (`split_error_wire` — Display
   re-split), framing contract in `docs/wire-format.md:84-94`, code registry in
-  `crates/unikit-bridge/src/error.rs:23` (table) + `packages/types/src/errors.ts:156`.
+  `crates/unikit-bridge/src/error.rs:23` (table) + `packages/rustra/src/types/errors.ts:156`.
 - **On violation**: an undecodable frame normalizes to `invoke.failed` on the host side
   (`crates/unikit-bridge/src/hot_core_dylib.rs:159-175`,
-  `packages/types/src/frame-engine-contract.ts:12-34` `tier2Outcome` — even a codec throw
+  `packages/rustra/src/types/frame-engine-contract.ts:12-34` `tier2Outcome` — even a codec throw
   converges into a rejection; a promise never stays unsettled).
 - **Verified by**: `crates/unikit-bridge/tests/trust_baseline_ffi.rs` (3-corner pinned hex),
-  `docs/wire-format.md` (the byte-level contract document), `packages/types/src/index.test.ts`
+  `docs/wire-format.md` (the byte-level contract document), `packages/rustra/src/types/index.test.ts`
   (error code parsing and re-splitting).
 
 ### S7. Fail-closed gate philosophy
@@ -205,18 +209,18 @@ boundaries, with the unchanged public ABI, are recorded in [ADR 0004](adr/0004-f
   only in `FLAG_DEBUGGABLE` builds — release builds never spawn a watch thread. (d)
   `scripts/docs-gate.mjs` reports marker-contract violations and drift fail-closed, and
   also enforces ko mirror completeness.
-- **Evidence**: `packages/types/src/frame-engine-contract.ts:61-163`
+- **Evidence**: `packages/rustra/src/types/frame-engine-contract.ts:61-163`
   (`validateFrameEngineOptions` — mismatch/unenforceable),
-  `packages/types/src/frame-engine-options.ts:64` (the `contractVerification` policy
-  knob), `packages/cli/src/dev.ts` `runConfigDev`
+  `packages/rustra/src/types/frame-engine-options.ts:64` (the `contractVerification` policy
+  knob), `packages/rustra/src/cli/dev.ts` `runConfigDev`
   (parity-gate fail-closed publish), Android gate:
   `examples/react-native-calculator/modules/unikit-jsi/android/src/main/java/dev/unikit/bridge/UnikitBridgeModule.kt:35`
   (iOS is symmetric via the `UNIKIT_HOT_CORE_DIR` env gate), `scripts/docs-gate.mjs`.
 - **On violation**: gates fail instead of passing — engine creation refused, reload not
   emitted, CI exit 1. "Skip verification and continue" exists only when the caller
   explicitly opts in via the `contractVerification` policy — never silently.
-- **Verified by**: `packages/types/src/index.test.ts` (mismatch/unenforceable paths),
-  `packages/cli/src/dev-parity-wiring.test.ts`, `scripts/docs-gate.test.ts`.
+- **Verified by**: `packages/rustra/src/types/index.test.ts` (mismatch/unenforceable paths),
+  `packages/rustra/src/cli/dev-parity-wiring.test.ts`, `scripts/docs-gate.test.ts`.
 
 ## If this document changes
 

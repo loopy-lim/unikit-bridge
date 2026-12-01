@@ -80,6 +80,7 @@ export interface DoctorConfig {
   dev?: { target?: string; wasm?: { engine?: string; parityGate?: boolean } };
 }
 export interface CargoMetadata {
+  workspace_root?: string;
   packages?: Array<{
     name?: string;
     manifest_path?: string;

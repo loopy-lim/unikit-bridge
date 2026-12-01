@@ -138,6 +138,7 @@ mod limits;
 pub mod naming;
 mod package;
 mod package_codegen;
+pub mod panic_strategy;
 pub mod platform;
 pub mod prelude;
 mod registry;

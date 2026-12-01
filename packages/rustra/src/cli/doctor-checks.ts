@@ -1,5 +1,5 @@
 import { constants, existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import {
   type DoctorCheck,
   type DoctorConfig,
@@ -19,6 +19,7 @@ import {
   selectGenerator,
 } from './doctor-support.js';
 import { deviceCatalogCheck } from './doctor-device-catalog.js';
+import { cargoPanicStrategyCheck, type WorkspaceDiscoveryFailure } from './doctor-cargo-profile.js';
 import { sha256 } from './hash.js';
 import { cliVersion } from './cli-runtime.js';
 
@@ -32,13 +33,27 @@ export function collectConfigChecks(
   const root = dirname(configPath);
   const cargo = runner('cargo', ['--version']);
   const manifest = resolveManifest(root, config);
+  const configuredManifest = config.codegen?.rustManifest
+    ? safeResolve(root, config.codegen.rustManifest)
+    : undefined;
+  const manifestExists = Boolean(manifest && existsSync(manifest));
+  const configuredManifestMissing = configuredManifest !== undefined && !manifestExists;
+  const workspaceManifests: string[] = [];
+  const discoveryFailures: WorkspaceDiscoveryFailure[] = [];
+  if (configuredManifestMissing)
+    discoveryFailures.push({
+      manifestPath: configuredManifest,
+      reason: 'configured manifest does not exist',
+    });
   checks.push(
     conditionalCheck(
       'codegen.rust_manifest',
       true,
-      Boolean(manifest),
+      manifestExists,
       `Cargo manifest: ${manifest ?? ''}`,
-      'Could not find Cargo.toml for codegen',
+      configuredManifestMissing
+        ? `Configured Cargo manifest does not exist: ${configuredManifest}`
+        : 'Could not find Cargo.toml for codegen',
       undefined,
       ['Set codegen.rustManifest in unikit.json'],
     ),
@@ -46,6 +61,8 @@ export function collectConfigChecks(
   if (manifest && existsSync(manifest) && cargo.ok) {
     const metadata = getCargoMetadata(runner, manifest);
     if (metadata.metadata) {
+      if (metadata.metadata.workspace_root)
+        workspaceManifests.push(join(metadata.metadata.workspace_root, 'Cargo.toml'));
       const selected = selectGenerator(
         metadata.metadata,
         manifest,
@@ -63,7 +80,11 @@ export function collectConfigChecks(
           ['Set codegen.rustPackage and codegen.rustBinary in unikit.json'],
         ),
       );
-    } else
+    } else {
+      discoveryFailures.push({
+        manifestPath: manifest,
+        reason: `workspace root not discovered — ${metadata.error ?? 'cargo metadata returned no result'}`,
+      });
       checks.push(
         check(
           'codegen.rust_binary',
@@ -74,6 +95,7 @@ export function collectConfigChecks(
           ['Run cargo metadata manually and fix the Cargo manifest'],
         ),
       );
+    }
   } else
     checks.push(
       check(
@@ -83,6 +105,38 @@ export function collectConfigChecks(
         'Skipped Cargo binary selection because the manifest or cargo is unavailable',
       ),
     );
+  const configuredHostManifests = (['node', 'bun', 'reactNative'] as const).flatMap((section) => {
+    const rustManifest = (config[section] as { rustManifest?: string } | undefined)?.rustManifest;
+    const path = rustManifest ? safeResolve(root, rustManifest) : undefined;
+    return path ? [path] : [];
+  });
+  for (const missing of configuredHostManifests.filter((path) => !existsSync(path)))
+    discoveryFailures.push({ manifestPath: missing, reason: 'configured manifest does not exist' });
+  const hostManifests = configuredHostManifests.filter((path) => existsSync(path));
+  const knownManifests = [manifest, ...hostManifests].filter((path): path is string =>
+    Boolean(path && existsSync(path)),
+  );
+  if (cargo.ok)
+    for (const target of hostManifests) {
+      const metadata = getCargoMetadata(runner, target);
+      if (metadata.metadata?.workspace_root)
+        workspaceManifests.push(join(metadata.metadata.workspace_root, 'Cargo.toml'));
+      else if (!metadata.metadata)
+        discoveryFailures.push({
+          manifestPath: target,
+          reason: `workspace root not discovered — ${metadata.error ?? 'cargo metadata returned no result'}`,
+        });
+    }
+  else
+    for (const target of knownManifests)
+      discoveryFailures.push({
+        manifestPath: target,
+        reason:
+          'workspace root not discovered — cargo is unavailable, so the workspace root profile is unknown',
+      });
+  checks.push(
+    cargoPanicStrategyCheck([...knownManifests, ...workspaceManifests], discoveryFailures),
+  );
 
   const schemaPath = safeResolve(root, config.schema);
   const outputPath = safeResolve(root, config.output);
