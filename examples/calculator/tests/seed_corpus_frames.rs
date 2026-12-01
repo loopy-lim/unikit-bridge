@@ -188,7 +188,9 @@ fn seed_corpus_frames_match_the_committed_fixture() {
         fs::write(path, &rendered).expect("fixture writable");
         return;
     }
-    let committed = fs::read_to_string(path).unwrap_or_default();
+    let committed = fs::read_to_string(path)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
     assert_eq!(
         committed, rendered,
         "seed outcomes drifted — rerun with {UPDATE_ENV}=1 after confirming the wire change is intentional"
