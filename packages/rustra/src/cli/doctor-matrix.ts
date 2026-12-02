@@ -143,17 +143,19 @@ function sectionBuildCheck(
  * 비교 대상은 호스트 섹션뿐이다(codegen 제외 — 스펙 문구 "sections reference" 준수).
  */
 function consistencyCheck(configRoot: string, config: DoctorConfig): DoctorCheck | undefined {
-  const references = new Map<string, string[]>();
+  const references: { manifest: string; pkg: string; targets: DoctorSection[] }[] = [];
   for (const target of doctorHostSections(config)) {
     const section = sectionView(config, target);
     const manifest = resolveSectionManifest(configRoot, config, target);
     if (!manifest) continue;
-    const key = `${manifest}|${section.rustPackage ?? ''}`;
-    references.set(key, [...(references.get(key) ?? []), target]);
+    const pkg = section.rustPackage ?? '';
+    const existing = references.find((ref) => ref.manifest === manifest && ref.pkg === pkg);
+    if (existing) existing.targets.push(target);
+    else references.push({ manifest, pkg, targets: [target] });
   }
-  if (references.size <= 1) return undefined;
-  const detail = [...references.entries()]
-    .map(([key, targets]) => `${targets.join(', ')} -> ${key.replace('|', ' package ')}`)
+  if (references.length <= 1) return undefined;
+  const detail = references
+    .map(({ manifest, pkg, targets }) => `${targets.join(', ')} -> ${manifest} package ${pkg}`)
     .join('; ');
   return check(
     'config.rust_consistency',

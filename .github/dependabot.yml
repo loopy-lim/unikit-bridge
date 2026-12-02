@@ -35,6 +35,14 @@ updates:
     commit-message:
       prefix: chore(deps)
 
+  - package-ecosystem: bundler
+    directory: /examples/rn-wasm-spike/app
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: fix(deps)
+
   # GitHub Actions 버전 자동 갱신 — checkout/rust-cache 등 10+ 액션의 간접
   # 공급망 위험을 줄인다.
   - package-ecosystem: github-actions

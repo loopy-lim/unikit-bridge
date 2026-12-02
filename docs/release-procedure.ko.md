@@ -10,8 +10,9 @@
 
 ## 사전 조건 (자동 게이트)
 
-1. 발행 후보의 **정확한 SHA**에 대해 실제 push/PR CI의 최신 실행이 성공해야 한다.
-   schedule CI는 일부 job만 실행하므로 발행 근거로 인정하지 않는다.
+1. 이 저장소의 `main`에 push된 **정확한 후보 SHA**의 최신 CI가 성공해야 한다.
+   PR CI는 소스 SHA가 아닌 병합 ref를 검사한다. PR·schedule 실행은 발행 근거로 인정하지 않는다.
+   자동 Release 이벤트 전에 `main`이 전진하면 이전 SHA는 건너뛴다.
 2. `release.yml`은 npm 자동 경로(`workflow_run: CI success`)와 crates 수동 경로
    (`workflow_dispatch`, main 한정) 모두 후보 SHA를 고정하고 Miri·Sanitizer·Fuzz·TSan을
    재사용 workflow로 새로 실행한다. 네 결과가 모두 성공해야 발행 job을 시작한다.

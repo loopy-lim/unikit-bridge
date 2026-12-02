@@ -999,10 +999,10 @@ jobs:
   # schedule 실행은 gate 도 skip 한다(rust-audit 잡의 스케줄 전제와 한 쌍). 잡
   # 대부분이 skip 되는 스케줄 실행에서 gate 가 red 가 되면 주간 red 노이즈와
   # "전부 skip 인데 conclusion=success" 문서 전제가 함께 깨진다. 발행은
-  # release.yml 의 event != 'schedule' 가드로 별도 차단된다.
+  # release.yml 의 push 이벤트 가드로 별도 차단된다.
   # nitro 파리티 안전성 강화(2026-11-01) — 주간 스케줄 전용이던 안전망 3종을
   # 코드 경계 변경 PR 의 gate 필수 집계 대상으로 격상한다. reusable workflow
-  # 호출이라 각 워크플로 파일의 workflow_call 계약(candidate_sha 고정 체크아웃,
+  # 호출이라 각 워크플로 파일의 workflow_call 계약(이벤트 SHA 체크아웃,
   # 로그 artifact, continue-on-error 없음)을 그대로 재사용한다. docs 전용 PR
   # (경로 필터 code=false)에서는 skip — gate 는 이 skip 이 경로 필터 기인일
   # 때만 통과로 인정한다(모바일 4잡과 동일 계약, ci-gate.sh filter_skippable).
@@ -1012,8 +1012,6 @@ jobs:
     uses: ./.github/workflows/miri.yml
     permissions:
       contents: read
-    with:
-      candidate_sha: ${{ github.sha }}
 
   sanitizer:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
@@ -1021,8 +1019,6 @@ jobs:
     uses: ./.github/workflows/sanitizer.yml
     permissions:
       contents: read
-    with:
-      candidate_sha: ${{ github.sha }}
 
   fuzz:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
@@ -1030,8 +1026,6 @@ jobs:
     uses: ./.github/workflows/fuzz.yml
     permissions:
       contents: read
-    with:
-      candidate_sha: ${{ github.sha }}
 
   gate:
     needs:

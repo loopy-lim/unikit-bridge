@@ -15,10 +15,6 @@ permissions:
 
 on:
   workflow_call:
-    inputs:
-      candidate_sha:
-        required: true
-        type: string
   workflow_dispatch:
   schedule:
     - cron: '37 20 * * 0' # 일요일 KST 새벽 5:37 — 오프피크
@@ -37,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@nightly
         with:
           components: miri
