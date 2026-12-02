@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "schemaHash": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
-  "generatorVersion": "0.14.0",
+  "generatorVersion": "0.15.0",
   "files": [
     {
       "path": "bun.ts",
