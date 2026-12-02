@@ -7,6 +7,7 @@ a compact binary wire, gated by a contract that blocks breaking schema changes
 in CI.
 
 [![CI](https://github.com/loopy-lim/unikit-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/loopy-lim/unikit-bridge/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/unikit-bridge.svg)](https://crates.io/crates/unikit-bridge)
 [![npm](https://img.shields.io/npm/v/@unikit-bridge/rustra)](https://www.npmjs.com/package/@unikit-bridge/rustra)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
