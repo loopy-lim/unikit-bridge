@@ -4,7 +4,7 @@
 
 여러 인자와 일반 반환값을 사용하는 API는 [일반 함수 등록](./function-registration.ko.md)을 참고하세요.
 
-> **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 npm 패키지 `@unikit-bridge/rustra@0.14.0`을
+> **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 npm 패키지 `@unikit-bridge/rustra@0.15.0`을
 > 대상으로 한다. 네이티브 라이브러리·npm 패키지·생성물을 함께 갱신한다.
 > [패키지 통합](migrations/package-consolidation.ko.md)과 [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
 
@@ -38,8 +38,8 @@ unikit는 Rust 패키지를 한 번 정의하면 Node, Bun, Tauri, React Native 
 Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령을 실행한다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.14.0 init my-project --setup
-# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.14.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
+# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
 ```
 
 프로젝트 생성 → 클라이언트 생성 → 의존성 설치 → Rust 빌드 → `echo` 데모 호출까지
@@ -103,7 +103,7 @@ TypeScript는 통합 npm 패키지를 한 번 설치한 뒤 필요한 서브패�
 [패키지 통합](migrations/package-consolidation.ko.md)을 참고한다.
 
 ```bash
-bun add @unikit-bridge/rustra@0.14.0
+bun add @unikit-bridge/rustra@0.15.0
 ```
 
 ### 모노레포 / workspace에서 사용
@@ -988,8 +988,8 @@ RN JSI `invokeTyped` 진입을 직접 호출한다. 해당 형태 밖의 명령�
 `commands.ts` 경로를 유지한다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.14.0 doctor --config unikit.json
-bunx --bun @unikit-bridge/rustra@0.14.0 codegen --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.15.0 codegen --config unikit.json
 ```
 
 **TypeScript 측 사용:**
