@@ -1,5 +1,15 @@
 # @unikit-bridge/rustra
 
+## 0.15.0
+
+### Minor Changes
+
+- ee3d7be: The bridge CLI is now `rustra`, without an `unikit` alias. After upgrading, replace `unikit` with `rustra` in shell commands and package scripts (including previously scaffolded projects). The package name, `unikit.json`, generated client API and `UNIKIT_*` environment variables are unchanged. The `unikit` command is reserved for UniKit Starter; the already-published 0.13.0 bridge still uses its original binary name.
+
+### Patch Changes
+
+- b6ca25e: `unikit doctor` now preserves literal `|` characters in manifest paths when reporting that host sections reference different Rust backends.
+
 ## 0.14.0
 
 ### Minor Changes

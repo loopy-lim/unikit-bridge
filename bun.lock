@@ -22,7 +22,7 @@
     },
     "packages/rustra": {
       "name": "@unikit-bridge/rustra",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "bin": {
         "rustra": "./dist/cli/index.js",
       },
