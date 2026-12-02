@@ -164,7 +164,7 @@ export async function prepareComparison(repository, request, env = process.env) 
       const args = [
         'bench',
         '-p',
-        'unikit',
+        'unikit-bridge',
         ...(devBenches.includes(bench) ? ['--profile', 'dev'] : []),
         '--bench',
         bench,
