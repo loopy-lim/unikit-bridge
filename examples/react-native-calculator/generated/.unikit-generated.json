@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "schemaHash": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
-  "generatorVersion": "0.14.0",
+  "generatorVersion": "0.15.0",
   "files": [
     {
       "path": "../modules/unikit-jsi/android/build-rust-android.sh",
@@ -49,7 +49,7 @@
     },
     {
       "path": "../modules/unikit-jsi/package.json",
-      "sha256": "82eefab43b05b245ae4972564f6109c373703627eb24c6beae256b2b705c1bde"
+      "sha256": "6ae5f8fa3fd6ef26ae14da565293cfad02e980beb0005f7fe9b994f2694fe601"
     },
     {
       "path": "../modules/unikit-jsi/react-native.config.js",

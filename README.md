@@ -105,8 +105,8 @@ hosts, not that the others have no codegen.
 With Rust and Bun 1.4+ installed, create a project and run its first call:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.14.0 init my-project --setup
-# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.14.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
+# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
 ```
 
 `--setup` generates the clients, installs dependencies, builds Rust, and runs the
@@ -139,9 +139,9 @@ at the project root:
 ```
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.14.0 codegen --config unikit.json   # render all surfaces
-bunx --bun @unikit-bridge/rustra@0.14.0 dev --config unikit.json       # watch Rust + regen
-bunx --bun @unikit-bridge/rustra@0.14.0 generate --config unikit.json --check   # CI sync gate
+bunx --bun @unikit-bridge/rustra@0.15.0 codegen --config unikit.json   # render all surfaces
+bunx --bun @unikit-bridge/rustra@0.15.0 dev --config unikit.json       # watch Rust + regen
+bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   # CI sync gate
 ```
 
 → Full walkthrough: the [getting-started guide](docs/getting-started.md)
@@ -162,7 +162,7 @@ npm package with subpath exports. See the manifest-derived
 [package consolidation migration](docs/migrations/package-consolidation.md).
 
 ```bash
-bun add @unikit-bridge/rustra@0.14.0
+bun add @unikit-bridge/rustra@0.15.0
 # import adapters: @unikit-bridge/rustra/node, /bun, /tauri, /react-native, …
 ```
 
