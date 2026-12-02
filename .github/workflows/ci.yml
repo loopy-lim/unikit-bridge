@@ -36,14 +36,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
+      checks: read
       # dorny/paths-filter 가 PR 변경 파일 목록을 GitHub API 로 조회한다.
       pull-requests: read
     outputs:
       # || 폴백: pull_request 이면 filter 출력(true/false), 그 외 이벤트는
       # filter 스텝이 skip 되어 빈 값이므로 force 스텝의 "true" 가 쓰인다.
       code: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
+      mac_runner: ${{ steps.route.outputs.label || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
+      - name: Route confirmed capacity retry to isolated Mac VM
+        id: route
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '2' && vars.RUSTRA_MAC_VM_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          HEAD_SHA: ${{ github.sha }}
+          ATTEMPT: '1'
+          MAC_VM_ENABLED: ${{ vars.RUSTRA_MAC_VM_ENABLED }}
+        run: |
+          label=$(node scripts/macos-capacity.mjs route)
+          echo "label=$label" >> "$GITHUB_OUTPUT"
       - name: Detect code changes (pull_request)
         if: github.event_name == 'pull_request'
         id: filter
@@ -97,7 +112,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    needs: changes
+    runs-on: ${{ matrix.os == 'macos-latest' && needs.changes.outputs.mac_runner || matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.95.0
@@ -686,9 +702,8 @@ jobs:
   # 실제 기동시키고 BenchmarkApp 의 __UNIKIT_SMOKE_OK__ 마커(JS 번들 로드 +
   # 첫 엔진 호출 성공)를 콘솔 출력으로 단언한다.
   rn-ios:
-    # rn-android 와 동일한 경로 필터 skip 규칙.
     if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 75
     env:
@@ -852,9 +867,8 @@ jobs:
   # 실행 가능하다(로컬 실측 — spawn 이 임의 실행 파일을 시뮬레이터 런타임에서
   # 구동하고 stdout 이 그대로 회수된다). 마커 계약은 uniffi-android 와 동일.
   uniffi-ios:
-    # rn-android 와 동일한 경로 필터 skip 규칙.
     if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 60
     steps:
