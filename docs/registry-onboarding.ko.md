@@ -29,7 +29,7 @@ bun run verify:consumer:registry --output /tmp/unikit-registry/receipt.json
 
 이전 영수증을 보존하도록 실행마다 새 출력 디렉터리를 사용한다. 첫 실패에서 중단하고 진단을 남긴다. 설치한 패키지의 버전과 출처를 검사하며, 로컬 체크아웃·Cargo patch·Git 의존성·패키지 override·symlink 대체는 실패해야 한다. 프로세스 종료 성공 외에도 실제 반환값과 변경한 필드를 검증한다.
 
-기본 조합은 Rust `0.12.0 → 0.13.0 → 0.12.0` 업그레이드·롤백이며 npm 은 단일 핀 `@unikit-bridge/rustra` `0.13.0`(CLI·어댑터 서브패스 포함)이다(`scripts/registry-consumer/versions.json`). Rust 업그레이드·롤백 1회 검증이며 연속 두 번의 제품 업그레이드를 뜻하지 않는다. 가변 `latest`가 검사 대상을 바꾸지 못하도록 버전을 고정했다. 다음 릴리스를 준비할 때 검증 버전도 검토한다.
+기본 조합은 Rust `0.13.0 → 0.14.0 → 0.13.0` 업그레이드·롤백이며 npm 은 단일 핀 `@unikit-bridge/rustra` `0.14.0`(CLI·어댑터 서브패스 포함)이다(`scripts/registry-consumer/versions.json`). Rust 업그레이드·롤백 1회 검증이며 연속 두 번의 제품 업그레이드를 뜻하지 않는다. 가변 `latest`가 검사 대상을 바꾸지 못하도록 버전을 고정했다. 다음 릴리스를 준비할 때 검증 버전도 검토한다.
 
 발행 CLI는 자체 manifest에 캐럿 범위(`types ^0.12.1`, `node/bun ^0.11.0`, `tauri ^0.10.0`)를 선언한다. 캐럿 범위는 발행 라인 안의 새 패치를 조용히 흡수하므로, 검증 대상이 실행 사이에 바뀌지 않게 게이트는 소비자 manifest에 **정확한 핀**을 쓰고, npm lock 을 `--save-exact` 로 준비하며, `npm ci` 로 설치하고 매 단계 lock 과 설치 버전을 대조한다. CLI 범위 안의 정확 핀은 CLI 가드와 오염 검사를 모두 만족한다. 더 새 해석은 여전히 실패한다. Cargo 의존성은 `=0.11.0`/`=0.12.0` 정확 핀을 유지한다. 공개 CLI를 로컬 패키지로 바꾸는 방식이 아니다.
 

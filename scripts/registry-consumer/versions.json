@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
   "npm": {
-    "@unikit-bridge/rustra": "0.13.0"
+    "@unikit-bridge/rustra": "0.14.0"
   },
   "hosts": {
-    "@unikit-bridge/rustra": "0.13.0"
+    "@unikit-bridge/rustra": "0.14.0"
   },
   "phases": {
     "baseline": {
-      "unikit-bridge": "0.12.0",
-      "unikit-bridge-macros": "0.12.0"
-    },
-    "candidate": {
       "unikit-bridge": "0.13.0",
       "unikit-bridge-macros": "0.13.0"
     },
+    "candidate": {
+      "unikit-bridge": "0.14.0",
+      "unikit-bridge-macros": "0.14.0"
+    },
     "rollback": {
-      "unikit-bridge": "0.12.0",
-      "unikit-bridge-macros": "0.12.0"
+      "unikit-bridge": "0.13.0",
+      "unikit-bridge-macros": "0.13.0"
     }
   }
 }
