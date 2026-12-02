@@ -33,7 +33,7 @@ pub fn streaming_package() -> Package {
 }
 ```
 
-- 선언된 이벤트는 schema.json 최상위 `events` 섹션에 기록되고 `unikit diff`가
+- 선언된 이벤트는 schema.json 최상위 `events` 섹션에 기록되고 `rustra diff`가
   게이트한다 — 제거하거나 페이로드를 바꾸면 breaking change다.
 - 선언 없이도 emit은 가능하다(하위호환) — 생성 타입이 없을 뿐이다.
 - `emit`은 부하 시 드랍 가능하다 — 버스는 링 버퍼이고 용량은
@@ -41,7 +41,7 @@ pub fn streaming_package() -> Package {
 
 ## 2. 이벤트 — 코드젠 산출물
 
-`unikit codegen`을 돌리면 `generated/events.ts`에 타입 있는 이름과 페이로드가
+`rustra codegen`을 돌리면 `generated/events.ts`에 타입 있는 이름과 페이로드가
 나온다(streaming 예제의 실제 산출물):
 
 ```ts

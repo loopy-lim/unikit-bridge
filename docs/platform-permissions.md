@@ -135,7 +135,7 @@ for each OS/plugin/library lives in
 
 A declaration is a contract document, not runtime gating: unikit never blocks the
 invoke and never prompts. Declaring `devices` changes schema.json (and therefore the
-contract hash) — intended evolution, caught by `unikit diff`.
+contract hash) — intended evolution, caught by `rustra diff`.
 
 **Query (TypeScript)** — one registered provider answers for the whole app:
 

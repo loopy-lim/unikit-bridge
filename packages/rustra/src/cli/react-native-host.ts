@@ -80,7 +80,7 @@ export async function prepareReactNativeHost(
   const artifact = join(resolve(options.moduleDir), 'scripts/prepare-native.cjs');
   if (!existsSync(artifact)) {
     throw new Error(
-      `Generated native preparation entry is missing at ${artifact}. Run unikit codegen first, then rerun setup.`,
+      `Generated native preparation entry is missing at ${artifact}. Run rustra codegen first, then rerun setup.`,
     );
   }
   const { path, raw, manifest } = await readManifest(options.appRoot);

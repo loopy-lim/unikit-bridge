@@ -110,7 +110,7 @@ bun run build → test:release-coherence → lint → format:check → audit:pro
 
 - 내용: eslint 플러그인 계열 규칙(`deslop/unused-file`, `deslop/unused-export`, `react-doctor/async-await-in-loop` 등)의 파일별 ignore 오버라이드 모음이다.
 - **그러나 레포 내 그 어떤 스크립트·설정도 이 파일을 참조하지 않는다**: `eslint.config.js`에 언급 없음, `package.json`에 `doctor`/react-doctor 스크립트 없음(외부 react-doctor CLI의 자동 발견 설정으로 추정).
-- `unikit doctor`(CLI 환경 진단, `docs/development-hurdles.ko.md:105`), 스캐폴드의 `bun run doctor`(getting-started :40-46), RN 예제의 `bun scripts/doctor.mjs`(`examples/react-native-calculator/package.json:19`), 루트 `doctor.config.json` — **"doctor"라는 이름이 서로 무관한 4곳에서 쓰여 신규 기여자의 grep을 오염시킨다.**
+- `rustra doctor`(CLI 환경 진단, `docs/development-hurdles.ko.md:105`), 스캐폴드의 `bun run doctor`(getting-started :40-46), RN 예제의 `bun scripts/doctor.mjs`(`examples/react-native-calculator/package.json:19`), 루트 `doctor.config.json` — **"doctor"라는 이름이 서로 무관한 4곳에서 쓰여 신규 기여자의 grep을 오염시킨다.**
 - 이는 이미 내부 감사에서 지적된 알려진 이슈다: `docs/research/2026-08-29-20-56-04-architecture-review.md:170`("루트 doctor.config.json은 unikit doctor와 무관한 react-doctor/deslop 설정"), `docs/research/2026-08-29-22-46-49-dx-audit.md:111`.
 
 짜증 지수: **하** (기능 파손은 없지만 첫날 혼란 유발, 제거/이름 변경/주석 한 줄로 해결 가능)

@@ -35,7 +35,7 @@ pub fn streaming_package() -> Package {
 ```
 
 - Declared events are recorded in schema.json's top-level `events` section and
-  gated by `unikit diff` — removing one or changing its payload is a breaking
+  gated by `rustra diff` — removing one or changing its payload is a breaking
   change.
 - Undeclared events can still be emitted (backwards compatibility), they just
   have no generated type.
@@ -44,7 +44,7 @@ pub fn streaming_package() -> Package {
 
 ## 2. Events — what codegen produces
 
-After `unikit codegen`, `generated/events.ts` carries the typed names and
+After `rustra codegen`, `generated/events.ts` carries the typed names and
 payloads (shown from the real streaming example output):
 
 ```ts

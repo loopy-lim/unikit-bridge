@@ -30,7 +30,7 @@ bun run --cwd examples/crud codegen   # Rust schema probe + TS render + host ent
 Generated into `examples/crud/generated/`:
 
 - `schema.json` — JSON Schema for all commands (published by the Rust probe)
-- `types.ts` — TypeScript type definitions (rendered by `unikit codegen`)
+- `types.ts` — TypeScript type definitions (rendered by `rustra codegen`)
 - `commands.ts` — type-safe command helper functions
 - `contract.ts` — contract hash for compatibility checks
 - `node.ts` — generated Node host entry (bootstrap + engine setup), enabled by the `node` key in `unikit.json`

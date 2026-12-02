@@ -25,7 +25,7 @@ fn add_numbers(input: AddNumbersInput) -> Result<AddNumbersOutput> {
 }
 ```
 
-어떤 호스트에서든 호출한다. `unikit codegen`은 플랫폼별 타입 안전 클라이언트를
+어떤 호스트에서든 호출한다. `rustra codegen`은 플랫폼별 타입 안전 클라이언트를
 생성한다 — 같은 계약, 같은 바이너리 와이어:
 
 ```ts
@@ -68,7 +68,7 @@ Rust #[command] 정의 → TypeScript 클라이언트 자동 생성 → 각 플�
 ```
 
 - Rust 쪽에서 `#[command]`로 함수를 정의
-- `generate_typescript()`가 계약을 `schema.json`으로 발행하고, `unikit codegen`이
+- `generate_typescript()`가 계약을 `schema.json`으로 발행하고, `rustra codegen`이
   그 파일에서 타입 안전 TS 클라이언트 코드를 렌더링
 - Node, Bun, Tauri, React Native 어댑터가 동일한 `EngineClient` 인터페이스로 라우팅
 - 일반 Rust 함수도 그대로 — `PackageBuilder::function`으로 매크로 없이 0~12 인자
@@ -83,7 +83,7 @@ Rust #[command] 정의 → TypeScript 클라이언트 자동 생성 → 각 플�
 | 단일 Rust 코어 × 멀티 호스트  | ✅ Node/Bun/Tauri/RN                                                  | Node (+ Electron)                                 | RN 중심       | Tauri 전용     | Tauri 전용   |
 | 타입 안전 코드젠 (양방향)     | ✅ 커맨드+이벤트                                                      | Rust 구조체에서 TS 정의 생성 (어트리뷰트 매크로)¹ | ✅            | ❌ (수동)      | ✅           |
 | compact 바이너리 와이어       | ✅ Frame ([JSON 대비 요청 와이어 11.8× 작음](docs/wire-format.ko.md)) | JSON/Buffer                                       | JSI 객체      | JSON IPC       | JSON IPC     |
-| 계약 게이트 (breaking change) | ✅ `unikit diff` + contract hash                                      | ❌                                                | ❌            | ❌             | 부분         |
+| 계약 게이트 (breaking change) | ✅ `rustra diff` + contract hash                                      | ❌                                                | ❌            | ❌             | 부분         |
 | 취소/타임아웃/배치 시맨틱     | ✅ 매트릭스로 문서화                                                  | 직접 구현                                         | 직접 구현     | ❌             | ❌           |
 
 unikit의 선택: **RPC 표면 전체(정의→코드젠→와이어→검증)를 하나의 계약으로
@@ -113,7 +113,7 @@ bun run start
 ```
 
 `start`는 setup과 데모를 다시 실행하며, `bun run setup`은 데모 없이 준비만 한다.
-실패하면 오류를 해결하고 출력된 `unikit setup` 명령으로 재시도한다. RN/Tauri의
+실패하면 오류를 해결하고 출력된 `rustra setup` 명령으로 재시도한다. RN/Tauri의
 setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 실기기·WebView 런타임
 검증을 대신하지는 않는다.
 
@@ -122,7 +122,7 @@ setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 
 첫 Rust 호출을 실행한다.
 
 내부 동작은 이렇다: 스캐폴드의 Rust 프로브가 `schema.json`을 발행하고,
-`unikit codegen`이 그 단일 파일에서 모든 TS 표면을 렌더링한다. 설정은 프로젝트
+`rustra codegen`이 그 단일 파일에서 모든 TS 표면을 렌더링한다. 설정은 프로젝트
 루트의 `unikit.json`이다:
 
 ```json
@@ -184,7 +184,7 @@ bun add @unikit-bridge/rustra@0.14.0
 | 위협 모델과 보안 감사                          | [위협 모델](docs/threat-model.ko.md) · [보안 감사](docs/security-audit.ko.md) · [보안 정책](.github/SECURITY.md)       |
 | 호스트별 검증 근거                             | [검증 체크리스트](docs/verification-checklist.ko.md) · [호환성 매트릭스](docs/compatibility-matrix.ko.md)              |
 | 에러 코드와 처리                               | [에러 코드](docs/error-codes.ko.md)                                                                                    |
-| `unikit doctor` / `dev` / drift 게이트         | [개발 허들 가이드](docs/development-hurdles.ko.md)                                                                     |
+| `rustra doctor` / `dev` / drift 게이트         | [개발 허들 가이드](docs/development-hurdles.ko.md)                                                                     |
 | 아키텍처와 transport 분리                      | [아키텍처 개요](docs/architecture.ko.md)                                                                               |
 | 크레이트·패키지 구조                           | [크레이트 구조](docs/dev/internal/crate-structure.ko.md)                                                               |
 | 실행 가능한 예제 (Node/Bun/Tauri/RN)           | [예제 갤러리](docs/README.ko.md#예제-갤러리)                                                                           |

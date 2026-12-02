@@ -33,7 +33,7 @@ assert_eq!(package.invoke_json("add", serde_json::json!([2, 3])).unwrap(), serde
 After each change to registered functions, regenerate and typecheck:
 
 ```sh
-unikit codegen            # or the scaffold script: bun run codegen
+rustra codegen            # or the scaffold script: bun run codegen
 bunx tsc --noEmit         # positional signatures are compile-time checked
 ```
 

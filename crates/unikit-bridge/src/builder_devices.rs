@@ -47,7 +47,7 @@ impl PackageBuilder {
                     eprintln!(
                         "unikit: command_devices('{name}'): device capability '{}' is outside the \
                          DeviceCapability::ALL catalog — accepted in debug builds only (release \
-                         builds panic; unikit doctor reports it)",
+                         builds panic; rustra doctor reports it)",
                         capability.as_str()
                     );
                 }

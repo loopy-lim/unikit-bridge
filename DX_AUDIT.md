@@ -49,7 +49,7 @@
 
 ### Q4. `Generated drift` 9종 중 7종에 재생성 힌트 부착
 
-- **증상**: `(invalid manifest)`, `(schema changed)`, `(generator changed)` 등 7종 변형에 "다음 행동" 힌트가 없다. 1차 소비자는 CI인데 `Run unikit codegen --config unikit.json` 한 줄 유무가 복구 시간을 좌우. 같은 저장소 doctor의 `fix:` 라인 관례와 불일치.
+- **증상**: `(invalid manifest)`, `(schema changed)`, `(generator changed)` 등 7종 변형에 "다음 행동" 힌트가 없다. 1차 소비자는 CI인데 `Run rustra codegen --config unikit.json` 한 줄 유무가 복구 시간을 좌우. 같은 저장소 doctor의 `fix:` 라인 관례와 불일치.
 - **근거**: `packages/cli/src/manifest.ts:49-106`, 대비 관례 `packages/cli/src/doctor-format.ts:30-35`
 - **영향받는 사람**: 기여자 (CI에서 drift 적발 시)
 - **해결책**: 9종 전부에 공통 접미 힌트 상수 1줄 부착.
@@ -63,7 +63,7 @@
 
 ### Q6. `doctor.config.json` 이름 충돌 해소
 
-- **증상**: "doctor"라는 이름이 서로 무관한 4곳(`unikit doctor` CLI, 스캐폴드 `bun run doctor`, `scripts/doctor.mjs`, 루트 `doctor.config.json`)에서 쓰여 신규 기여자의 grep을 오염시킴. `doctor.config.json`은 레포 내 실참조 0건(재확인).
+- **증상**: "doctor"라는 이름이 서로 무관한 4곳(`rustra doctor` CLI, 스캐폴드 `bun run doctor`, `scripts/doctor.mjs`, 루트 `doctor.config.json`)에서 쓰여 신규 기여자의 grep을 오염시킴. `doctor.config.json`은 레포 내 실참조 0건(재확인).
 - **근거**: `doctor.config.json`, `eslint.config.js`(미참조), `docs/dev/research/2026-08-29-22-46-49-dx-audit.md:111`(기지정 이슈)
 - **영향받는 사람**: 기여자 (첫날 혼란)
 - **해결책**: `react-doctor.config.json` 등으로 이름 변경 또는 파일 최상단 용도 주석 추가.
@@ -207,7 +207,7 @@
 
 ## 6. 잘 작동하는 것 (유지 권장 — 4개 보고서 공통 확인)
 
-- 에러 처리 성숙도: 설정 부재 시 `unikit init` 힌트, 오타 suggestion, cargo 부재 시 rustup 안내, contract hash mismatch의 원인+수순+후보 전수 보고, `unikit doctor`의 `fix:` 라인 관례, NDJSON 파싱 실패 라인 링 버퍼 보존, FFI 패닉 정규화, fuzz 타깃 3종.
+- 에러 처리 성숙도: 설정 부재 시 `rustra init` 힌트, 오타 suggestion, cargo 부재 시 rustup 안내, contract hash mismatch의 원인+수순+후보 전수 보고, `rustra doctor`의 `fix:` 라인 관례, NDJSON 파싱 실패 라인 링 버퍼 보존, FFI 패닉 정규화, fuzz 타깃 3종.
 - 문서 구조: 전제 조건의 단일 원천 표(getting-started) + CONTRIBUTING의 저장소 전용 사항만 보강, ko/en 쌍 동시 커밋 관례, `docs/gate-map.md`의 게이트 단일 지도.
 - 게이트 문화: `scripts/onboarding-gate.mjs`의 fail-closed 행위 기반 사용자 여정 검증 + 유닛 테스트, lefthook `prepare` 자동 설치 + `stage_fixed`, CI의 "각 검증 정확히 1회" 원칙과 무음 green 방지(`skipped` 실패 처리).
 - 타입/에러 인체공학: `UnikitCommandError` 단일 `instanceof` 분기, 명령별 타입 가드 생성, `#[command(error(...))]` 계약.

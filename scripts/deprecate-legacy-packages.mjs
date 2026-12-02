@@ -19,7 +19,7 @@ export const SUPERSEDED_NPM = [
   { name: '@unikit-bridge/react', hint: '@unikit-bridge/rustra/react' },
   { name: '@unikit-bridge/testing', hint: '@unikit-bridge/rustra/testing' },
   { name: '@unikit-bridge/devtools', hint: '@unikit-bridge/rustra/devtools' },
-  { name: '@unikit-bridge/cli', hint: '@unikit-bridge/rustra (bin: unikit)' },
+  { name: '@unikit-bridge/cli', hint: '@unikit-bridge/rustra (bin: rustra)' },
 ];
 
 export const LEGACY_RUSTRA_NPM = [
@@ -32,7 +32,7 @@ export const LEGACY_RUSTRA_NPM = [
   { name: '@rustra/react', hint: '@unikit-bridge/rustra/react' },
   { name: '@rustra/testing', hint: '@unikit-bridge/rustra/testing' },
   { name: '@rustra/devtools', hint: '@unikit-bridge/rustra/devtools' },
-  { name: '@rustra/cli', hint: '@unikit-bridge/rustra (bin: unikit)' },
+  { name: '@rustra/cli', hint: '@unikit-bridge/rustra (bin: rustra)' },
 ];
 
 export const LEGACY_CRATES = [

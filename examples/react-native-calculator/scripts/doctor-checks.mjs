@@ -240,7 +240,7 @@ export function analyzeAutolinking({ reactNativeConfig, podfileLock }) {
 }
 
 export function formatDoctorReport(report) {
-  const lines = [`unikit doctor: ${report.app}`, `root: ${report.appRoot}`, ''];
+  const lines = [`rustra doctor: ${report.app}`, `root: ${report.appRoot}`, ''];
   for (const item of report.checks) {
     lines.push(`${item.status.toUpperCase()} [${item.layer}] ${item.summary}`);
     if (item.details) lines.push(`  detail: ${item.details}`);

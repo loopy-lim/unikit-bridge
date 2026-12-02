@@ -68,7 +68,7 @@ export function generateDevicesTs(schema: PackageSchema): string {
   if (unknownTokens.size > 0) {
     const unknownAll = [...unknownTokens].sort();
     output += `// 카탈로그 밖 토큰 ${unknownAll.length}개 — debug 빌드에서만 등록 가능하다(release 빌드는\n`;
-    output += `// 패닉, unikit doctor codegen.device_catalog 검사가 릴리스 벽이다): ${unknownAll
+    output += `// 패닉, rustra doctor codegen.device_catalog 검사가 릴리스 벽이다): ${unknownAll
       .map((token) => `'${token}'`)
       .join(', ')}\n`;
   }

@@ -75,7 +75,7 @@ export async function generateFromSchema(
       throw new Error(
         `Schema file not found: ${resolve(schemaPath)}. Run the Rust contract probe first ` +
           `(e.g. "cargo run" with the package's generate bin) or point --schema/--config at the ` +
-          `right file in unikit.json, then re-run "unikit generate".`,
+          `right file in unikit.json, then re-run "rustra generate".`,
         { cause: error },
       );
     }
@@ -155,7 +155,7 @@ export async function generateFromSchema(
   const obsolete = await planGeneratedCleanup(files, manifestPath, roots);
   if (check) {
     if (obsolete.length > 0)
-      throw new Error(`Generated drift (obsolete): ${obsolete.join(', ')}. Run unikit codegen.`);
+      throw new Error(`Generated drift (obsolete): ${obsolete.join(', ')}. Run rustra codegen.`);
     written.push(...files.map((file) => `${manifestPathFor(outputPath, file.path)} (verified)`));
     await checkGeneratedFiles(files, manifestPath, {
       schemaContent,

@@ -5,31 +5,31 @@
   "files": [
     {
       "path": "commands.ts",
-      "sha256": "4acbcad710f4a8beb46b0018066b27d72b7f19484af87a8ad8f5fd98c4c4fd12"
+      "sha256": "6532a8b9aac50136bfc2a18fcb0ef408669e54a5c97e463b0b5ed908b6a19c7e"
     },
     {
       "path": "contract.ts",
-      "sha256": "dde2d96dfa0a5d8579d2695bccababbc34aba7ca907ad8233631e457fc13b7e8"
+      "sha256": "3316715c265356c47f1f9300ee7c4f42ec90fc3915ca4e56332b64003df6272d"
     },
     {
       "path": "events.ts",
-      "sha256": "b1a5e6e6c3a5ade6daf477c4b52c9c72368b10847296b521473e7759310b462d"
+      "sha256": "190200cca5c0a233921248a24a6a5b50fb46b676c89f626a6d1a57aa71a5e714"
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "4303ac6101832ba6155e5a793cd5b0f8595bab87578f0907c21c65bbaacabcc3"
+      "sha256": "e7d9c2772495956735a78af39a41e3901db1370f78a72ae020abf2f7626213cc"
     },
     {
       "path": "frame-registry.ts",
-      "sha256": "4a25129bdff7fe9f777721c0b71955458aa7677140b40de1c60e3ae4ec76b98d"
+      "sha256": "8bc4dca916943e945fb8f09a8590b9fbd1c67ce28da96cf87b9320c0cfb9bbd4"
     },
     {
       "path": "node.ts",
-      "sha256": "e6f52b31ebb5039102134adf716b6ada0bb204c34915bff1ac8bcd074a48ace7"
+      "sha256": "36568ad9052d4a0c0c4c3354d0327b19e278e7c413e4265901addf18f2c25025"
     },
     {
       "path": "types.ts",
-      "sha256": "8d2c28f1f6f3ede2f5185c94f37bc89e4637c7c25b4f659e1d5f6ac18eabc155"
+      "sha256": "4e2f92237b073ce2d77232dacabdffe28760ea24b2ae85bddbb2c167155ec4e2"
     }
   ]
 }

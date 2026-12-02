@@ -2,13 +2,13 @@
 /**
  * hot-core loop bench — dylib 핫스왑 dev 루프(수정 → 발행 → 스왑) 실측 하니스.
  *
- * 측정 대상(`unikit dev` dev.target:"dylib" + UNIKIT_HOT_CORE 호스트):
+ * 측정 대상(`rustra dev` dev.target:"dylib" + UNIKIT_HOT_CORE 호스트):
  *
  *   (a) examples/calculator/src/lib.rs 의 add_numbers 본문을 **스키마 불변**으로
  *       토글한다(`+ std::hint::black_box(0)` 추가/제거). black_box 는 상수 접기를
  *       막아 dylib 바이트가 실질 변경됨을 보장하고, 동작(2+3=5)과 스키마는 불변 —
  *       parity 게이트가 통과해야 하는 정상 경로다.
- *   (b) `unikit dev`(watch)가 codegen → cdylib 빌드 → parity 게이트 → `-hot-live`
+ *   (b) `rustra dev`(watch)가 codegen → cdylib 빌드 → parity 게이트 → `-hot-live`
  *       원자 발행까지 끝내는 시점을 live 아티팩트 inode+sha256 변화로 감지한다.
  *   (c) 호스트가 sha256 폴링(300ms)으로 스왑한 시점을 프로브의 stdout
  *       "PROBE SWAP <old> -> <new>" 라인 도착으로 감지한다.
@@ -240,8 +240,8 @@ process.on('SIGTERM', () => shutdownForSignal(143));
 process.on('SIGHUP', () => shutdownForSignal(129));
 
 try {
-  // ── `unikit dev` 기동 (watch 모드, 초기 codegen+빌드+발행 대기) ──────────────
-  console.error('[bench] 2/6 starting `unikit dev` (dylib target) and waiting for initial publish');
+  // ── `rustra dev` 기동 (watch 모드, 초기 codegen+빌드+발행 대기) ──────────────
+  console.error('[bench] 2/6 starting `rustra dev` (dylib target) and waiting for initial publish');
   const schemaDones = [];
   const dylibDones = [];
   const devIssues = [];
@@ -298,14 +298,14 @@ try {
   await withTimeout(
     devReady,
     PUBLISH_TIMEOUT_MS,
-    `unikit dev initial run timed out. issues: ${devIssues.join(' | ')}`,
+    `rustra dev initial run timed out. issues: ${devIssues.join(' | ')}`,
   );
   if (livePath === undefined) livePath = expectedLive;
   if (resolve(livePath) !== resolve(expectedLive)) {
     throw new Error(`live artifact path mismatch: ${livePath} != ${expectedLive}`);
   }
   if (devIssues.length > 0) {
-    throw new Error(`unikit dev reported issues during startup: ${devIssues.join(' | ')}`);
+    throw new Error(`rustra dev reported issues during startup: ${devIssues.join(' | ')}`);
   }
   // 초기 런(콜드/준콜드)의 cargo 단계 시간은 기록해두고 사이클 큐에서 배제한다.
   const initialBuild = {

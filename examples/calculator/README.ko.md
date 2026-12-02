@@ -30,7 +30,7 @@ unikit.dispose();
 1. **타입 정의** — `AddNumbersInput`, `AddNumbersOutput`을 `Serialize + Deserialize + JsonSchema`로 정의
 2. **커맨드 등록** — `#[command]`로 핸들러 함수를 표시하고 `Package::builder(...).command_fn(...)`로 등록
 3. **로컬 invoke** — `package.invoke("addNumbers", ...)`로 타입 안전한 호출
-4. **TypeScript 생성** — 계약 프로브(`src/bin/generate.rs`)가 `schema.json`만 발행하면 `unikit codegen`이 TS/C++ 표면을 렌더링
+4. **TypeScript 생성** — 계약 프로브(`src/bin/generate.rs`)가 `schema.json`만 발행하면 `rustra codegen`이 TS/C++ 표면을 렌더링
 5. **Host 생성 진입점** — `node.ts`, `bun.ts`, `tauri.ts`, `react-native.ts`
 6. **네이티브 진입점** — `native_entry!` 한 줄로 stable C ABI와 RN staticlib 공유
 7. **고성능 선택지** — Node persistent loop/N-API와 Bun FFI Frame 실측
@@ -67,7 +67,7 @@ console.log(result.value); // 42
 
 ## scriptc 네이티브 FFI(정적 링크)
 
-[`unikit.json`](unikit.json)의 `scriptc` 섹션은 `unikit codegen`의 scriptc 스테이지를
+[`unikit.json`](unikit.json)의 `scriptc` 섹션은 `rustra codegen`의 scriptc 스테이지를
 켠다 — `scriptc/ffi.json`(`ffi_format` 7 매니페스트)와 `scriptc/scriptc-ffi.d.ts`
 (시그니처-only 선언)를 쓴다. `scriptc build`는 Rust staticlib를 네이티브 바이너리에
 정적 링크한다 — JS 엔진도, `dlopen`도, 런타임 symbol lookup도 없다:

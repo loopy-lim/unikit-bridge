@@ -22,7 +22,7 @@ export async function captureSchemaParity(schemaPath: string): Promise<ParitySna
     if (code === 'ENOENT') {
       throw new Error(
         `Schema file not found: ${resolve(schemaPath)} — the codegen stage did not produce it. ` +
-          `Check codegen.schema in unikit.json, then re-run "unikit codegen --config <config>".`,
+          `Check codegen.schema in unikit.json, then re-run "rustra codegen --config <config>".`,
         { cause: error },
       );
     }

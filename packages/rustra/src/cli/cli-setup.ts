@@ -181,7 +181,7 @@ export async function runSetup(
     ...overrides,
   };
   const quotedConfig = `'${configPath.replaceAll("'", "'\\''")}'`;
-  const retry = `unikit setup --config ${quotedConfig}${skipInstall ? ' --skip-install' : ''}${run ? ' --run' : ''}`;
+  const retry = `rustra setup --config ${quotedConfig}${skipInstall ? ' --skip-install' : ''}${run ? ' --run' : ''}`;
   let stage = 'preflight';
   try {
     console.log('[unikit] Checking setup tools...');

@@ -63,7 +63,7 @@ Bun 1.4 이상으로 의존성을 추가한 뒤 setup을 실행합니다.
 
 ```bash
 bun add @unikit-bridge/rustra@0.13.0
-bunx --bun unikit setup --config unikit.json
+bunx --bun rustra setup --config unikit.json
 ```
 
 setup은 클라이언트와 로컬 네이티브 모듈을 생성하고 의존성을 설치하며 Rust 코어를

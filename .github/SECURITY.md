@@ -37,7 +37,7 @@ in the advisory unless you prefer to stay anonymous.
   allocation/free protocol, payload size gates
 - `packages/*` — generated code injection (identifier whitelisting),
   transport framing
-- Codegen output executed by consumers (`unikit codegen`, alias `unikit generate`)
+- Codegen output executed by consumers (`rustra codegen`, alias `rustra generate`)
 
 **Out of scope:**
 

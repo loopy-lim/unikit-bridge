@@ -12,7 +12,7 @@ describe('generatedFileHeader', () => {
     const header = generatedFileHeader('frame-codecs.ts', 'rust-probe schema → ts renderer');
     expect(header).toContain('// ── unikit generated');
     expect(header).toContain('Source: schema.json');
-    expect(header).toContain('Regen:  unikit codegen --config unikit.json');
+    expect(header).toContain('Regen:  rustra codegen --config unikit.json');
     expect(header).toContain('DO NOT EDIT');
     expect(header).toContain('Stage:  rust-probe schema → ts renderer');
   });
@@ -37,7 +37,7 @@ describe('header syntax per file type — CI01 root cause', () => {
     const out = generatedFileHeader('build-rust-android.sh', 'test', '#!/bin/sh\nset -e\n');
     expect(out.startsWith('#!/bin/sh')).toBe(true);
     expect(out).toContain('# ── unikit generated');
-    expect(out).toContain('# Regen:  unikit codegen --config unikit.json');
+    expect(out).toContain('# Regen:  rustra codegen --config unikit.json');
   });
 
   test('shebang 없는 shell도 # 헤더로 시작한다', () => {

@@ -1,7 +1,7 @@
 // ── unikit generated ────────────────────────────────────────
 // File:   commands.ts
 // Source: schema.json (single source of truth for this file)
-// Regen:  unikit codegen --config unikit.json
+// Regen:  rustra codegen --config unikit.json
 // Stage:  rust-probe schema → ts renderer
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────
@@ -25,7 +25,7 @@ import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/t
  * ⚠️ **패닉 봉쇄는 `panic = "unwind"` 전제**: 명령 핸들러가 패닉하면 Rust 코어는
  * `internal: panic — …` 오류로 거부하지만, 최종 호스트 바이너리가 `panic = "abort"`
  * 프로파일로 빌드되면 프로세스가 종료됩니다(docs/safety-contract.md S1,
- * `unikit doctor`의 `cargo.panic_strategy` 검사).
+ * `rustra doctor`의 `cargo.panic_strategy` 검사).
  *
  * 전체 의미론은 docs/compatibility-matrix.md "Signal semantics in detail" 및
  * 원본 타입(`InvokeOptions`(@unikit-bridge/rustra/types)) 문서를 참고하세요.

@@ -62,7 +62,7 @@ unikit-hot-core-probe <artifact> --watch 10
 발행자가 아티팩트 바이트를 교체한다. 발행자 계약: **제자리 쓰기 금지, 반드시
 원자적 rename 으로 교체** — 프로세스가 매핑한 dylib 파일을 덮어쓰면 그 자체가
 파손이다(macOS/iOS 는 `SIGKILL`, Android 는 `SIGSEGV`). 이는 CLI 계약과 같은
-맥락이다 — `unikit dev` 는 게이트 통과 `-hot-live` 아티팩트를 tmp 파일 + rename
+맥락이다 — `rustra dev` 는 게이트 통과 `-hot-live` 아티팩트를 tmp 파일 + rename
 으로 발행해 살아있는 매핑의 기존 inode 를 보존한다.
 
 동기 모드와 달리 감시 모드는 값 단정(`addNumbers(2,3) == 5` 등)을 하지 않는다:

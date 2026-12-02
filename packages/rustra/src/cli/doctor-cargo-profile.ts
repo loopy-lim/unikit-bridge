@@ -103,7 +103,7 @@ export function cargoPanicStrategyCheck(
   const uninspectedFix = uninspected.map((entry) =>
     entry.reason.startsWith('workspace root not discovered')
       ? `Run cargo metadata --manifest-path ${entry.manifestPath} to locate the workspace root profile`
-      : `Make ${entry.manifestPath} readable and parseable so unikit doctor can inspect it`,
+      : `Make ${entry.manifestPath} readable and parseable so rustra doctor can inspect it`,
   );
   if (aborts.length > 0)
     return check(

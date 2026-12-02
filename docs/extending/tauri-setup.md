@@ -240,7 +240,7 @@ entry. (`unikit_bridge::native_entry!` is the **React Native** path's
 
 ## Verify and troubleshoot
 
-- `bunx --bun unikit doctor --config unikit.json` — checks the toolchain,
+- `bunx --bun rustra doctor --config unikit.json` — checks the toolchain,
   manifest wiring, and generated-output freshness.
 - First-call contract failure (`contract.mismatch`): the generated TS and the
   Rust binary were built from different schemas — re-run codegen and rebuild.

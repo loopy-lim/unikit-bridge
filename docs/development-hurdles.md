@@ -14,7 +14,7 @@ This guide describes the Rust 0.13.0 and CLI 0.13.0 workflow. JS packages have i
 | `bun add -d @unikit-bridge/rustra@0.13.0` + `bunx --bun unikit <cmd>` | projects running CLI commands as package scripts     |
 | `bun i -g @unikit-bridge/rustra@0.13.0` + `unikit <cmd>`              | rarely — only for machines that need a global binary |
 
-`unikit init` scaffolds package scripts (`bun run doctor`, `bun run codegen`, …)
+`rustra init` scaffolds package scripts (`bun run doctor`, `bun run codegen`, …)
 that use the dependency form; CI and docs examples use the `bunx` form. All
 commands accept `--config unikit.json` explicitly.
 
@@ -23,7 +23,7 @@ error — unknown command, unknown flag, or a missing required argument such as
 `codegen` without `--config` or `diff` without `--old`/`--new`); `1` means the command
 ran and failed (a codegen error, a `doctor` failure, a breaking `diff`); `0` is
 success. `--help` is handled once in the entry point for every command, so
-`unikit dev --help` prints usage without entering watch mode. `doctor`, `codegen`,
+`rustra dev --help` prints usage without entering watch mode. `doctor`, `codegen`,
 `codegen --explain`, and `diff` accept `--format json` and share one envelope,
 `{ "schemaVersion": 1, ... }`: `codegen` reports `{ written, drift, durationMs }`,
 `--explain` reports `{ explain }`, and `diff` reports `{ breaking, clean }` with the
@@ -88,23 +88,23 @@ After editing, use `cd my-project` and `bun run start` to repeat generation,
 installation, build and demo. `bun run setup` prepares without running the demo.
 If setup fails, fix the reported error and rerun the printed setup command;
 recreating the project with `init --force` is unnecessary.
-Existing Node/Bun projects need a `demo` script in `package.json` for `unikit setup --run`.
+Existing Node/Bun projects need a `demo` script in `package.json` for `rustra setup --run`.
 For RN/Tauri apps, use setup without `--run` and finish the printed native app steps.
 
-`unikit init` creates `unikit.json` along with the following scripts.
+`rustra init` creates `unikit.json` along with the following scripts.
 
 ```json
 {
-  "setup": "unikit setup --config unikit.json",
-  "start": "unikit setup --config unikit.json --run",
-  "doctor": "unikit doctor --config unikit.json",
-  "codegen": "unikit codegen --config unikit.json",
-  "codegen:check": "unikit codegen --config unikit.json --check",
-  "dev": "unikit dev --config unikit.json"
+  "setup": "rustra setup --config unikit.json",
+  "start": "rustra setup --config unikit.json --run",
+  "doctor": "rustra doctor --config unikit.json",
+  "codegen": "rustra codegen --config unikit.json",
+  "codegen:check": "rustra codegen --config unikit.json --check",
+  "dev": "rustra dev --config unikit.json"
 }
 ```
 
-## `unikit doctor`
+## `rustra doctor`
 
 `doctor` diagnoses the current host without installing anything or changing files.
 
@@ -272,7 +272,7 @@ These tests use real Hermes and production binder/codec code with controlled C A
 peers. They do not prove Android/iOS app startup, native event scheduling, or a real
 consumer's Rust FFI lifecycle.
 
-The 0.x API can still change, so run `doctor`, `codegen:check`, and `unikit diff` together in CI and lock the CLI/Rust/adapter versions separately. When reproducing an issue, leaving the following information behind makes diagnosis possible without descending into the source code.
+The 0.x API can still change, so run `doctor`, `codegen:check`, and `rustra diff` together in CI and lock the CLI/Rust/adapter versions separately. When reproducing an issue, leaving the following information behind makes diagnosis possible without descending into the source code.
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json --format json > unikit-doctor.json

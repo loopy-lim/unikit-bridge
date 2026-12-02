@@ -1,6 +1,6 @@
 /**
  * Codegen import contract — generated clients import these helpers by name
- * (see unikit codegen). They are public in name only; signatures follow the
+ * (see rustra codegen). They are public in name only; signatures follow the
  * generated calling convention and may change with codegen versions.
  */
 import {

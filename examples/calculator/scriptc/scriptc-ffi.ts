@@ -1,7 +1,7 @@
 // ── unikit generated ────────────────────────────────────────
 // File:   scriptc-ffi.ts
 // Source: schema.json (single source of truth for this file)
-// Regen:  unikit codegen --config unikit.json
+// Regen:  rustra codegen --config unikit.json
 // Stage:  schema → scriptc ffi declarations
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────

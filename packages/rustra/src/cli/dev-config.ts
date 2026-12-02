@@ -150,7 +150,7 @@ export function findRepoCli(from: string): string | null {
 
 export function assertDirectory(path: string, label: string, hint: string): void {
   if (!existsSync(path) || !statSync(path).isDirectory()) {
-    throw new Error(`unikit dev requires ${label} at ${path}. Usage: ${hint}`);
+    throw new Error(`rustra dev requires ${label} at ${path}. Usage: ${hint}`);
   }
 }
 

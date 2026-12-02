@@ -245,7 +245,7 @@ test('uniffi codegen --check only byte-compares uniffi_generated.rs and never bu
       (error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         assert.match(message, /uniffi drift \(disk changed\)/);
-        assert.match(message, /Run unikit codegen/);
+        assert.match(message, /Run rustra codegen/);
         return true;
       },
     );
@@ -267,7 +267,7 @@ test('check mode fails closed when the committed uniffi_generated.rs is absent',
       (error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         assert.match(message, /uniffi drift \(missing\)/);
-        assert.match(message, /Run unikit codegen/);
+        assert.match(message, /Run rustra codegen/);
         return true;
       },
     );

@@ -136,7 +136,7 @@ OS/플러그인/라이브러리 교차표는
 
 선언은 계약 문서이지 런타임 게이팅이 아니다 — unikit 는 invoke 를 막지 않고
 프롬프트도 띄우지 않는다. `devices` 선언은 schema.json(따라서 계약 해시)을
-바꾼다 — 의도된 진화이며 `unikit diff` 가 잡는다.
+바꾼다 — 의도된 진화이며 `rustra diff` 가 잡는다.
 
 **조회 (TypeScript)** — 앱 전체에서 등록된 provider 1개가 응답한다:
 

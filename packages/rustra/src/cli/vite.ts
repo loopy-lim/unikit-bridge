@@ -1,5 +1,5 @@
 /**
- * vite-plugin-unikit — Vite plugin for seamless unikit codegen & HMR.
+ * vite-plugin-unikit — Vite plugin for seamless rustra codegen & HMR.
  *
  * Automatically checks and regenerates Unikit TypeScript clients when
  * Vite starts up or when Rust backend source files change.

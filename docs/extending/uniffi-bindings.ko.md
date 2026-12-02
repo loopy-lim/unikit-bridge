@@ -92,7 +92,7 @@ uniffi 섹션의 **존재 자체가 기능 스위치**다 — 없으면 코드�
 
 ## 4. 코드젠 흐름
 
-`unikit codegen --config unikit.json`(쓰기 모드)의 uniffi 단계:
+`rustra codegen --config unikit.json`(쓰기 모드)의 uniffi 단계:
 
 1. **스키마 프로브** — 기존 프로브를 `UNIKIT_UNIFFI_OUT=<srcOut>` 환경변수와
    함께 스폰한다. 프로브는 미러 소스를 `uniffi_generated.rs` 로 렌더링해
@@ -108,7 +108,7 @@ uniffi 섹션의 **존재 자체가 기능 스위치**다 — 없으면 코드�
 
 `--check`는 UniFFI의 `uniffi_generated.rs`만 비교하는 저비용 검사이며,
 **Kotlin/Swift 신선도를 증명하지 않는다**. 전체 바인딩 CI 게이트는
-`unikit codegen --check-bindings`로 명시 실행한다. 이 옵션은 `--check`를 포함하며
+`rustra codegen --check-bindings`로 명시 실행한다. 이 옵션은 `--check`를 포함하며
 라이브러리 빌드와 빈 임시 디렉터리의 bindgen 생성을 거쳐 전체 경로와 바이트를 비교한다.
 Swift·Kotlin·헤더·modulemap과 오래된 추가 파일까지 검사하고 커밋된 출력은 교체하지 않는다.
 Cargo 타깃 디렉터리에 빌드 산출물은 쓸 수 있으며, 네이티브 빌드와 bindgen 실행 비용이 든다.

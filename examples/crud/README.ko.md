@@ -28,7 +28,7 @@ bun run --cwd examples/crud codegen   # Rust 스키마 프로브 + TS 렌더링 
 `examples/crud/generated/`에 생성됨:
 
 - `schema.json` — 모든 명령어의 JSON Schema (Rust 프로브가 발행)
-- `types.ts` — TypeScript 타입 정의 (`unikit codegen` 이 렌더링)
+- `types.ts` — TypeScript 타입 정의 (`rustra codegen` 이 렌더링)
 - `commands.ts` — 타입 안전 명령어 헬퍼 함수
 - `contract.ts` — 호환성 검사용 contract hash
 - `node.ts` — 생성된 Node 호스트 엔트리(부트스트랩 + 엔진 셋업), `unikit.json` 의 `node` 키로 켠다

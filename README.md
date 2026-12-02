@@ -25,7 +25,7 @@ fn add_numbers(input: AddNumbersInput) -> Result<AddNumbersOutput> {
 }
 ```
 
-Call from any host. `unikit codegen` emits a type-safe client per platform —
+Call from any host. `rustra codegen` emits a type-safe client per platform —
 same contract, same binary wire:
 
 ```ts
@@ -68,7 +68,7 @@ Rust #[command] definition → TypeScript client codegen → platform adapter ex
 ```
 
 - Define functions with `#[command]` on the Rust side
-- `generate_typescript()` publishes the contract as `schema.json`; `unikit codegen`
+- `generate_typescript()` publishes the contract as `schema.json`; `rustra codegen`
   renders type-safe TS client code from it
 - Node, Bun, Tauri, and React Native adapters all route through the same
   `EngineClient` interface
@@ -85,7 +85,7 @@ trade-offs:
 | Single Rust core × multi-host   | ✅ Node/Bun/Tauri/RN                                                 | Node (+ Electron)                                       | RN-centric    | Tauri only     | Tauri only   |
 | Type-safe codegen (both ways)   | ✅ commands+events                                                   | TS defs generated from Rust structs (attribute macros)¹ | ✅            | ❌ (manual)    | ✅           |
 | Compact binary wire             | ✅ Frame ([11.8× smaller request wire vs JSON](docs/wire-format.md)) | JSON/Buffer                                             | JSI objects   | JSON IPC       | JSON IPC     |
-| Contract gate (breaking change) | ✅ `unikit diff` + contract hash                                     | ❌                                                      | ❌            | ❌             | partial      |
+| Contract gate (breaking change) | ✅ `rustra diff` + contract hash                                     | ❌                                                      | ❌            | ❌             | partial      |
 | Cancel/timeout/batch semantics  | ✅ documented as a matrix                                            | DIY                                                     | DIY           | ❌             | ❌           |
 
 unikit's choice: **own the whole RPC surface (definition → codegen → wire →
@@ -118,7 +118,7 @@ bun run start
 ```
 
 `start` repeats setup and runs the demo; `bun run setup` prepares without running
-it. If setup fails, fix the reported error and rerun the printed `unikit setup`
+it. If setup fails, fix the reported error and rerun the printed `rustra setup`
 command. RN/Tauri setup prepares the integration and prints the remaining native
 app steps; it does not establish device or WebView runtime acceptance.
 
@@ -127,7 +127,7 @@ To try this repository's checkout instead of the published packages, run
 installs the checkout's packages, and runs the first Rust call.
 
 Under the hood, the scaffold's Rust probe publishes `schema.json` and
-`unikit codegen` renders every TS surface from it. The config is `unikit.json`
+`rustra codegen` renders every TS surface from it. The config is `unikit.json`
 at the project root:
 
 ```json
@@ -190,7 +190,7 @@ docs and stays in sync through CI doc gates:
 | Threat model and security audits             | [Threat model](docs/threat-model.md) · [security audit](docs/security-audit.md) · [security policy](.github/SECURITY.md)   |
 | Per-host verification evidence               | [Verification checklist](docs/verification-checklist.md) · [compatibility matrix](docs/compatibility-matrix.md)            |
 | Error codes and handling                     | [Error codes](docs/error-codes.md)                                                                                         |
-| `unikit doctor` / `dev` / drift gates        | [Development hurdles guide](docs/development-hurdles.md)                                                                   |
+| `rustra doctor` / `dev` / drift gates        | [Development hurdles guide](docs/development-hurdles.md)                                                                   |
 | Architecture and transport separation        | [Architecture overview](docs/architecture.md)                                                                              |
 | Crate and package structure                  | [Crate structure](docs/dev/internal/crate-structure.md)                                                                    |
 | Runnable examples (Node/Bun/Tauri/RN)        | [Example gallery](docs/README.md#example-gallery)                                                                          |

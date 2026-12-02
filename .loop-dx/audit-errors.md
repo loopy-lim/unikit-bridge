@@ -18,17 +18,17 @@
 
 감사 대상 영역의 에러 처리는 전반적으로 성숙하다. 불편 항목의 상대 심각도 판단을 위해 우선 기록한다.
 
-- **설정/스키마 파일 부재 → 재생성 힌트**: `unikit.json` ENOENT 에 `Run "unikit init <dir>"` 힌트(`packages/cli/src/config.ts:21-30`), `schema.json` ENOENT 에 cargo 프로브 재실행 힌트(`packages/cli/src/cli-generate-files.ts:73-86`), `unikit diff --old/--new` ENOENT 에 재생성 힌트(`packages/cli/src/cli-diff.ts:19-31`). 실측:
+- **설정/스키마 파일 부재 → 재생성 힌트**: `unikit.json` ENOENT 에 `Run "rustra init <dir>"` 힌트(`packages/cli/src/config.ts:21-30`), `schema.json` ENOENT 에 cargo 프로브 재실행 힌트(`packages/cli/src/cli-generate-files.ts:73-86`), `rustra diff --old/--new` ENOENT 에 재생성 힌트(`packages/cli/src/cli-diff.ts:19-31`). 실측:
   ```
-  $ unikit generate --config ./nope.json
-  Error: Config file not found: /tmp/…/nope.json. Run "unikit init <dir>" to create a project, or pass the right path via --config.
+  $ rustra generate --config ./nope.json
+  Error: Config file not found: /tmp/…/nope.json. Run "rustra init <dir>" to create a project, or pass the right path via --config.
   ```
 - **exit 코드 계약**: usage 오류 exit 2 / 런타임 실패 exit 1, 메시지 정규식이 아닌 `UsageError` 타입 판별(`packages/cli/src/index.ts:37-44`).
 - **오타 suggestion**: `Unknown command: bogus … Did you mean …`(`packages/cli/src/cli-main.ts:64-70`). 실측 확인.
 - **cargo 부재 시 rustup 안내**: `cargo metadata` ENOENT 를 감지해 `Install Rust with https://rustup.rs` 힌트(`packages/cli/src/cargo-metadata.ts:23-34`). 실측 확인.
 - **네이티브 미빌드 → 빌드/환경변수 힌트**: Node `No Unikit Node runtime was found. Build the inferred Cargo binary, or set UNIKIT_NODE_BINARY to its absolute path.`(`packages/node/src/node-bootstrap.ts:36-40`), Bun 동일 문구 + `UNIKIT_BUN_LIBRARY`(`packages/bun/src/bun-ffi.ts:169-174`).
 - **네이티브 버전(계약 해시) 불일치 → 원인+수순 힌트 + 후보 전수 보고**: `contract hash mismatch: native="…" vs expected="…" — … regenerate the TypeScript and native codecs, rebuild the Rust archive, then rebuild the native app`(`packages/node/src/node-bootstrap.ts:83-91`). 후보 기각 시 각 후보 경로+mtime+기각 사유를 나열(`packages/node/src/node-bootstrap.ts:108-133`, `packages/bun/src/bun-ffi-library.ts:105-135`) — stale cdylib 함정(과거 감사 A1)에 대한 방어가 텍스트로도 드러난다.
-- **`unikit doctor`의 fix 라인 관례**: 모든 검사 결과에 `fix:` 액션 라인(`packages/cli/src/doctor-format.ts:30-35`), `codegen.generated_freshness` PASS 에도 "런타임 바이너리는 재빌드 대상이 아니다" 한계 고지(`packages/cli/src/doctor-checks.ts:318-337`, 감사 #3 후속).
+- **`rustra doctor`의 fix 라인 관례**: 모든 검사 결과에 `fix:` 액션 라인(`packages/cli/src/doctor-format.ts:30-35`), `codegen.generated_freshness` PASS 에도 "런타임 바이너리는 재빌드 대상이 아니다" 한계 고지(`packages/cli/src/doctor-checks.ts:318-337`, 감사 #3 후속).
 - **NDJSON 파싱 실패 라인 보존**: 자식 프로세스가 출력한 비-NDJSON 줄을 링 버퍼로 보존했다가 exit 시 대기 요청 에러에 첨부(`packages/node/src/node-ndjson-diagnostics.ts:44-97`) — 맨몸 "exited before responding" 를 예방.
 - **Rust 패닉 정규화**: FFI 경로 패닉을 `internal: panic — {msg}` 단일 포맷 에러 프레임으로(`crates/unikit-bridge/src/ffi_buffer_entries.rs:34-39`).
 - **fuzz/robustness**: 디코더 신뢰 경로를 무작위 바이트로 공격하는 타깃 3종(`fuzz/fuzz_targets/invoke_frame.rs`, `invoke_complex_value.rs`, `invoke_complex_serde.rs`) — 패닉 대신 Err 거부가 불변식으로 검증된다.
@@ -82,15 +82,15 @@
 
 ### 2.4 [중] `Generated drift` 9종 중 7종에 "다음 행동" 힌트가 없다
 
-- **근거(소스)**: `packages/cli/src/manifest.ts:49-106` — 힌트 있음: `(missing): … Run unikit codegen first.`(L49), `cli-generate-files.ts:158` `(obsolete): … Run unikit codegen.` 힌트 없음: `(invalid manifest)`(L59), `(schema changed)`(L65), `(generator changed)`(L72), `(missing manifest entry)`(L87), `(disk changed)`(L99), `(manifest stale)`(L101), `(unexpected)`(L106).
-- **왜 불편한가**: 이 에러의 1차 소비자는 CI 이고, 로그만 보는 기여자에게는 `Run unikit codegen --config unikit.json` 한 줄이 있고 없고가 복구 시간을 좌우한다. 같은 저장소의 doctor 는 모든 검사에 `fix:` 를 붙이는 관례(`doctor-format.ts:30-35`)와 정합하지 않다. 특히 `(generator changed)` 는 CLI 버전업 후 재생성이 정답이라 힌트가 거의 필수다.
-- **제안**: 9종 전부에 공통 접미 힌트 `Run unikit codegen --config unikit.json` 부착(1줄 상수).
+- **근거(소스)**: `packages/cli/src/manifest.ts:49-106` — 힌트 있음: `(missing): … Run rustra codegen first.`(L49), `cli-generate-files.ts:158` `(obsolete): … Run rustra codegen.` 힌트 없음: `(invalid manifest)`(L59), `(schema changed)`(L65), `(generator changed)`(L72), `(missing manifest entry)`(L87), `(disk changed)`(L99), `(manifest stale)`(L101), `(unexpected)`(L106).
+- **왜 불편한가**: 이 에러의 1차 소비자는 CI 이고, 로그만 보는 기여자에게는 `Run rustra codegen --config unikit.json` 한 줄이 있고 없고가 복구 시간을 좌우한다. 같은 저장소의 doctor 는 모든 검사에 `fix:` 를 붙이는 관례(`doctor-format.ts:30-35`)와 정합하지 않다. 특히 `(generator changed)` 는 CLI 버전업 후 재생성이 정답이라 힌트가 거의 필수다.
+- **제안**: 9종 전부에 공통 접미 힌트 `Run rustra codegen --config unikit.json` 부착(1줄 상수).
 
 ### 2.5 [하] `cargo run` 실패 래퍼 메시지에 힌트 없음 + 드문 ENOENT 누출
 
-- **근거(소스)**: `packages/cli/src/cli-codegen.ts:151-159` — `Rust schema generation failed for {pkg}/{bin} ({manifest}): cargo exit 101`. 컨텍스트는 좋지만 위의 컴파일 에러를 보라는 안내나 `unikit doctor` 안내가 없다. `spawnInherit` 의 `error` 이벤트 경로는 raw Node 에러(`spawn cargo ENOENT`)를 그대로 reject(`packages/cli/src/process.ts:60-63`) — `cargo metadata` 쪽(`cargo-metadata.ts:30-32`)과 달리 rustup 힌트가 없다. 실측에서도 최종 메시지는 `…: cargo exit 101` 로 끝나 "무엇을 하라"는 문장이 없다.
+- **근거(소스)**: `packages/cli/src/cli-codegen.ts:151-159` — `Rust schema generation failed for {pkg}/{bin} ({manifest}): cargo exit 101`. 컨텍스트는 좋지만 위의 컴파일 에러를 보라는 안내나 `rustra doctor` 안내가 없다. `spawnInherit` 의 `error` 이벤트 경로는 raw Node 에러(`spawn cargo ENOENT`)를 그대로 reject(`packages/cli/src/process.ts:60-63`) — `cargo metadata` 쪽(`cargo-metadata.ts:30-32`)과 달리 rustup 힌트가 없다. 실측에서도 최종 메시지는 `…: cargo exit 101` 로 끝나 "무엇을 하라"는 문장이 없다.
 - **왜 불편한가**: 신규 사용자의 1회차 실패 지점이 정확히 이 경로(cargo 미설치/툴체인 불완전)인데, 힌트 품질이 metadata 경로와 비대칭이다(초보자가 codegen 진입 전 반드시 통과하는 metadata 검사 때문에 실제 노출 빈도는 낮다 → 하).
-- **제안**: wrapError 문구에 `(compile errors are printed above; run "unikit doctor" to check the toolchain)` 추가, `spawnInherit` error 이벤트에서 ENOENT 인 경우 rustup 힌트 재사용.
+- **제안**: wrapError 문구에 `(compile errors are printed above; run "rustra doctor" to check the toolchain)` 추가, `spawnInherit` error 이벤트에서 ENOENT 인 경우 rustup 힌트 재사용.
 
 ### 2.6 [하] contract.mismatch 메시지가 해시를 16자로 절단
 

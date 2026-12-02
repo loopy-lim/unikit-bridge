@@ -8,7 +8,7 @@ import { buildGeneratedManifest, checkGeneratedFiles } from '../../src/cli/manif
 // Q4 — drift의 1차 소비자는 CI다. 변형(this 종류)만 바뀌고 "다음 행동"이 없는
 // 메시지는 복구 시간을 늘린다. 9종 변형 전부가 doctor의 fix: 관례와 같은
 // 재생성 힌트로 끝나는지 실제 checkGeneratedFiles 경로로 검증한다.
-const HINT_SUFFIX = /Run unikit codegen --config unikit\.json\.$/;
+const HINT_SUFFIX = /Run rustra codegen --config unikit\.json\.$/;
 
 async function expectDriftWithHint(run: () => Promise<void>, variant: RegExp): Promise<void> {
   await assert.rejects(run, (error: Error) => {

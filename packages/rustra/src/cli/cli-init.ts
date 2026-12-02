@@ -64,7 +64,7 @@ export async function runInit(args: string[]): Promise<void> {
   }
   const directories = parsed.positionals;
   if (directories.length !== 1)
-    throw new UsageError('Provide one project directory. Usage: unikit init my-project [--force]');
+    throw new UsageError('Provide one project directory. Usage: rustra init my-project [--force]');
   const root = resolve(directories[0]!);
   // 감지는 파일을 쓰기 전에 — 기존 프로젝트 위로 init 하는 경우가 관찰 대상이다.
   const detected = detectInitHosts(root);
@@ -100,7 +100,7 @@ export async function runInit(args: string[]): Promise<void> {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, content);
   }
-  console.log(`Created unikit project in ${root}:`);
+  console.log(`Created Rustra project in ${root}:`);
   console.log(`  ${Object.keys(contents).join(', ')}`);
   const hostSummary = hosts.bun ? 'bun' : hosts.reactNative ? 'node, react-native' : 'node';
   // 선택 이유 표시 — --host 로 감지를 바꿨다면 그 사실을 안내해 "왜 RN이 빠졌는지"를 남긴다.

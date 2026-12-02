@@ -231,7 +231,7 @@ unikit 쪽은 모바일에서 추가 작업이 없다 — 같은
 
 ## 검증과 트러블슈팅
 
-- `bunx --bun unikit doctor --config unikit.json` — 툴체인, manifest 배선,
+- `bunx --bun rustra doctor --config unikit.json` — 툴체인, manifest 배선,
   생성물 최신성을 검사한다.
 - 첫 호출 계약 실패(`contract.mismatch`): 생성 TS와 Rust 바이너리가 서로 다른
   스키마로 빌드된 것이다 — codegen을 다시 돌리고 재빌드한다.

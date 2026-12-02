@@ -12,28 +12,28 @@ unikit 내부에서 여러 뜻으로 쓰이거나, 같은 이름의 외부 개�
 개념 어설을 식별자와 병기할 수는 있지만, 식별자 자체(`hot-core`, `parity gate`,
 `contract hash`)를 음역하지 않는다.
 
-| 용어                         | 한 줄 정의                                                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Frame                        | Unikit의 바이너리 프레임 프로토콜 — V2 프레이밍 + command id + postcard 페이로드 코덱(구칭 rkyv V2)  |
-| postcard                     | 실제 페이로드 코덱(serde 호환 compact 포맷)                                                          |
-| 일반 함수(ordinary function) | `#[command]` 매크로 없이 `PackageBuilder::function`/`try_function` 으로 등록한 평범한 Rust `fn`      |
-| `functionArgs`               | 일반 함수의 인자 수(0~12)를 기록하는 스키마 메타데이터 — 위치 인자 TS 클라이언트 생성의 근거         |
-| 동기 바인딩(sync binding)    | 스키마 메타데이터가 `execution:"sync"` 인 명령 — RN JSI 호스트에서만 동기 호출 가능                  |
+| 용어                         | 한 줄 정의                                                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Frame                        | Unikit의 바이너리 프레임 프로토콜 — V2 프레이밍 + command id + postcard 페이로드 코덱(구칭 rkyv V2)         |
+| postcard                     | 실제 페이로드 코덱(serde 호환 compact 포맷)                                                                 |
+| 일반 함수(ordinary function) | `#[command]` 매크로 없이 `PackageBuilder::function`/`try_function` 으로 등록한 평범한 Rust `fn`             |
+| `functionArgs`               | 일반 함수의 인자 수(0~12)를 기록하는 스키마 메타데이터 — 위치 인자 TS 클라이언트 생성의 근거                |
+| 동기 바인딩(sync binding)    | 스키마 메타데이터가 `execution:"sync"` 인 명령 — RN JSI 호스트에서만 동기 호출 가능                         |
 | 레지스트리 소비자            | 발행된 `@unikit-bridge/*` 패키지를 설치하는 프로젝트 — registry consumer 게이트와 호스트 핀이 정합성을 지킴 |
-| Tier 1 / 2 / 3               | 와이어 코덱 티어: 정적 postcard / complex 스키마 / JSON-in-binary 폴백                               |
-| dev tier                     | "개발 중 동적 / 릴리스 정적" 개발 장치 — 와이어 티어와 무관                                          |
-| hot-core                     | 네이티브 dylib 핫스왑 dev 메커니즘(실험)                                                             |
-| `unikit_ffi_hot_reload`      | 구 hot-* 메커니즘: replace 의미론 리로드 주입                                                        |
-| parity gate                  | `unikit dev`가 reload 방출 전 contract hash 를 비교하는 재빌드 게이트                                |
-| contract hash                | 스키마 JSON만의 SHA-256                                                                              |
-| dylib / cdylib               | Rust 동적 라이브러리 crate-type — 핫스왑 단위                                                        |
-| 채널 계열                    | `ChannelHandle` + 호스트별 4종 바이너리 채널 팩토리                                                  |
-| host                         | 4개 의미: 임베딩 앱 / `ChannelHost` / JSI host 객체 / host promotions                                |
-| snapshot                     | 4개 의미: API 스냅샷 / 인스펙터 덤프 / 디버그 로그 값 / changeset canary                             |
-| gate (단독)                  | 과적합 단어: 프로파일·capability·drift·릴리스·acceptance·api-surface·스크립트 이름                   |
-| codec / Codec IR             | 페이로드 직렬화기 / complex codec 뒤의 공유 스키마 IR                                                |
-| mirror                       | 3개 의미: en/ko 문서 쌍 / 수동 관리 중복 / "X를 따른다" 동사 용법                                    |
-| subsecond                    | dioxus 핫리로드 기술 — 검토 후 보류; 아키텍처의 일부 아님                                            |
+| Tier 1 / 2 / 3               | 와이어 코덱 티어: 정적 postcard / complex 스키마 / JSON-in-binary 폴백                                      |
+| dev tier                     | "개발 중 동적 / 릴리스 정적" 개발 장치 — 와이어 티어와 무관                                                 |
+| hot-core                     | 네이티브 dylib 핫스왑 dev 메커니즘(실험)                                                                    |
+| `unikit_ffi_hot_reload`      | 구 hot-* 메커니즘: replace 의미론 리로드 주입                                                               |
+| parity gate                  | `rustra dev`가 reload 방출 전 contract hash 를 비교하는 재빌드 게이트                                       |
+| contract hash                | 스키마 JSON만의 SHA-256                                                                                     |
+| dylib / cdylib               | Rust 동적 라이브러리 crate-type — 핫스왑 단위                                                               |
+| 채널 계열                    | `ChannelHandle` + 호스트별 4종 바이너리 채널 팩토리                                                         |
+| host                         | 4개 의미: 임베딩 앱 / `ChannelHost` / JSI host 객체 / host promotions                                       |
+| snapshot                     | 4개 의미: API 스냅샷 / 인스펙터 덤프 / 디버그 로그 값 / changeset canary                                    |
+| gate (단독)                  | 과적합 단어: 프로파일·capability·drift·릴리스·acceptance·api-surface·스크립트 이름                          |
+| codec / Codec IR             | 페이로드 직렬화기 / complex codec 뒤의 공유 스키마 IR                                                       |
+| mirror                       | 3개 의미: en/ko 문서 쌍 / 수동 관리 중복 / "X를 따른다" 동사 용법                                           |
+| subsecond                    | dioxus 핫리로드 기술 — 검토 후 보류; 아키텍처의 일부 아님                                                   |
 
 ## Frame
 
@@ -105,7 +105,7 @@ manifest/dispatch 경로에서 실제로 쓰는 페이로드 직렬화기(`crate
 
 ## parity gate
 
-`unikit dev` 재빌드 게이트: reload 를 방출하기 전에 CLI가 codegen 전후의
+`rustra dev` 재빌드 게이트: reload 를 방출하기 전에 CLI가 codegen 전후의
 contract hash 를 비교하고, 어긋나면 reload 를 아예 방출하지 않는다(fail-closed —
 호스트는 구 엔진을 유지). config 키 `dev.wasm.parityGate` /
 `dev.dylib.parityGate`, 기본값 `true`. 한국어 문서는 표기가 갈린다(parity
@@ -116,7 +116,7 @@ contract hash 를 비교하고, 어긋나면 reload 를 아예 방출하지 않�
 
 **스키마 JSON만의** SHA-256 해시(`crates/unikit-bridge/src/package_schema.rs`의
 `generated_contract_hash` — generation 카운터를 제외한 `generate_typescript()`
-와 동일 입력). `unikit diff`, parity gate, `unikit_ffi_contract_hash`가 쓰는
+와 동일 입력). `rustra diff`, parity gate, `unikit_ffi_contract_hash`가 쓰는
 계약의 신원이다. 한국어 문서는 contract hash, 계약 해시, 컨트랙트 해시를 섞어
 쓴다 — 같은 것이다.
 
@@ -124,7 +124,7 @@ contract hash 를 비교하고, 어긋나면 reload 를 아예 방출하지 않�
 
 Rust 동적 라이브러리: `crate-type = ["cdylib"]`(C ABI 동적 라이브러리) 또는
 일반적 dylib 개념. unikit에서 cdylib 산출물은 hot-core의 **핫스왑 단위**다 —
-`unikit dev`가 빌드하고(`dev.target: "dylib"`) 호스트가 스왑 카피를 dlopen 한다.
+`rustra dev`가 빌드하고(`dev.target: "dylib"`) 호스트가 스왑 카피를 dlopen 한다.
 릴리스 빌드는 무관하다: 정적 링크 경로는 그대로다.
 
 ## channel / ChannelHandle / binary channel
@@ -166,7 +166,7 @@ Rust 동적 라이브러리: `crate-type = ["cdylib"]`(C ABI 동적 라이브러
 1. **api-surface 스냅샷** — `scripts/api-surface.mjs`와
    `api-surface/snapshot.json`, 공용 API drift 게이트.
 2. **`unikit_ffi_capture_snapshot`** — B1 인스펙터 와이어 덤프(실험 표면,
-   [versioning-policy.md](versioning-policy.md)), `unikit inspect` 가 렌더링.
+   [versioning-policy.md](versioning-policy.md)), `rustra inspect` 가 렌더링.
 3. **디버그 로그 값 스냅샷** — `UNIKIT_DEBUG` 와이어 로그의 잘린 `value`
    필드([development-hurdles.md](development-hurdles.md)).
 4. **`--snapshot canary`** — 발행 절차 카나리 단계의 changeset 스냅샷 발행

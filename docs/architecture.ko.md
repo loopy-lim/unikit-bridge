@@ -4,7 +4,7 @@
 
 ## 개요
 
-unikit는 Rust 패키지를 한 번 정의하면 host-neutral TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크다. Rust 측에서 command 함수를 작성하고 `Package`로 등록하면, Rust 프로브가 `schema.json`을 발행(`write_schema_to_dir`)하고 `unikit codegen`이 그 단일 파일에서 TypeScript 타입 정의와 command helper 함수를 렌더링한다. 생성된 TypeScript 코드는 어떤 런타임(Node.js, Bun, Tauri, React Native)에도 종속되지 않으며, 각 host adapter가 transport를 주입받아 `EngineClient` 인터페이스로 래핑하는 방식으로 동작한다.
+unikit는 Rust 패키지를 한 번 정의하면 host-neutral TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크다. Rust 측에서 command 함수를 작성하고 `Package`로 등록하면, Rust 프로브가 `schema.json`을 발행(`write_schema_to_dir`)하고 `rustra codegen`이 그 단일 파일에서 TypeScript 타입 정의와 command helper 함수를 렌더링한다. 생성된 TypeScript 코드는 어떤 런타임(Node.js, Bun, Tauri, React Native)에도 종속되지 않으며, 각 host adapter가 transport를 주입받아 `EngineClient` 인터페이스로 래핑하는 방식으로 동작한다.
 
 ---
 
@@ -34,7 +34,7 @@ unikit는 Rust 패키지를 한 번 정의하면 host-neutral TypeScript 클라�
  │                                                                     │
  │  generated.write_schema_to_dir("./generated")                       │
  │                                                                     │
- │  unikit codegen  →  types.ts / commands.ts / contract.ts 렌더링      │
+ │  rustra codegen  →  types.ts / commands.ts / contract.ts 렌더링      │
  │                     (+ Frame 코덱: 자체 프레임, 페이로드는 postcard)│
  └─────────────────────────────────────────────────────────────────────┘
                               │
@@ -191,7 +191,7 @@ crates/
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Package`          | 등록된 command들의 컬렉션. `invoke_json()`으로 런타임 디스패치, `generate_typescript()`로 코드 생성                                                                                                                                                             |
 | `PackageBuilder`   | `Package::builder(id)`로 생성. `.command_fn(handler)` / `.command(name, handler)`로 command 등록 후 `.build()`                                                                                                                                                  |
-| `GeneratedPackage` | `generate_typescript()`의 결과. `schema_json`, `types_ts`, `commands_ts`, `contract_hash` 필드 보유. `write_schema_to_dir()`로 schema.json 발행 (deprecated: `write_to_dir()` — Rust에서 TS 표면까지 재생성하던 구(舊) 듀얼 패스, 이제 `unikit codegen`의 소관) |
+| `GeneratedPackage` | `generate_typescript()`의 결과. `schema_json`, `types_ts`, `commands_ts`, `contract_hash` 필드 보유. `write_schema_to_dir()`로 schema.json 발행 (deprecated: `write_to_dir()` — Rust에서 TS 표면까지 재생성하던 구(舊) 듀얼 패스, 이제 `rustra codegen`의 소관) |
 | `UnikitError`      | `Serialize` 구현. `command.not_found`, `command.invalid_args`, `internal` 에러 코드 + `custom(code, message)` 생성자 + `code()`, `message()` getter                                                                                                             |
 | `build!`           | `unikit-bridge-macros`에서 제공. `unikit_bridge::build!("id", fn1, fn2).done()` 형태로 다중 command 일괄 등록                                                                                                                                                   |
 | `tauri_support`    | `cfg(feature = "tauri")` 활성화 시 제공. `UnikitState`, `unikit_dispatch` 단일 Tauri command, `register()` 빌더 주입 함수                                                                                                                                       |
@@ -237,7 +237,7 @@ examples/
 ├── calculator/                 # 기본 Rust 라이브러리 예시
 │   ├── src/lib.rs              # command 정의 + calculator_package() + C FFI 진입점
 │   ├── src/main.rs             # stdio 진입점 + invoke 데모 (프로브는 src/bin/generate.rs)
-│   └── generated/              # unikit codegen 출력 (schema.json 기반)
+│   └── generated/              # rustra codegen 출력 (schema.json 기반)
 │       ├── types.ts            # EngineClient + AddNumbersInput/Output 타입
 │       ├── commands.ts         # addNumbers() helper
 │       ├── contract.ts         # GENERATED_CONTRACT_HASH 상수
@@ -312,7 +312,7 @@ pub fn calculator_package() -> Package {
 
 ### 생성 결과물의 파일 구조
 
-`generated/` 디렉터리의 파일 — `write_schema_to_dir()`은 `schema.json`만 쓰고, 나머지는 `unikit codegen`이 렌더링:
+`generated/` 디렉터리의 파일 — `write_schema_to_dir()`은 `schema.json`만 쓰고, 나머지는 `rustra codegen`이 렌더링:
 
 | 파일          | 내용                           | 용도                        |
 | ------------- | ------------------------------ | --------------------------- |
@@ -590,7 +590,7 @@ Tauri에서 `unikit_dispatch`는 `UnikitError`를 JSON 값(`{ code, message }`)�
    let package = my_package();
    package.generate_typescript()?.write_schema_to_dir("./generated")?;
    # 이어서 schema.json 에서 표면 렌더링:
-   #   unikit codegen --config unikit.json
+   #   rustra codegen --config unikit.json
    # unikit.json 에 `scriptc` 섹션이 있으면 정적 링크 FFI 표면도 함께
    # 렌더링한다 (scriptc/ffi.json + scriptc-ffi.d.ts + scriptc-ffi.ts)
 
@@ -611,7 +611,7 @@ generated.write_schema_to_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/generated"))
 ### 실험: 네이티브 hot-core dev 루프 (dylib 스왑)
 
 위 재빌드 루프에는 실험적 네이티브 지름길이 있다: `hot-core` cargo feature 가
-있으면 `unikit dev`(dylib 타깃)가 코어를 cdylib 으로 빌드하고 실행 중인 호스트가
+있으면 `rustra dev`(dylib 타깃)가 코어를 cdylib 으로 빌드하고 실행 중인 호스트가
 재시작 없이 스왑한다 — wasm dev 타깃과 상보적인 네이티브(wasm 아님) dev 경로다.
 동작 셋업은 [tauri-calculator 예제](../examples/tauri-calculator/README.md)에,
 설계와 상태는

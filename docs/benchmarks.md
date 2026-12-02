@@ -840,7 +840,7 @@ What this comparison does **not** cover (i.e., the above alone does not establis
 Nitro is designed as a "JS ↔ native object bridge", unikit as a "single Rust core ×
 multi-host RPC contract" — different design goals. They overlap on only one problem
 (calling Rust/C++ logic from RN). The following is based on the actual type surface of
-the installed Nitro 0.35.10 (`cpp/jsi/JSIConverter*`) and the unikit codegen/codec surface.
+the installed Nitro 0.35.10 (`cpp/jsi/JSIConverter*`) and the rustra codegen/codec surface.
 
 #### Type System
 
@@ -869,7 +869,7 @@ the installed Nitro 0.35.10 (`cpp/jsi/JSIConverter*`) and the unikit codegen/cod
 | Target hosts                     | React Native only                      | Node / Bun / Tauri / RN (iOS+Android) on a single core           |
 | Implementation language          | C++/Swift/Kotlin (per platform)        | Single Rust + thin adapters per host                             |
 | Codegen                          | nitrogen (interface → native bindings) | Schema → **bidirectional** (commands + events + TS client)       |
-| Contract gates                   | ❌                                     | ✅ `unikit diff` + contract hash + wire round-trip gates         |
+| Contract gates                   | ❌                                     | ✅ `rustra diff` + contract hash + wire round-trip gates         |
 | Runtime command registration     | ❌                                     | ⚠️ dev only (register → frozen)                                  |
 | Cancellation (AbortSignal)       | roll your own                          | ✅ RN Frame propagates to native checkpoints                     |
 | Timeout                          | roll your own                          | ✅ timeoutMs (all adapters)                                      |

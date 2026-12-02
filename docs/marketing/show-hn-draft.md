@@ -24,7 +24,7 @@ measurements were made for this draft.
 > numbers come from committed benchmark receipts with the commands to
 > reproduce them. The honest-limitations section is worth reading before the
 > benchmarks: in-flight cancellation is shallow on most adapters, and Linux is
-> explicitly Alpha. Feedback on the contract-gate design (`unikit diff` +
+> explicitly Alpha. Feedback on the contract-gate design (`rustra diff` +
 > contract hash) especially welcome.
 
 ---
@@ -86,7 +86,7 @@ fn add_numbers(input: AddNumbersInput) -> Result<AddNumbersOutput> {
 }
 ```
 
-Then `unikit codegen` emits a type-safe TypeScript client per host from the
+Then `rustra codegen` emits a type-safe TypeScript client per host from the
 published contract — the same contract, the same binary wire, for Node, Bun,
 Tauri, and React Native:
 
@@ -111,7 +111,7 @@ Three pieces make this more than macros plus a serializer:
    each generated host entry embeds the contract hash and verifies it against
    the live native library at bootstrap. An old native binary against new
    generated code rejects with `contract.mismatch` instead of silently
-   misbehaving. `unikit diff` reports breaking schema changes, so the gate
+   misbehaving. `rustra diff` reports breaking schema changes, so the gate
    runs in CI rather than in a QA session.
 
 3. **Documented per-host semantics instead of silent divergence.** Cancellation,
@@ -195,7 +195,7 @@ bunx --bun @unikit-bridge/cli@0.12.0 init my-project --setup
 ```
 
 scaffolds the project, generates the client, builds the Rust, and runs a demo
-call. `unikit doctor` checks the toolchain prerequisites per target.
+call. `rustra doctor` checks the toolchain prerequisites per target.
 
 The repo (with the benchmark receipts, verification scripts, and the full
 compatibility matrix) is linked from the submission. If you've hit the

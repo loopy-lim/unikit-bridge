@@ -28,12 +28,12 @@ export async function runLegacyDev(options: DevOptions): Promise<DevWatchHandle>
   const generated = join(app, 'generated');
   const schema = join(generated, 'schema.json');
   const manifest = join(backend, 'Cargo.toml');
-  assertDirectory(backend, 'backend', 'unikit dev --backend <dir>');
-  assertDirectory(join(backend, 'src'), 'backend/src', 'unikit dev --backend <dir>');
-  assertDirectory(app, 'app', 'unikit dev --app <dir>');
+  assertDirectory(backend, 'backend', 'rustra dev --backend <dir>');
+  assertDirectory(join(backend, 'src'), 'backend/src', 'rustra dev --backend <dir>');
+  assertDirectory(app, 'app', 'rustra dev --app <dir>');
   if (!process.env.UNIKIT_CLI && !findRepoCli(app))
     throw new Error(
-      `Could not find the Unikit CLI from ${app}. Install @unikit-bridge/rustra or set UNIKIT_CLI.`,
+      `Could not find the Rustra CLI from ${app}. Install @unikit-bridge/rustra or set UNIKIT_CLI.`,
     );
 
   const fallbackPaths = (): RustInputPaths => ({
@@ -115,7 +115,7 @@ export async function runLegacyDev(options: DevOptions): Promise<DevWatchHandle>
     });
   const tsCli = async () => {
     const cli = process.env.UNIKIT_CLI ?? findRepoCli(app);
-    if (!cli) throw new Error('Unikit CLI is unavailable; set UNIKIT_CLI.');
+    if (!cli) throw new Error('Rustra CLI is unavailable; set UNIKIT_CLI.');
     await spawnInherit('node', [cli, 'generate', '--schema', schema, '--output', generated], app, {
       signal: cancellation.signal,
     });

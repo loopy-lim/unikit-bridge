@@ -280,7 +280,7 @@ True dlopen swap was evaluated and rejected:
   (`unikit_dispatch`) — there is no engine state to re-initialize, and binary
   replacement is the Tauri host process's responsibility (app restart, or the
   A2 `unikit_ffi_hot_reload` injection, landed this cycle).
-- **Dev loop**: `unikit dev` exposes an `onReload` hook on its watch handle,
+- **Dev loop**: `rustra dev` exposes an `onReload` hook on its watch handle,
   fired after a successful regeneration that touched the Rust side (legacy
   layout: `plan.rustBin` ran; config mode cannot distinguish causes and fires
   on every successful regeneration — the conservative default). Hook errors are
@@ -289,7 +289,7 @@ True dlopen swap was evaluated and rejected:
 
 ## wasm dev target (Task A3): build orchestration, doctor notice, release guard
 
-With `dev.target = "wasm"`, `unikit dev` (config mode) now orchestrates the
+With `dev.target = "wasm"`, `rustra dev` (config mode) now orchestrates the
 engine's wasm32 build after every codegen run: the A0 spike's exact command and
 artifact layout (`cargo build --manifest-path <Cargo.toml> --target
 wasm32-unknown-unknown --release` →

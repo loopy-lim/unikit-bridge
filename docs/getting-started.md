@@ -41,14 +41,14 @@ This is the fast path; the detailed sections below remain the complete reference
 | Xcode / CocoaPods            | iOS only     | React Native iOS (see the [RN setup guide](extending/react-native-setup.md))                                      |
 | Android SDK/NDK 27+, Java 17 | Android only | React Native Android                                                                                              |
 
-`unikit doctor` checks every row that applies to your configuration — see the
+`rustra doctor` checks every row that applies to your configuration — see the
 [development hurdles guide](development-hurdles.md).
 
 ---
 
 ## 1. Installation
 
-### The Fastest Start — `unikit init --setup`
+### The Fastest Start — `rustra init --setup`
 
 With Rust and Bun 1.4+ installed, run:
 
@@ -69,14 +69,14 @@ cd my-project
 bun run start
 ```
 
-`start` runs `unikit setup --config unikit.json --run`; `bun run setup` performs
+`start` runs `rustra setup --config unikit.json --run`; `bun run setup` performs
 the same preparation without running `demo`. If setup fails, fix the reported
 error and rerun the printed setup command. Retry setup directly; `init --force`
 is only for deliberately replacing scaffold files.
 
 Without `--setup`, start with `cd my-project`, `bun install`, and `bun run start`.
 For an existing Node/Bun project with `unikit.json` and a `demo` script, use
-`unikit setup --config unikit.json --run`.
+`rustra setup --config unikit.json --run`.
 
 The scaffold includes the Cargo crate, an `echo` command, a `generate` schema
 probe, `src/index.ts`, `unikit.json`, `package.json`, `.gitignore`, and
@@ -272,7 +272,7 @@ fn main() -> Result<()> {
 
 ### 2-4. TypeScript Generation
 
-One command renders every surface: `bun run codegen` (i.e. `unikit codegen --config unikit.json`).
+One command renders every surface: `bun run codegen` (i.e. `rustra codegen --config unikit.json`).
 The Rust side only publishes the contract — `src/bin/generate.rs` writes `schema.json`
 (and nothing else), and the CLI renders the TypeScript/C++ artifacts from it, so there is
 a single source of truth for generated code. This is the calculator's own probe, and it
@@ -838,7 +838,7 @@ engine or call `configure()` themselves — the platform entry point installs th
 
 ### Node
 
-Add a Node block to `unikit.json` — `unikit init` scaffolds the same block with
+Add a Node block to `unikit.json` — `rustra init` scaffolds the same block with
 `output: ./src/generated` (imports from `src/index.ts` are then `./generated/...`).
 
 ```json
@@ -857,7 +857,7 @@ in the parent of the current working directory. If the deployment directory diff
 set `UNIKIT_NODE_BINARY`. The standard runtime must implement the one-shot stdio
 protocol `{command, args}` → `{ok, result}`. On top of that, the reserved `__unikit_contract`
 command must return the current contract hash as a string for the generated Node entry
-point's fail-fast check to pass. `run_invoke_stdio` in the calculator and the `unikit init`
+point's fail-fast check to pass. `run_invoke_stdio` in the calculator and the `rustra init`
 scaffold is the reference implementation — here is the complete minimal `src/main.rs`
 (generalized from that scaffold, ~30 lines):
 
@@ -1193,17 +1193,17 @@ If the generated files live outside the project, map them with `paths`:
 // package.json
 {
   "scripts": {
-    "doctor": "unikit doctor --config unikit.json",
-    "codegen": "unikit codegen --config unikit.json",
-    "codegen:check": "unikit codegen --config unikit.json --check",
+    "doctor": "rustra doctor --config unikit.json",
+    "codegen": "rustra codegen --config unikit.json",
+    "codegen:check": "rustra codegen --config unikit.json --check",
     "build:ts": "tsc",
     "build": "bun run codegen && bun run build:ts",
-    "dev": "unikit dev --config unikit.json"
+    "dev": "rustra dev --config unikit.json"
   }
 }
 ```
 
-The `dev` script uses `unikit dev --config unikit.json` — the same scaffold `unikit init`
+The `dev` script uses `rustra dev --config unikit.json` — the same scaffold `rustra init`
 creates — and watches Rust source changes too, handling schema regeneration + TS
 regeneration in one pass. It watches the configured host crates in addition to the schema
 crate, and a reload is reported as successful only after the configured Node and Bun
@@ -1329,7 +1329,7 @@ original transport error is preserved in `err.cause`.
 
 String comparisons don't catch typos. If the Rust command declares its domain error
 codes (see the [Rust API Guide — command-scoped error
-declarations](./rust-api-guide.md))), `unikit codegen` also emits `generated/errors.ts`
+declarations](./rust-api-guide.md))), `rustra codegen` also emits `generated/errors.ts`
 with one guard per command. Catch with the guard and the code becomes a literal union —
 a typo'd code stops compiling:
 
@@ -1409,7 +1409,7 @@ or register!(Package::builder("id"), fn1, fn2, ...).build()
 package.generate_typescript()?.write_schema_to_dir("generated")   (schema.json only)
         |
         v
-unikit codegen --config unikit.json                                (TS CLI renders every surface)
+rustra codegen --config unikit.json                                (TS CLI renders every surface)
         |
         v
 generated/

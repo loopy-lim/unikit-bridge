@@ -37,7 +37,7 @@ test('explain lists every surface with source and stage', () => {
 test('explain text mentions the single input and the regen command', () => {
   const text = formatExplainText(explainCodegenSurfaces(FULL));
   assert.match(text, /schema\.json/);
-  assert.match(text, /unikit codegen/);
+  assert.match(text, /rustra codegen/);
 });
 
 test('explain honors config without cpp/rn sections', () => {

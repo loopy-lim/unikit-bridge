@@ -69,7 +69,7 @@ Add the dependencies with Bun 1.4 or later, then run setup:
 
 ```bash
 bun add @unikit-bridge/rustra@0.13.0
-bunx --bun unikit setup --config unikit.json
+bunx --bun rustra setup --config unikit.json
 ```
 
 Setup generates the clients and local native module, installs dependencies, and

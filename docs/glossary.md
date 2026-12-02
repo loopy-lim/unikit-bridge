@@ -14,28 +14,28 @@ In Korean prose, a descriptive gloss such as 핫코어/핫스왑 may accompany t
 identifier, but the identifier itself (`hot-core`, `parity gate`, `contract
 hash`) is not transliterated.
 
-| Term                    | In one line                                                                                               |
-| ----------------------- | --------------------------------------------------------------------------------------------------------- |
-| Frame                   | Unikit's binary frame protocol — V2 framing + command ids + postcard payload codec (formerly "rkyv V2")   |
-| postcard                | the actual payload codec (serde-compatible compact format)                                                |
-| Tier 1 / 2 / 3          | wire codec tiers: static postcard / complex schema / JSON-in-binary fallback                              |
-| dev tier                | "dynamic in dev, static in release" development mechanisms — unrelated to wire tiers                      |
-| hot-core                | native dylib hot-swap dev mechanism (experimental)                                                        |
-| `unikit_ffi_hot_reload` | the older hot-* mechanism: replace-semantics reload injection                                             |
-| parity gate             | `unikit dev` rebuild gate comparing the contract hash before announcing a reload                          |
-| contract hash           | SHA-256 of the schema JSON only                                                                           |
-| dylib / cdylib          | Rust dynamic-library crate-type — the hot-swap unit                                                       |
-| channel family          | `ChannelHandle` + the four per-host binary-channel factories                                              |
-| host                    | four senses: embedding app / `ChannelHost` / JSI host object / host promotions                            |
-| ordinary function       | a plain Rust `fn` registered via `PackageBuilder::function`/`try_function` (no `#[command]` macro)        |
-| `functionArgs`          | schema metadata recording an ordinary function's arity (0–12) — drives positional TS clients              |
-| sync binding            | a command whose schema metadata says `execution:"sync"` — synchronously callable only on the RN JSI host  |
+| Term                    | In one line                                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Frame                   | Unikit's binary frame protocol — V2 framing + command ids + postcard payload codec (formerly "rkyv V2")          |
+| postcard                | the actual payload codec (serde-compatible compact format)                                                       |
+| Tier 1 / 2 / 3          | wire codec tiers: static postcard / complex schema / JSON-in-binary fallback                                     |
+| dev tier                | "dynamic in dev, static in release" development mechanisms — unrelated to wire tiers                             |
+| hot-core                | native dylib hot-swap dev mechanism (experimental)                                                               |
+| `unikit_ffi_hot_reload` | the older hot-* mechanism: replace-semantics reload injection                                                    |
+| parity gate             | `rustra dev` rebuild gate comparing the contract hash before announcing a reload                                 |
+| contract hash           | SHA-256 of the schema JSON only                                                                                  |
+| dylib / cdylib          | Rust dynamic-library crate-type — the hot-swap unit                                                              |
+| channel family          | `ChannelHandle` + the four per-host binary-channel factories                                                     |
+| host                    | four senses: embedding app / `ChannelHost` / JSI host object / host promotions                                   |
+| ordinary function       | a plain Rust `fn` registered via `PackageBuilder::function`/`try_function` (no `#[command]` macro)               |
+| `functionArgs`          | schema metadata recording an ordinary function's arity (0–12) — drives positional TS clients                     |
+| sync binding            | a command whose schema metadata says `execution:"sync"` — synchronously callable only on the RN JSI host         |
 | registry consumer       | a project installing published `@unikit-bridge/*` packages — guarded by the registry consumer gate and host pins |
-| snapshot                | four senses: API snapshot / inspector dump / debug-log value / changeset canary                           |
-| gate (standalone)       | overloaded: profiles, capability, drift, release, acceptance, api-surface, scripts                        |
-| codec / Codec IR        | payload serializer / the shared schema IR behind complex codecs                                           |
-| mirror                  | three senses: en/ko document pair / hand-maintained duplicate / verb "to mirror"                          |
-| subsecond               | dioxus hot-reload tech — evaluated and deferred; not part of the architecture                             |
+| snapshot                | four senses: API snapshot / inspector dump / debug-log value / changeset canary                                  |
+| gate (standalone)       | overloaded: profiles, capability, drift, release, acceptance, api-surface, scripts                               |
+| codec / Codec IR        | payload serializer / the shared schema IR behind complex codecs                                                  |
+| mirror                  | three senses: en/ko document pair / hand-maintained duplicate / verb "to mirror"                                 |
+| subsecond               | dioxus hot-reload tech — evaluated and deferred; not part of the architecture                                    |
 
 ## Frame
 
@@ -109,7 +109,7 @@ Rule of thumb: hot_reload replaces state, hot-core replaces the library.
 
 ## parity gate
 
-The `unikit dev` rebuild gate: before announcing a reload, the CLI compares the
+The `rustra dev` rebuild gate: before announcing a reload, the CLI compares the
 contract hash captured before codegen against the one after; on mismatch the
 reload is not announced at all (fail-closed — the host keeps the old engine).
 Config keys `dev.wasm.parityGate` / `dev.dylib.parityGate`, default `true`.
@@ -122,7 +122,7 @@ one rendering.
 The SHA-256 hash of the **schema JSON only** (`generated_contract_hash` in
 `crates/unikit-bridge/src/package_schema.rs` — the same input as
 `generate_typescript()`, without generation counters). It is the identity of
-the contract used by `unikit diff`, the parity gate, and
+the contract used by `rustra diff`, the parity gate, and
 `unikit_ffi_contract_hash`. Korean documents use contract hash, 계약 해시, and
 컨트랙트 해시 interchangeably — same thing.
 
@@ -130,7 +130,7 @@ the contract used by `unikit diff`, the parity gate, and
 
 A Rust dynamic library: `crate-type = ["cdylib"]` (C ABI dynamic library) or
 the general dylib notion. In unikit, the cdylib artifact is the **hot-swap
-unit** of hot-core — `unikit dev` builds it (`dev.target: "dylib"`) and the
+unit** of hot-core — `rustra dev` builds it (`dev.target: "dylib"`) and the
 host dlopens the swapped-in copy. Release builds are unaffected: the static
 linking path is unchanged.
 
@@ -175,7 +175,7 @@ Four senses:
    `api-surface/snapshot.json`, the public-API drift gate.
 2. **`unikit_ffi_capture_snapshot`** — the B1 inspector wire dump (experimental
    surface, [versioning-policy.md](versioning-policy.md)), rendered by
-   `unikit inspect`.
+   `rustra inspect`.
 3. **Debug-log value snapshot** — the truncated `value` field in
    `UNIKIT_DEBUG` wire logs ([development-hurdles.md](development-hurdles.md)).
 4. **`--snapshot canary`** — the changesets snapshot publish used in the

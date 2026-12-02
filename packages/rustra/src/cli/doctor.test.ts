@@ -1298,7 +1298,7 @@ test('doctor flags missing generated manifest', () => {
     const freshness = report.checks.find((check) => check.id === 'codegen.generated_freshness');
     assert.equal(freshness?.status, 'warn');
     assert.equal(freshness?.required, false);
-    assert.match((freshness?.fix ?? []).join(' '), /unikit codegen/);
+    assert.match((freshness?.fix ?? []).join(' '), /rustra codegen/);
   });
 });
 

@@ -18,7 +18,7 @@ manifest를 함께 확인해야 합니다. setup 완료와 registry 발행·실�
 | `bun add -d @unikit-bridge/rustra@0.13.0` + `bunx --bun unikit <cmd>` | 패키지 스크립트로 CLI 명령을 돌리는 프로젝트 |
 | `bun i -g @unikit-bridge/rustra@0.13.0` + `unikit <cmd>`              | 드물게 — 전역 바이너리가 필요한 머신만       |
 
-`unikit init`이 만드는 패키지 스크립트(`bun run doctor`, `bun run codegen`, …)는
+`rustra init`이 만드는 패키지 스크립트(`bun run doctor`, `bun run codegen`, …)는
 디펜던시 형태를 쓰고, CI와 문서 예제는 `bunx` 형태를 쓴다. 모든 명령은
 `--config unikit.json`을 명시적으로 받는다.
 
@@ -26,7 +26,7 @@ manifest를 함께 확인해야 합니다. setup 완료와 registry 발행·실�
 없는 명령·플래그, `--config` 없는 `codegen`이나 `--old`/`--new` 없는 `diff` 같은
 필수 인자 누락)이고, `1`은 명령이 실행됐지만 실패했다는 뜻(codegen 오류, `doctor`
 실패, breaking `diff`)이며, `0`은 성공이다. `--help`는 진입점에서 모든 명령에 대해
-한 번 처리되므로 `unikit dev --help`는 watch 모드에 들어가지 않고 사용법만 출력한다.
+한 번 처리되므로 `rustra dev --help`는 watch 모드에 들어가지 않고 사용법만 출력한다.
 `doctor`, `codegen`, `codegen --explain`, `diff`는 `--format json`을 받고
 `{ "schemaVersion": 1, ... }` 봉투 하나를 공유한다: `codegen`은
 `{ written, drift, durationMs }`, `--explain`은 `{ explain }`, `diff`는
@@ -91,23 +91,23 @@ bunx --bun @unikit-bridge/rustra@0.13.0 init my-project --setup
 수정 후에는 `cd my-project`와 `bun run start`로 생성·설치·빌드·데모를 반복합니다.
 `bun run setup`은 데모 없이 준비만 합니다. 실패하면 오류를 해결한 뒤 출력된 setup
 명령으로 재시도합니다. `init --force`로 다시 만들 필요가 없습니다.
-기존 Node/Bun 프로젝트의 `unikit setup --run`에는 `package.json`의 `demo` 스크립트가 필요합니다.
+기존 Node/Bun 프로젝트의 `rustra setup --run`에는 `package.json`의 `demo` 스크립트가 필요합니다.
 RN/Tauri 앱은 `--run` 없이 setup을 실행하고 안내된 네이티브 작업을 마무리합니다.
 
-`unikit init`은 `unikit.json`과 다음 스크립트를 함께 만듭니다.
+`rustra init`은 `unikit.json`과 다음 스크립트를 함께 만듭니다.
 
 ```json
 {
-  "setup": "unikit setup --config unikit.json",
-  "start": "unikit setup --config unikit.json --run",
-  "doctor": "unikit doctor --config unikit.json",
-  "codegen": "unikit codegen --config unikit.json",
-  "codegen:check": "unikit codegen --config unikit.json --check",
-  "dev": "unikit dev --config unikit.json"
+  "setup": "rustra setup --config unikit.json",
+  "start": "rustra setup --config unikit.json --run",
+  "doctor": "rustra doctor --config unikit.json",
+  "codegen": "rustra codegen --config unikit.json",
+  "codegen:check": "rustra codegen --config unikit.json --check",
+  "dev": "rustra dev --config unikit.json"
 }
 ```
 
-## `unikit doctor`
+## `rustra doctor`
 
 `doctor`는 설치나 파일 변경 없이 현재 호스트를 진단합니다.
 
@@ -352,7 +352,7 @@ UNIKIT_NATIVE_TEST_PLATFORM=mac-catalyst \
 Android/iOS 앱 시작, native 이벤트 스케줄링, 실제 소비자의 Rust FFI 수명 검증을
 대신하지 않습니다.
 
-0.x API의 변경 가능성은 남아 있으므로, CI에서 `doctor`, `codegen:check`, `unikit diff`
+0.x API의 변경 가능성은 남아 있으므로, CI에서 `doctor`, `codegen:check`, `rustra diff`
 를 함께 실행하고 CLI/Rust/adapter 버전을 각각 lock합니다. 문제를 재현할 때는 다음
 정보를 함께 남기면 소스 코드까지 내려가지 않고도 진단할 수 있습니다.
 

@@ -103,11 +103,11 @@ test('checkScriptcStage fails closed on tampered and missing committed files', (
       manifestPath,
       readFileSync(manifestPath, 'utf8').replace('"ffi_format"', '"ffiFormat"'),
     );
-    assert.throws(() => checkScriptcStage(input), /scriptc drift \(disk changed\).*unikit codegen/);
+    assert.throws(() => checkScriptcStage(input), /scriptc drift \(disk changed\).*rustra codegen/);
     // restore → pass, then remove → missing drift
     runScriptcStage(input);
     rmSync(manifestPath);
-    assert.throws(() => checkScriptcStage(input), /scriptc drift \(missing\).*unikit codegen/);
+    assert.throws(() => checkScriptcStage(input), /scriptc drift \(missing\).*rustra codegen/);
     rmSync(join(root, 'out', SCRIPTC_DECLARATIONS_FILE));
   } finally {
     rmSync(root, { recursive: true, force: true });

@@ -157,7 +157,7 @@ export function collectConfigChecks(
           false,
           `Schema is not generated yet: ${schemaPath ?? 'invalid schema path'}`,
           undefined,
-          ['Run unikit codegen --config unikit.json'],
+          ['Run rustra codegen --config unikit.json'],
         ),
   );
   if (outputPath && existsSync(outputPath))
@@ -265,7 +265,7 @@ export function collectConfigChecks(
     checks.push(
       stale
         ? check('codegen.generated_freshness', 'warn', false, stale, detail, [
-            'Run unikit codegen --config unikit.json',
+            'Run rustra codegen --config unikit.json',
           ])
         : check(
             'codegen.generated_freshness',
@@ -289,7 +289,7 @@ export function collectConfigChecks(
         false,
         'Generated manifest is missing — generated output may be stale or absent',
         undefined,
-        ['Run unikit codegen --config unikit.json'],
+        ['Run rustra codegen --config unikit.json'],
       ),
     );
   else

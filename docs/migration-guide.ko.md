@@ -8,7 +8,7 @@ Rust 백엔드와 TypeScript 클라이언트가 공유하는 계약(schema)이 �
 ## 버전별 시작 지점
 
 - **0.3.x에서 올라오는 경우** — 먼저 [0.3에서 0.4로 마이그레이션](migrations/0.3-to-0.4.ko.md)을 따른 뒤 이 가이드를 쓴다.
-- **0.5.x에서 올라오는 경우** — 먼저 [0.5에서 0.6으로 마이그레이션](migrations/0.5-to-0.6.ko.md)을 따른다. 오래된 스키마는 CLI 검증에서 "generic type name" 오류로 실패할 수도 있다([Rust API 가이드 — 사용자 정의 제네릭](rust-api-guide.ko.md#사용자-정의-제네릭-타입)) — `unikit diff` 전에 현재 unikit로 `schema.json`을 재생성한다.
+- **0.5.x에서 올라오는 경우** — 먼저 [0.5에서 0.6으로 마이그레이션](migrations/0.5-to-0.6.ko.md)을 따른다. 오래된 스키마는 CLI 검증에서 "generic type name" 오류로 실패할 수도 있다([Rust API 가이드 — 사용자 정의 제네릭](rust-api-guide.ko.md#사용자-정의-제네릭-타입)) — `rustra diff` 전에 현재 unikit로 `schema.json`을 재생성한다.
 - **0.6~0.9에서 올라오는 경우** — Rust 0.10 경계를 넘을 때 [Frame/API 마이그레이션](migrations/post-0.9-frame-and-audit.ko.md)을 함께 적용한 뒤 아래 레시피를 쓴다.
 - **0.11.x에서 올라오는 경우** — 먼저 [0.11에서 0.12로 마이그레이션](migrations/0.11-to-0.12.ko.md)을 따른 뒤 이 가이드를 쓴다.
 - **npm 통합(0.13+)** — 분리된 `@unikit-bridge/*` 또는 레거시 `rustra` 이름을 쓰는 경우 [패키지 통합](migrations/package-consolidation.ko.md)을 먼저 따른다.
@@ -50,7 +50,7 @@ native 라이브러리·셸을 함께 갱신해야 한다. 패키지 버전은 �
 
 RN JSI 호스트 메서드도 같은 리네임을 따른다(`invokeRkyvV2` → `invokeFrame`),
 그리고 codegen 산출 파일도 새 이름(`frame-codecs.ts`, `frame-registry.ts`)으로
-떨어진다 — `unikit codegen`을 다시 실행하고 import를 갱신한다.
+떨어진다 — `rustra codegen`을 다시 실행하고 import를 갱신한다.
 
 공개된 CLI 0.12.0에서는 이전 `.unikit-generated.json`에 기록된 hash가 일치하는
 구형 생성물을 정리한다. CLI 0.11.3 이하에는 이 수정이 없으므로 타입 검사에서
@@ -67,7 +67,7 @@ RN 모노레포에서는 기존 루트 workspaces에 앱과 생성 모듈을 등
 
 ## 도구
 
-### `unikit diff`
+### `rustra diff`
 
 두 스키마 버전을 비교해 breaking change를 검출한다. CI 게이트로 쓸 수 있게
 breaking이 있으면 exit 1을 반환한다. exit 2는 명령 자체를 잘못 호출했다는
@@ -75,10 +75,10 @@ breaking이 있으면 exit 1을 반환한다. exit 2는 명령 자체를 잘못 
 
 ```bash
 # 텍스트 출력
-unikit diff --old ./generated/schema.v1.json --new ./generated/schema.json
+rustra diff --old ./generated/schema.v1.json --new ./generated/schema.json
 
 # 기계 판독 — { "schemaVersion": 1, "breaking": [...], "clean": boolean }
-unikit diff --old ./generated/schema.v1.json --new ./generated/schema.json --format json
+rustra diff --old ./generated/schema.v1.json --new ./generated/schema.json --format json
 ```
 
 ### 감지되는 breaking change 타입
@@ -134,7 +134,7 @@ ID 경로를 모두 확인한다.
 1. 이전 JS/Rust lockfile, 생성물, native 빌드를 보존한다.
 2. [호환성 표](compatibility-matrix.ko.md)에 맞춰 CLI, 어댑터, Rust 의존성을
    맞춘다. 계약과 모든 binding을 재생성하고 앱별 native 라이브러리와 셸을 재빌드한다.
-3. `unikit diff`, `unikit doctor`, `unikit codegen --check`를 실행한다. 대상
+3. `rustra diff`, `rustra doctor`, `rustra codegen --check`를 실행한다. 대상
    호스트에서 첫 호출, 변경 필드, 선언 에러, 이벤트 구독·해지, 종료를 확인한다.
    diff 통과만으로 런타임 수락을 대신하지 않는다.
 4. JS·생성물·native 빌드를 한 묶음으로 배포한다. 버전이 섞이는 점진 배포는
@@ -156,7 +156,7 @@ ID 경로를 모두 확인한다.
 - name: Check schema compatibility
   run: |
     git diff --name-only ${{ github.event.before }} ${{ github.sha }} | grep -q schema.json \
-      && unikit diff --old <(git show ${{ github.event.before }}:generated/schema.json) \
+      && rustra diff --old <(git show ${{ github.event.before }}:generated/schema.json) \
                      --new generated/schema.json
 ```
 

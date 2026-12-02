@@ -49,7 +49,7 @@ boundaries, with the unchanged public ABI, are recorded in [ADR 0004](adr/0004-f
   (`panicking_sink_does_not_propagate`), `crates/unikit-bridge/src/ffi_tests.rs:374-385`
   (emit keeps working after a panicking C callback). The `unwind` precondition is reported,
   not assumed: `crates/unikit-bridge/src/panic_strategy.rs` exports `PANIC_UNWIND` (pinned by its
-  doctest), and `unikit doctor`'s `cargo.panic_strategy` check
+  doctest), and `rustra doctor`'s `cargo.panic_strategy` check
   (`packages/rustra/src/cli/doctor-checks.ts`) warns when a reachable Cargo profile opts
   into `panic = "abort"`.
 
@@ -139,7 +139,7 @@ boundaries, with the unchanged public ABI, are recorded in [ADR 0004](adr/0004-f
      subprocess spawns. Poison is judged per byte (hash) — new bytes always get a fresh
      retry window. Each swap attempt is wrapped in `catch_unwind` so a broken artifact's
      panic cannot kill the watch thread.
-  2. **Fail-closed publish**: `unikit dev` atomically publishes only gate-passing builds to
+  2. **Fail-closed publish**: `rustra dev` atomically publishes only gate-passing builds to
      the watched `<stem>-hot-live<ext>` path (tmp copy → rename). On gate rejection the
      reload signal is never emitted and the live path is untouched — the host keeps running
      the previously published core.

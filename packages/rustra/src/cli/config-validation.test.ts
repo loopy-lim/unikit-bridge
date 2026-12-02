@@ -275,7 +275,7 @@ test('a config without a uniffi section loads exactly as before (feature switch 
   assert.equal(result.config?.uniffi, undefined);
 });
 
-test('a missing config file points at unikit init instead of a raw ENOENT', () => {
+test('a missing config file points at rustra init instead of a raw ENOENT', () => {
   const missing = join(mkdtempSync(join(tmpdir(), 'unikit-config-missing-')), 'nope.json');
   try {
     assert.throws(
@@ -283,7 +283,7 @@ test('a missing config file points at unikit init instead of a raw ENOENT', () =
       (error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         assert.match(message, /Config file not found/);
-        assert.match(message, /unikit init/);
+        assert.match(message, /rustra init/);
         assert.ok(!/ENOENT/.test(message), 'raw ENOENT must not leak to users');
         return true;
       },

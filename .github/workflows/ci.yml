@@ -943,11 +943,11 @@ jobs:
       - name: Smoke — CLI bin runs from tarball
         run: |
           cd /tmp/consumer
-          bunx --bun unikit --help | head -3
+          bunx --bun rustra --help | head -3
       - name: Smoke — CLI init generates and runs a clean project
         run: |
           cd /tmp/consumer
-          bunx --bun unikit init /tmp/unikit-init
+          bunx --bun rustra init /tmp/unikit-init
           cd /tmp/unikit-init
           for unikit_rustra_tgz in /tmp/unikit-pack/unikit-bridge-rustra-*.tgz; do
             bun pm pkg set "dependencies.@unikit-bridge/rustra=file:$unikit_rustra_tgz"

@@ -45,7 +45,7 @@ unwind를 가두며, debug 소유권 검사에서 확인한 오용은 진단과 
   (`panicking_sink_does_not_propagate`), `crates/unikit-bridge/src/ffi_tests.rs:374-385`
   (패닉하는 C 콜백 후 emit 정상 지속). `unwind` 전제는 가정하지 않고 보고한다:
   `crates/unikit-bridge/src/panic_strategy.rs`가 `PANIC_UNWIND`을 내보내고(doctest로 고정),
-  `unikit doctor`의 `cargo.panic_strategy` 검사(`packages/rustra/src/cli/doctor-checks.ts`)가
+  `rustra doctor`의 `cargo.panic_strategy` 검사(`packages/rustra/src/cli/doctor-checks.ts`)가
   도달 가능한 Cargo 프로파일의 `panic = "abort"`를 경고한다.
 
 ### S2. 외래 예외는 호스트 콜백 안에서 처리한다
@@ -126,7 +126,7 @@ unwind를 가두며, debug 소유권 검사에서 확인한 오용은 진단과 
      이벤트 폭주·서브프로세스 낭비로 퇴화하지 않는다. 포이즌 판정은 바이트(해시) 단위다 —
      새 바이트는 언제나 새 재시도 창을 갖는다. 스왑 시도 자체는 `catch_unwind` 로 감싸져
      잘못된 아티팩트의 패닉이 감시 스레드를 죽이지 않는다.
-  2. **fail-closed 발행**: `unikit dev` 는 parity 게이트를 통과한 빌드만 감시 경로
+  2. **fail-closed 발행**: `rustra dev` 는 parity 게이트를 통과한 빌드만 감시 경로
      `<stem>-hot-live<ext>` 로 원자 발행(tmp 복사 → rename)한다. 게이트 거부 시 reload 신호는
      방출되지 않고 라이브 경로는 건드리지 않는다 — 호스트는 이전 발행물을 계속 실행한다.
   3. **dlclose 금지**: 열린 cdylib 은 절대 언로드하지 않는다 (`Box::leak`으로 `'static` 고정).

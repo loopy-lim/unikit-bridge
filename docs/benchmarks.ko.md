@@ -826,7 +826,7 @@ RPC 계약"으로 설계 목표가 다르다. 같은 문제만 겹친다(RN에�
 | 대상 호스트                  | React Native 전용                     | Node / Bun / Tauri / RN(iOS+Android) 단일 코어                 |
 | 구현 언어                    | C++/Swift/Kotlin (플랫폼별)           | Rust 단일 + 각 호스트 얇은 어댑터                              |
 | 코드젠                       | nitrogen (인터페이스→네이티브 바인딩) | 스키마→**양방향**(커맨드+이벤트+TS 클라이언트)                 |
-| 계약 게이트                  | ❌                                    | ✅ `unikit diff` + contract hash + wire round-trip 게이트      |
+| 계약 게이트                  | ❌                                    | ✅ `rustra diff` + contract hash + wire round-trip 게이트      |
 | 런타임 명령 등록             | ❌                                    | ⚠️ dev 전용(register→frozen)                                   |
 | 취소(AbortSignal)            | 직접 구현                             | ✅ RN Frame은 네이티브 전파(체크포인트)까지                    |
 | 타임아웃                     | 직접 구현                             | ✅ timeoutMs(모든 어댑터)                                      |
