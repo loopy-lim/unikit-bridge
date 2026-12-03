@@ -50,7 +50,7 @@ unikit-bridge = { version = "0.13.0", path = "crates/unikit-bridge" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 schemars = { version = "0.8", features = ["derive", "preserve_order"] }
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
 # rn-experiment 예제 — RN 번들링 실험용 gzip 버퍼 커맨드(flate2)와 uuid v7.
 # default(rust_backend) 그대로 — miniz_oxide 순수 Rust 백엔드로 모바일 타깃 안전.
