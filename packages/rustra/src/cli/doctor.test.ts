@@ -1674,18 +1674,26 @@ test('registry reachability is skipped when cargo is unavailable', async () => {
 test('registry reachability probe fetches the crates.io sparse index config', async () => {
   await withRegistryProject(async (root, path) => {
     const urls: string[] = [];
-    const recordingFetch: DoctorFetcher = (input) => {
+    let request: RequestInit | undefined;
+    const recordingFetch: DoctorFetcher = (input, init) => {
       urls.push(String(input));
+      request = init;
       return Promise.reject(new Error('recorded'));
     };
     await collectDoctorReportAsync(
       optionsWithFetch(path, recordingFetch),
       registryAsyncRunner(root),
     );
-    assert.ok(
-      urls.includes('https://index.crates.io/config.json'),
-      `probe must hit the sparse index config, got: ${urls.join(', ')}`,
+    assert.deepEqual(urls, ['https://index.crates.io/config.json']);
+    assert.equal(request?.method, 'HEAD');
+    assert.equal(request?.redirect, 'error');
+    assert.equal(request?.credentials, 'omit');
+    const offline = await collectDoctorReportAsync(
+      { ...optionsWithFetch(path, recordingFetch), env: { CARGO_NET_OFFLINE: 'true' } },
+      registryAsyncRunner(root),
     );
+    assert.equal(findRegistry(offline)?.status, 'skip');
+    assert.equal(urls.length, 1);
   });
 });
 

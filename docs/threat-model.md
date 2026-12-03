@@ -20,6 +20,15 @@ Out of scope: the security of the host OS, the WebView engine, or the JS
 runtime itself; application-level authz inside user command handlers
 (unikit's capability system is the boundary unikit owns).
 
+### App commands that make network requests
+
+The bridge's default 1 MiB limit (`crates/unikit-bridge/src/limits.rs`) applies to encoded calls and responses. If a handler buffers an HTTP response before returning it, the download, decompression and parsing costs have already been incurred. Rustra does not intercept application `fetch` calls or authorize destinations.
+
+- Accept a resource ID instead of an arbitrary client URL and choose a trusted HTTPS endpoint inside the handler. Disable redirects or authorize every hop. Do not forward credentials across origins.
+- Apply an end-to-end deadline and count decoded bytes as they arrive. Do not rely on `Content-Length` or call `json()` before enforcing the bound. Stop reading and cancel the network operation when the limit is exceeded.
+- Keep slow network operations off synchronous UI commands. Bound outstanding requests and queued work per host. The cancellation checkpoint in `ffi_async_entries.rs` is **before dispatch**; the handler must cancel HTTP work that has already started.
+- Leave DevTools `capturePayload` off for commands carrying tokens, headers or bodies. Keep these values out of exception messages too: error messages are logged even with payload capture disabled.
+
 ## Assets
 
 | ID  | Asset                                                                         | Why it matters                                                              |

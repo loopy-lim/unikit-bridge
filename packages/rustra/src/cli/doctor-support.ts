@@ -199,6 +199,9 @@ export async function probeRegistryReachability(
 ): Promise<DoctorCheck> {
   try {
     const response = await fetchImpl(REGISTRY_PROBE_URL, {
+      method: 'HEAD',
+      redirect: 'error',
+      credentials: 'omit',
       signal: AbortSignal.timeout(REGISTRY_PROBE_TIMEOUT_MS),
     });
     if (!response.ok)

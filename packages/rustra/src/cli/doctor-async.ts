@@ -8,7 +8,13 @@ import {
   type DoctorReport,
   type DoctorRunner,
 } from './doctor-types.js';
-import { probeRegistryReachability, readConfig, resolveManifest } from './doctor-support.js';
+import {
+  check,
+  probeRegistryReachability,
+  readConfig,
+  REGISTRY_CHECK_ID,
+  resolveManifest,
+} from './doctor-support.js';
 import { doctorHostSections, resolveSectionManifest } from './doctor-matrix.js';
 import { collectDoctorReport } from './doctor-report.js';
 import { nativeToolRequirements } from './doctor-base-checks.js';
@@ -80,7 +86,9 @@ export async function collectDoctorReportAsync(
   // registry 도달성은 명령 프리브가 아니라 fetch 다 — runner 시임 밖에서 같은
   // Promise.all 로 병렬 당겨 온다(3초 타임아웃, doctor 가 느려지지 않게).
   const [registry] = await Promise.all([
-    probeRegistryReachability(options.fetchImpl),
+    (options.env ?? process.env).CARGO_NET_OFFLINE === 'true'
+      ? check(REGISTRY_CHECK_ID, 'skip', false, 'Registry probe disabled by CARGO_NET_OFFLINE')
+      : probeRegistryReachability(options.fetchImpl),
     ...[...probes.entries()].map(async ([probe, [command, args]]) =>
       results.set(probe, await runner(command, args)),
     ),

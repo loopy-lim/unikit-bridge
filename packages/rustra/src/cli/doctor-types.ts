@@ -61,7 +61,7 @@ export type DoctorAsyncRunner = (command: string, args: string[]) => Promise<Doc
  * globalThis.fetch 가 그대로 대입되고, 테스트 주입도 응답 셰이프만 맞으면 된다.
  * (typeof fetch 는 preconnect 등 런타임 메서드까지 요구해 주입형으로는 과하다.)
  */
-export type DoctorFetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
+export type DoctorFetcher = (url: string, init?: RequestInit) => Promise<Response>;
 export interface DoctorCliOptions {
   configPath: string;
   format: 'text' | 'json';
