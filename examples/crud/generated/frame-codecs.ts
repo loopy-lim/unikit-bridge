@@ -167,7 +167,7 @@ function _pcDecodeF32(buf: Uint8Array, offset: number): { value: number; bytesRe
 
 import { createComplexCodec } from '@unikit-bridge/rustra/types';
 import type { FrameCodec, UnikitError, ComplexSchema } from '@unikit-bridge/rustra/types';
-import type { CreateItemInput, CreateItemOutput, DeleteItemInput, DeleteItemOutput, GetItemInput, GetItemOutput, Item, ListItemsInput, ListItemsOutput, UpdateItemInput, UpdateItemOutput } from './types.js';
+import type { CreateItemInput, CreateItemOutput, DeleteItemInput, DeleteItemOutput, GetItemInput, GetItemOutput, GetItemsInput, GetItemsOutput, Item, ItemChangesInput, ItemChangesOutput, ItemSummaryInput, ItemSummaryOutput, ListItemsInput, ListItemsOutput, UpdateItemInput, UpdateItemOutput } from './types.js';
 
 export const createItemCodec: FrameCodec<CreateItemInput, CreateItemOutput> = {
   commandId: 1,
@@ -410,6 +410,172 @@ export const getItemCodec: FrameCodec<GetItemInput, GetItemOutput> = {
       }
     }
     return { ok: true, result: result as GetItemOutput };
+  },
+};
+
+/** route: complex-binary; RN uses native C++ when the schema is native-safe, otherwise JS. */
+export const getItemsComplexCodec: FrameCodec<GetItemsInput, GetItemsOutput> = createComplexCodec<GetItemsInput, GetItemsOutput>({
+  commandId: 6,
+  execution: "sync",
+  inputSchema: {"title":"GetItemsInput","type":"object","required":["ids"],"properties":{"ids":{"type":"array","items":{"type":"string"}}}} as ComplexSchema,
+  outputSchema: {"title":"GetItemsOutput","type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"anyOf":[{"$ref":"#/definitions/Item"},{"type":"null"}]}}}} as ComplexSchema,
+  definitions: {"Item":{"type":"object","required":["id","name","value"],"properties":{"id":{"type":"string"},"name":{"type":"string"},"value":{"type":"integer","format":"int64"}}}} as Record<string, ComplexSchema>,
+});
+
+export const getItemsCodec = getItemsComplexCodec;
+
+export const itemChangesCodec: FrameCodec<ItemChangesInput, ItemChangesOutput> = {
+  commandId: 8,
+  execution: "sync",
+  syncFields: ["since"],
+
+  encode(args: ItemChangesInput): ArrayBuffer {
+    // [cmd_id: u16 LE][postcard(ItemChangesInput)]
+    const parts: Uint8Array[] = [];
+    const cmdId = new Uint8Array(2);
+    new DataView(cmdId.buffer).setUint16(0, 8, true);
+    parts.push(cmdId);
+    parts.push(_pcEncodeString(args.since));
+    return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
+  },
+
+  encodeInto(args: ItemChangesInput, reuse?: Uint8Array): Uint8Array {
+    let out = reuse ?? new Uint8Array(64);
+    let w = 0;
+    const ensure = (need: number) => {
+      if (w + need <= out.length) return;
+      const grown = new Uint8Array(Math.max(out.length * 2, w + need));
+      grown.set(out.subarray(0, w));
+      out = grown;
+    };
+    ensure(2);
+    out[w++] = 8; out[w++] = 0;
+    { const _s = args.since; const _u = _utf8Encode(_s); ensure(5 + _u.length); let _v = _u.length; do { out[w++] = (_v % 128) | 0x80; _v = Math.floor(_v / 128); } while (_v > 0); out[w - 1] = out[w - 1]! & 0x7f; out.set(_u, w); w += _u.length; }
+    return out.subarray(0, w);
+  },
+
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ItemChangesOutput; error?: UnikitError } {
+    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
+    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
+    // (buf.buffer, byteOffset) 로 정규화한다.
+    const isView = ArrayBuffer.isView(buf);
+    const u8 = isView
+      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+      : new Uint8Array(buf);
+    const view = isView
+      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
+      : new DataView(buf);
+    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8[0] !== 1) {
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
+      try {
+        const errLen = view.getUint16(8, true);
+        if (errLen > 0) {
+          // postcard({ code: String, message: String })
+          const c = _pcDecodeString(u8, 10);
+          const m = _pcDecodeString(u8, 10 + c.bytesRead);
+          err = { code: c.value, message: m.value };
+        }
+      } catch {
+        // 잘린/뒤틀린 에러 프레임 — 기본 err 를 유지한다.
+      }
+      return { ok: false, error: err };
+    }
+    // Decode postcard from offset 8
+    let offset = 8;
+    const result: Partial<ItemChangesOutput> = {};
+    {
+      const _v = _pcDecodeString(u8, offset);
+      result.revision = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
+      result.reset = u8[offset] === 1;
+      offset += 1;
+    }
+    {
+      const _len = _pcDecodeVarint(u8, offset);
+      offset += _len.bytesRead;
+      const _arr: string[] = new Array(_len.value);
+      for (let _i = 0; _i < _len.value; _i++) {
+        const _v = _pcDecodeString(u8, offset);
+        _arr[_i] = _v.value;
+        offset += _v.bytesRead;
+      }
+      result.ids = _arr;
+    }
+    return { ok: true, result: result as ItemChangesOutput };
+  },
+};
+
+export const itemSummaryCodec: FrameCodec<ItemSummaryInput, ItemSummaryOutput> = {
+  commandId: 7,
+  execution: "sync",
+
+  encode(args: ItemSummaryInput): ArrayBuffer {
+    // [cmd_id: u16 LE][postcard(ItemSummaryInput)]
+    const parts: Uint8Array[] = [];
+    const cmdId = new Uint8Array(2);
+    new DataView(cmdId.buffer).setUint16(0, 7, true);
+    parts.push(cmdId);
+    return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
+  },
+
+  encodeInto(args: ItemSummaryInput, reuse?: Uint8Array): Uint8Array {
+    let out = reuse ?? new Uint8Array(64);
+    let w = 0;
+    const ensure = (need: number) => {
+      if (w + need <= out.length) return;
+      const grown = new Uint8Array(Math.max(out.length * 2, w + need));
+      grown.set(out.subarray(0, w));
+      out = grown;
+    };
+    ensure(2);
+    out[w++] = 7; out[w++] = 0;
+    return out.subarray(0, w);
+  },
+
+  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ItemSummaryOutput; error?: UnikitError } {
+    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
+    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
+    // (buf.buffer, byteOffset) 로 정규화한다.
+    const isView = ArrayBuffer.isView(buf);
+    const u8 = isView
+      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+      : new Uint8Array(buf);
+    const view = isView
+      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
+      : new DataView(buf);
+    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8[0] !== 1) {
+      let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
+      try {
+        const errLen = view.getUint16(8, true);
+        if (errLen > 0) {
+          // postcard({ code: String, message: String })
+          const c = _pcDecodeString(u8, 10);
+          const m = _pcDecodeString(u8, 10 + c.bytesRead);
+          err = { code: c.value, message: m.value };
+        }
+      } catch {
+        // 잘린/뒤틀린 에러 프레임 — 기본 err 를 유지한다.
+      }
+      return { ok: false, error: err };
+    }
+    // Decode postcard from offset 8
+    let offset = 8;
+    const result: Partial<ItemSummaryOutput> = {};
+    {
+      const _v = _pcDecodeVarint(u8, offset);
+      result.count = _v.value;
+      offset += _v.bytesRead;
+    }
+    {
+      const _v = _pcDecodeString(u8, offset);
+      result.totalValue = _v.value;
+      offset += _v.bytesRead;
+    }
+    return { ok: true, result: result as ItemSummaryOutput };
   },
 };
 

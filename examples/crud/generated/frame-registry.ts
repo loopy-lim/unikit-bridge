@@ -6,7 +6,7 @@
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────
 
-import { createItemCodec, deleteItemCodec, getItemCodec, listItemsCodec, updateItemCodec } from './frame-codecs.js';
+import { createItemCodec, deleteItemCodec, getItemCodec, getItemsComplexCodec, itemChangesCodec, itemSummaryCodec, listItemsCodec, updateItemCodec } from './frame-codecs.js';
 
 export const frameRegistry = new Map<string, import('@unikit-bridge/rustra/types').FrameCodec<any, any>>([
   // route: postcard
@@ -15,6 +15,12 @@ export const frameRegistry = new Map<string, import('@unikit-bridge/rustra/types
   ['deleteItem', deleteItemCodec],
   // route: postcard
   ['getItem', getItemCodec],
+  // route: complex
+  ['getItems', getItemsComplexCodec],
+  // route: postcard
+  ['itemChanges', itemChangesCodec],
+  // route: postcard
+  ['itemSummary', itemSummaryCodec],
   // route: postcard
   ['listItems', listItemsCodec],
   // route: postcard

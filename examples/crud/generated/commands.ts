@@ -6,7 +6,7 @@
 // DO NOT EDIT — changes will be overwritten and fail codegen --check.
 // ────────────────────────────────────────────────────────────
 
-import type { CreateItemInput, CreateItemOutput, DeleteItemInput, DeleteItemOutput, GetItemInput, GetItemOutput, ListItemsInput, ListItemsOutput, UpdateItemInput, UpdateItemOutput } from './types.js';
+import type { CreateItemInput, CreateItemOutput, DeleteItemInput, DeleteItemOutput, GetItemInput, GetItemOutput, GetItemsInput, GetItemsOutput, ItemChangesInput, ItemChangesOutput, ItemSummaryInput, ItemSummaryOutput, ListItemsInput, ListItemsOutput, UpdateItemInput, UpdateItemOutput } from './types.js';
 import { createGeneratedFields1, createGeneratedFields2, invokeGenerated } from '@unikit-bridge/rustra/types';
 import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/types';
 
@@ -37,6 +37,18 @@ export const createItem = createGeneratedFields2<CreateItemInput, CreateItemOutp
 export const deleteItem = createGeneratedFields1<DeleteItemInput, DeleteItemOutput>(5, 'deleteItem', "id", 'deleteItem');
 
 export const getItem = createGeneratedFields1<GetItemInput, GetItemOutput>(2, 'getItem', "id", 'getItem');
+
+export function getItems(input: GetItemsInput, options?: InvokeOptions): Promise<GetItemsOutput> {
+  return invokeGenerated<GetItemsOutput>(6, 'getItems', input, options);
+}
+getItems.commandId = 'getItems';
+
+export const itemChanges = createGeneratedFields1<ItemChangesInput, ItemChangesOutput>(8, 'itemChanges', "since", 'itemChanges');
+
+export function itemSummary(input: ItemSummaryInput, options?: InvokeOptions): Promise<ItemSummaryOutput> {
+  return invokeGenerated<ItemSummaryOutput>(7, 'itemSummary', input, options);
+}
+itemSummary.commandId = 'itemSummary';
 
 export function listItems(input: ListItemsInput, options?: InvokeOptions): Promise<ListItemsOutput> {
   return invokeGenerated<ListItemsOutput>(3, 'listItems', input, options);

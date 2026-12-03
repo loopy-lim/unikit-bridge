@@ -40,6 +40,31 @@ export type GetItemOutput = {
   item?: Item | null;
 };
 
+export type GetItemsInput = {
+  ids: string[];
+};
+
+export type GetItemsOutput = {
+  items: (Item | null)[];
+};
+
+export type ItemChangesInput = {
+  since: string;
+};
+
+export type ItemChangesOutput = {
+  revision: string;
+  reset: boolean;
+  ids: string[];
+};
+
+export type ItemSummaryInput = Record<string, unknown>;
+
+export type ItemSummaryOutput = {
+  count: number;
+  totalValue: string;
+};
+
 export type ListItemsInput = {
   minValue?: number | bigint | null;
 };

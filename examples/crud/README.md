@@ -14,6 +14,12 @@ A full CRUD (Create, Read, Update, Delete) pattern example using unikit-bridge.
 | `updateItem` | `{ id, name?, value? }` | `{ item }`    |
 | `deleteItem` | `{ id }`                | `{ deleted }` |
 
+## Reading several items
+
+`getItems({ ids })` reads up to 128 IDs in one bridge call. Results preserve request order; missing IDs return `null`. A batch can copy up to 1 MiB of name and ID strings. Filtered `listItems` uses an ordered value index. When rows are not needed, `itemSummary({})` returns only the count and the write-maintained sum (`totalValue`, a decimal string).
+
+`apps/node-app.ts` uses `createItemReader` to batch same-turn reads and share overlapping requests. It caches up to 256 entries and does not cache failures. `itemChanges({ since })` returns IDs created, updated or deleted in the last 128 mutations. At a freshness boundary, invalidate changed IDs or clear the cache on `reset`. This is not a transactional snapshot of writes concurrent with refresh. Scope the reader and cursor to **one authorization context and one Rust process lifetime**; discard both on restart, logout or permission changes. This example is a local single-user process, not an authenticated HTTP service.
+
 ## Build
 
 ```sh
@@ -39,7 +45,10 @@ Generated into `examples/crud/generated/`:
 
 ```sh
 bunx tsc -p examples/crud/tsconfig.json
-node --test dist-ts/examples/crud/ts/crud-operations.test.js
+node --test dist-ts/examples/crud/ts/*.test.js
+cargo test -p unikit-crud-example
+bun run test:runtime:crud
+node dist-ts/examples/crud/apps/read-bench.js   # same 128 rows, serial vs cold batch
 ```
 
 ## Usage from TypeScript

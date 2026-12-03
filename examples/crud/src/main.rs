@@ -10,12 +10,8 @@ fn main() -> unikit_bridge::Result<()> {
         _ => {}
     }
     let package = crud_package();
-    let result = package.invoke_json("listItems", json!({}))?;
-    let count = result
-        .get("items")
-        .and_then(Value::as_array)
-        .map(Vec::len)
-        .unwrap_or(0);
+    let summary = package.invoke_json("itemSummary", json!({}))?;
+    let count = &summary["count"];
     println!("crud: {count} item(s)");
     Ok(())
 }

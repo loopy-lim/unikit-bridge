@@ -12,6 +12,12 @@ unikit-bridge를 사용한 전체 CRUD(Create, Read, Update, Delete) 패턴 예�
 | `updateItem` | `{ id, name?, value? }` | `{ item }`    |
 | `deleteItem` | `{ id }`                | `{ deleted }` |
 
+## 여러 항목 읽기
+
+`getItems({ ids })`는 한 번의 브리지 호출로 최대 128개 ID를 조회한다. 응답은 입력 순서이며 없는 ID는 `null`이다. 한 배치에서 복사하는 이름과 ID는 합계 1 MiB 이하로 제한한다. 값으로 필터링할 때 `listItems`는 정렬 인덱스를 사용한다. 항목 자체가 필요 없다면 `itemSummary({})`로 개수와 쓰기 시 갱신한 합계(`totalValue`, 십진 문자열)만 받는다.
+
+`apps/node-app.ts`는 같은 턴의 읽기를 묶고 중복 요청을 합치는 `createItemReader`를 사용한다. 캐시에는 최대 256건을 두며 실패는 저장하지 않는다. `itemChanges({ since })`는 최근 128번의 변경에서 생성·수정·삭제된 ID만 반환한다. 읽기 일관성이 필요한 시점에 변경 ID를 무효화하고, `reset`이면 캐시 전체를 비운다. 갱신 직후의 쓰기까지 반영하는 트랜잭션 스냅샷은 아니다. 캐시와 커서는 **하나의 권한 문맥과 한 번의 Rust 프로세스 수명**에만 사용한다. 재시작·로그아웃·권한 변경 시 기존 reader를 폐기한다. 이 예제는 로컬 단일 사용자 프로세스이며 인증을 제공하는 HTTP 서버가 아니다.
+
 ## 빌드
 
 ```sh
@@ -37,7 +43,10 @@ bun run --cwd examples/crud codegen   # Rust 스키마 프로브 + TS 렌더링 
 
 ```sh
 bunx tsc -p examples/crud/tsconfig.json
-node --test dist-ts/examples/crud/ts/crud-operations.test.js
+node --test dist-ts/examples/crud/ts/*.test.js
+cargo test -p unikit-crud-example
+bun run test:runtime:crud
+node dist-ts/examples/crud/apps/read-bench.js   # 같은 128건, 순차 호출과 빈 캐시 배치 비교
 ```
 
 ## TypeScript에서 사용

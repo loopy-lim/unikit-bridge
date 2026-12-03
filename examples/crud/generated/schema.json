@@ -150,6 +150,143 @@
       }
     },
     {
+      "name": "getItems",
+      "commandId": 6,
+      "inputType": "GetItemsInput",
+      "outputType": "GetItemsOutput",
+      "inputSchema": {
+        "title": "GetItemsInput",
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "title": "GetItemsOutput",
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Item"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "execution": "sync",
+      "definitions": {
+        "Item": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "value"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "itemChanges",
+      "commandId": 8,
+      "inputType": "ItemChangesInput",
+      "outputType": "ItemChangesOutput",
+      "inputSchema": {
+        "title": "ItemChangesInput",
+        "type": "object",
+        "required": [
+          "since"
+        ],
+        "properties": {
+          "since": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "title": "ItemChangesOutput",
+        "type": "object",
+        "required": [
+          "ids",
+          "reset",
+          "revision"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "reset": {
+            "type": "boolean"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "execution": "sync"
+    },
+    {
+      "name": "itemSummary",
+      "commandId": 7,
+      "inputType": "ItemSummaryInput",
+      "outputType": "ItemSummaryOutput",
+      "inputSchema": {
+        "title": "ItemSummaryInput",
+        "type": "object"
+      },
+      "outputSchema": {
+        "title": "ItemSummaryOutput",
+        "type": "object",
+        "required": [
+          "count",
+          "totalValue"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0.0
+          },
+          "totalValue": {
+            "type": "string"
+          }
+        }
+      },
+      "execution": "sync"
+    },
+    {
       "name": "listItems",
       "commandId": 3,
       "inputType": "ListItemsInput",
