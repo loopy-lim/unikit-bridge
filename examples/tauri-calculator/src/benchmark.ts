@@ -37,17 +37,24 @@ function percentile(sorted: readonly number[], ratio: number): number {
   return sorted[Math.max(0, index)] ?? 0;
 }
 
+function postReceipt(message: unknown): Promise<Response> {
+  return fetch('http://127.0.0.1:19473/unikit-benchmark', {
+    method: 'POST',
+    redirect: 'error',
+    credentials: 'omit',
+    signal: AbortSignal.timeout(5_000),
+    headers: { 'content-type': 'application/json', 'x-unikit-benchmark': 'receipt-v1' },
+    body: JSON.stringify(message),
+  });
+}
+
 /** Checkpoints run outside timed batches and identify stalled startup/IPC. */
 async function reportProgress(
   stage: string,
   completedCalls = 0,
   averageNs?: number,
 ): Promise<void> {
-  const response = await fetch('http://127.0.0.1:19473/unikit-benchmark', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-unikit-benchmark': 'receipt-v1' },
-    body: JSON.stringify({ type: 'progress', stage, completedCalls, averageNs }),
-  });
+  const response = await postReceipt({ type: 'progress', stage, completedCalls, averageNs });
   if (!response.ok) throw new Error(`progress server returned ${response.status}`);
 }
 
@@ -159,23 +166,16 @@ async function measure(): Promise<{
 try {
   await reportProgress('webview-ready');
   const { production, profiled } = await measure();
-  const response = await fetch('http://127.0.0.1:19473/unikit-benchmark', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-unikit-benchmark': 'receipt-v1',
+  const response = await postReceipt({
+    runtime: navigator.userAgent,
+    window: { visibilityState: document.visibilityState, hasFocus: document.hasFocus() },
+    results: [production],
+    decomposition: {
+      rttAvgNs: profiled.averageNs,
+      nativeNsAvg: profiled.nativeNsAvg,
+      crossingResidualNs: profiled.crossingResidualNs,
+      samples: profiled.iterations,
     },
-    body: JSON.stringify({
-      runtime: navigator.userAgent,
-      window: { visibilityState: document.visibilityState, hasFocus: document.hasFocus() },
-      results: [production],
-      decomposition: {
-        rttAvgNs: profiled.averageNs,
-        nativeNsAvg: profiled.nativeNsAvg,
-        crossingResidualNs: profiled.crossingResidualNs,
-        samples: profiled.iterations,
-      },
-    }),
   });
   if (!response.ok) throw new Error(`receipt server returned ${response.status}`);
 } catch (error: unknown) {
@@ -183,11 +183,7 @@ try {
   document.body.dataset.benchmarkError = message;
   // 진단 전송 — WebView 콘솔이 보이지 않는 환경에서 실패 원인을 수신자에 남긴다.
   try {
-    await fetch('http://127.0.0.1:19473/unikit-benchmark', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-unikit-benchmark': 'receipt-v1' },
-      body: JSON.stringify({ error: message, ua: navigator.userAgent }),
-    });
+    await postReceipt({ error: message, ua: navigator.userAgent });
   } catch {
     // 수신자 없음 — 원래 에러를 그대로 노출한다.
   }

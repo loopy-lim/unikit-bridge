@@ -33,6 +33,8 @@ Set `UNIKIT_TAURI_BENCH_TIMEOUT_MS` to an integer from 1000 to 600000 to adjust 
 60-second deadline. `bun run test:benchmark-runner` verifies collection and cleanup
 with controlled child processes, without opening a WebView.
 
+On Linux Wayland, the default benchmark reports a GDK protocol error as a failure. To retry a release build once after that specific error, run `bun benchmark.mjs --wayland-fallback` after `bun run build:benchmark`. The retry uses the remaining deadline, sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` only on the new child, and marks each returned result with `rendererFallback: "wayland-dmabuf-disabled"`. Do not pool those timings with default-renderer samples. Explicit renderer settings are not overridden.
+
 ### Hot-core dev mode (experimental)
 
 Without re-running `tauri dev`, Rust handler edits swap into the running app.
@@ -146,7 +148,7 @@ devices remain out of scope (library validation), per the design doc.
 | `unikit.hot.json`       | Dev config for the hot-core (dylib) loop                                  |
 | `runtime-smoke.mjs`     | Automated runtime smoke test                                              |
 | `src/benchmark.ts`      | Measures real WebView IPC accuracy and latency                            |
-| `benchmark.mjs`         | Runs the hidden app + collects local receipts                             |
+| `benchmark.mjs`         | Opens the benchmark window and collects local receipts                    |
 
 ## Rust-Side Setup
 

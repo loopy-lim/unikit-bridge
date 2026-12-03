@@ -9,10 +9,11 @@ const defaultBinary = resolve(root, 'target/release/unikit-tauri-calculator');
 const corsHeaders = {
   'access-control-allow-headers': 'content-type, x-unikit-benchmark',
   'access-control-allow-methods': 'POST, OPTIONS',
-  'access-control-allow-origin': '*',
+  vary: 'Origin',
 };
 
-/** Runs the local app and accepts checkpoints without settling the final receipt. */
+class WaylandProtocolError extends Error {}
+
 export async function runTauriBenchmark(options = {}) {
   const startedAt = Date.now();
   const timeoutMs =
@@ -22,6 +23,39 @@ export async function runTauriBenchmark(options = {}) {
       'Tauri benchmark timeout must be an integer between 1000 and 600000 ms (UNIKIT_TAURI_BENCH_TIMEOUT_MS).',
     );
   }
+  const env = { ...process.env, ...options.env };
+  try {
+    return await runAttempt(options, env, timeoutMs);
+  } catch (error) {
+    const remaining = timeoutMs - (Date.now() - startedAt);
+    if (
+      !(error instanceof WaylandProtocolError) ||
+      !options.waylandFallback ||
+      process.platform !== 'linux' ||
+      (!env.WAYLAND_DISPLAY && env.GDK_BACKEND !== 'wayland') ||
+      (env.GDK_BACKEND && env.GDK_BACKEND !== 'wayland') ||
+      env.WEBKIT_DISABLE_DMABUF_RENDERER !== undefined ||
+      remaining <= 0
+    )
+      throw error;
+    console.error(`${error.message}\nRetrying once with WEBKIT_DISABLE_DMABUF_RENDERER=1`);
+    const receipt = await runAttempt(
+      options,
+      { ...env, WEBKIT_DISABLE_DMABUF_RENDERER: '1' },
+      remaining,
+    );
+    return {
+      ...receipt,
+      results: receipt.results.map((result) => ({
+        ...result,
+        rendererFallback: 'wayland-dmabuf-disabled',
+      })),
+    };
+  }
+}
+
+async function runAttempt(options, env, timeoutMs) {
+  const startedAt = Date.now();
   const onProgress =
     options.onProgress ??
     ((progress) =>
@@ -43,9 +77,20 @@ export async function runTauriBenchmark(options = {}) {
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: options.port ?? 19473,
+    maxRequestBodySize: 100_000,
     async fetch(request) {
       const url = new URL(request.url);
-      if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+      const origin = request.headers.get('origin');
+      if (
+        origin !== null &&
+        !['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost'].includes(origin)
+      ) {
+        return new Response('forbidden origin', { status: 403 });
+      }
+      const headers = origin
+        ? { ...corsHeaders, 'access-control-allow-origin': origin }
+        : corsHeaders;
+      if (request.method === 'OPTIONS') return new Response(null, { headers });
       const contentLength = Number(request.headers.get('content-length') ?? 0);
       if (
         request.method !== 'POST' ||
@@ -54,7 +99,7 @@ export async function runTauriBenchmark(options = {}) {
         request.headers.get('x-unikit-benchmark') !== 'receipt-v1' ||
         contentLength > 100_000
       ) {
-        return new Response('not found', { status: 404, headers: corsHeaders });
+        return new Response('not found', { status: 404, headers });
       }
       try {
         const message = await request.json();
@@ -68,20 +113,26 @@ export async function runTauriBenchmark(options = {}) {
             (message.averageNs !== undefined &&
               (!Number.isFinite(message.averageNs) || message.averageNs <= 0))
           ) {
-            return new Response('invalid progress', { status: 400, headers: corsHeaders });
+            return new Response('invalid progress', { status: 400, headers });
           }
           stage = message.stage;
           onProgress(message);
         } else {
+          if (
+            typeof message?.error !== 'string' &&
+            (message?.results?.[0]?.name !== 'tauri-generated-webview-ipc' ||
+              message.results[0].correctness !== true)
+          ) {
+            return new Response('invalid receipt', { status: 400, headers });
+          }
           finalReceived = true;
           if (typeof message?.error === 'string')
             rejectReceipt(new Error(`Tauri WebView failed at ${stage}: ${message.error}`));
           else resolveReceipt(message);
         }
-        return Response.json({ ok: true }, { headers: corsHeaders });
-      } catch (error) {
-        rejectReceipt(error);
-        return new Response('invalid receipt', { status: 400, headers: corsHeaders });
+        return Response.json({ ok: true }, { headers });
+      } catch {
+        return new Response('invalid receipt', { status: 400, headers });
       }
     },
   });
@@ -91,23 +142,41 @@ export async function runTauriBenchmark(options = {}) {
     app = spawn(options.binary ?? defaultBinary, options.args ?? [], {
       cwd: options.cwd ?? root,
       env: {
-        ...process.env,
-        ...options.env,
+        ...env,
         UNIKIT_BENCH: '1',
         UNIKIT_BENCH_RECEIPT_URL: `http://127.0.0.1:${server.port}/unikit-benchmark`,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    let waylandError = false;
     for (const stream of [app.stdout, app.stderr]) {
-      let pendingLines = '';
+      let pendingLine = '';
+      let discardLine = false;
       stream.setEncoding('utf8');
       stream.on('data', (chunk) => {
         diagnostics = `${diagnostics}${chunk}`.slice(-4000);
-        pendingLines += chunk;
-        const lines = pendingLines.split('\n');
-        pendingLines = lines.pop() ?? '';
-        for (const line of lines) {
+        const lines = chunk.split('\n');
+        const tail = lines.pop();
+        for (const fragment of lines) {
+          const line = discardLine ? '' : pendingLine + fragment;
+          pendingLine = '';
+          discardLine = false;
+          if (line.length > 4000) continue;
+          if (
+            stream === app.stderr &&
+            /^Gdk-Message: .*Error 71 \(Protocol error\) dispatching to Wayland display\.\s*$/u.test(
+              line,
+            )
+          )
+            waylandError = true;
           if (line.startsWith('UNIKIT_TAURI_BENCH_NATIVE=')) onNativeCheckpoint(line);
+        }
+        if (!discardLine) {
+          pendingLine += tail;
+          if (pendingLine.length > 4000) {
+            pendingLine = '';
+            discardLine = true;
+          }
         }
       });
     }
@@ -117,12 +186,14 @@ export async function runTauriBenchmark(options = {}) {
       ),
     );
     app.on('close', (code, signal) => {
-      if (!finalReceived)
+      if (!finalReceived) {
+        const message = `Tauri app exited before receipt (code ${code}, signal ${signal ?? 'none'}, last stage ${stage}). ${diagnostics}`;
         rejectReceipt(
-          new Error(
-            `Tauri app exited before receipt (code ${code}, signal ${signal ?? 'none'}, last stage ${stage}). ${diagnostics}`,
-          ),
+          code !== null && code !== 0 && waylandError
+            ? new WaylandProtocolError(message)
+            : new Error(message),
         );
+      }
     });
     const timeout = new Promise((_, reject) => {
       timeoutId = setTimeout(
@@ -136,10 +207,6 @@ export async function runTauriBenchmark(options = {}) {
       );
     });
     const receipt = await Promise.race([receiptPromise, timeout]);
-    const result = receipt?.results?.[0];
-    if (result?.name !== 'tauri-generated-webview-ipc' || result.correctness !== true) {
-      throw new Error(`invalid Tauri benchmark receipt: ${JSON.stringify(receipt)}`);
-    }
     return receipt;
   } finally {
     clearTimeout(timeoutId);
@@ -149,6 +216,8 @@ export async function runTauriBenchmark(options = {}) {
 }
 
 if (import.meta.main) {
-  const receipt = await runTauriBenchmark();
+  const receipt = await runTauriBenchmark({
+    waylandFallback: process.argv.includes('--wayland-fallback'),
+  });
   console.log(`UNIKIT_HOST_BENCH_JSON=${JSON.stringify(receipt)}`);
 }

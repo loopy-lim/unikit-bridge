@@ -31,6 +31,8 @@ bun run bench
 60초 제한을 바꿀 수 있습니다. `bun run test:benchmark-runner`는 WebView를
 열지 않고 제어된 자식 프로세스로 수집·정리를 검증합니다.
 
+Linux Wayland에서 기본 벤치마크는 GDK 프로토콜 오류를 실패로 보고합니다. 해당 오류에 한해서 한 번 재시도하려면 `bun run build:benchmark` 후 `bun benchmark.mjs --wayland-fallback`을 실행하세요. 남은 제한 시간 안에서 새 자식에만 `WEBKIT_DISABLE_DMABUF_RENDERER=1`을 적용합니다. 각 결과에 `rendererFallback: "wayland-dmabuf-disabled"`가 붙으므로 기본 렌더러 측정값과 합산하지 마세요. 이미 지정한 렌더러 설정은 덮어쓰지 않습니다.
+
 ### 핫코어 dev 모드 (실험적)
 
 `tauri dev`를 다시 돌리지 않고도 Rust 핸들러 수정이 실행 중인 앱에 스왑됩니다.
@@ -142,7 +144,7 @@ targetSdk 35) 양쪽 모두 통과 — 프로브 README 매트릭스 참고. iOS
 | `unikit.hot.json`       | 핫코어(dylib) dev 루프용 설정                                          |
 | `runtime-smoke.mjs`     | 자동화 런타임 스모크 테스트                                            |
 | `src/benchmark.ts`      | 실제 WebView IPC 정확성·지연 측정                                      |
-| `benchmark.mjs`         | 숨은 앱 실행 + 로컬 영수증 수집                                        |
+| `benchmark.mjs`         | 벤치마크 창 실행 + 로컬 영수증 수집                                    |
 
 ## Rust 측 설정
 
