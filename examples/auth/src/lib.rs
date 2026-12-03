@@ -7,7 +7,7 @@
 //! - capability 없이 호출하면 핸들러가 아예 실행되지 않고 `capability.denied`.
 //!
 //! 실서비스에서는 토큰 검증을 JSI/FFI 주입 콜백(모바일 브리지 패턴)이나
-//! 백엔드 조회로 대체한다. 여기서는 의존성 없는 데모 해시 기반.
+//! 백엔드 조회로 대체한다.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -78,12 +78,10 @@ static STARTED_AT: std::sync::LazyLock<u128> = std::sync::LazyLock::new(|| {
         .as_millis()
 });
 
-/// 데모 토큰 — username:role:hash 조합. 실서비스는 JWT 등으로 대체.
-fn demo_token(username: &str, role: &str) -> String {
-    use sha2::{Digest, Sha256};
-    let mut hasher = Sha256::new();
-    hasher.update(format!("{username}:{role}:unikit-demo-salt"));
-    format!("{role}-{}", hex::encode(&hasher.finalize()[..8]))
+fn session_token(role: &str) -> Result<String> {
+    let mut bytes = [0u8; 32];
+    getrandom::getrandom(&mut bytes).map_err(UnikitError::internal)?;
+    Ok(format!("{role}-{}", hex::encode(bytes)))
 }
 
 #[command]
@@ -94,8 +92,15 @@ pub fn sign_in(input: SignInInput) -> Result<SignInOutput> {
     } else {
         "user"
     };
-    let token = demo_token(&input.username, role);
-    SESSIONS.lock().unwrap().insert(
+    let token = session_token(role)?;
+    let mut sessions = SESSIONS.lock().unwrap();
+    if sessions.len() >= 1024 {
+        return Err(UnikitError::custom(
+            "session.limit",
+            "active session limit reached",
+        ));
+    }
+    sessions.insert(
         token.clone(),
         Session {
             username: input.username,
@@ -137,19 +142,16 @@ pub fn grant(input: GrantInput) -> Result<GrantOutput> {
 pub fn admin_stats(input: AdminStatsInput) -> Result<AdminStatsOutput> {
     // capability 게이트 — deny-by-default. 세션이 "admin.stats" 를 부여받았는지
     // 확인하고, 아니면 핸들러 본문 없이 즉시 거부한다.
-    let has_capability = {
-        let sessions = SESSIONS.lock().unwrap();
-        sessions
-            .get(&input.token)
-            .is_some_and(|s| s.granted.iter().any(|c| c == "admin.stats"))
-    };
+    let sessions = SESSIONS.lock().unwrap();
+    let has_capability = sessions
+        .get(&input.token)
+        .is_some_and(|s| s.granted.iter().any(|c| c == "admin.stats"));
     if !has_capability {
         return Err(UnikitError::capability_denied(
             "admin.stats required — grant() 로 capability 를 부여하세요 (admin 세션만 가능)",
         ));
     }
 
-    let sessions = SESSIONS.lock().unwrap();
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

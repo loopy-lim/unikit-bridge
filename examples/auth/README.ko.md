@@ -41,7 +41,7 @@ node dist-ts/examples/auth/apps/node-app.js
 ## 데모 정책 (실서비스 대체점)
 
 - 비밀번호 검증: `"hunter2"` → admin (실제로는 백엔드 조회/페더레이션)
-- 토큰: `role-<sha256-8bytes>` (실제로는 JWT/opaque token + 만료)
+- 토큰: 로그인마다 OS 난수 32바이트로 발급한다. 역할 접두사는 표시용이며 인가는 서버의 세션을 조회한다. 같은 계정의 세션도 권한과 로그아웃은 독립적이다. 활성 세션 1,024개에 도달하면 기존 세션을 축출하지 않고 새 로그인을 거절한다. 자동 만료가 없고 관리자 비밀번호가 공개된 로컬 데모이므로 인증 서비스로 배포하지 않는다.
 - 세션 저장: 프로세스 내 `BTreeMap` (실제로는 Redis/DB)
 
 capability 게이트 패턴 자체(`UnikitError::capability_denied`)는 그대로

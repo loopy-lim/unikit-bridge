@@ -17,12 +17,13 @@ fn main() -> unikit_bridge::Result<()> {
 fn run_single() -> unikit_bridge::Result<()> {
     let mut input = String::new();
     std::io::stdin().read_line(&mut input)?;
-    let response = handle(&input)?;
+    let response = handle(&auth_package(), &input)?;
     std::io::stdout().write_all(&response)?;
     Ok(())
 }
 
 fn run_serve() -> unikit_bridge::Result<()> {
+    let package = auth_package();
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
     for line in stdin.lock().lines() {
@@ -30,15 +31,15 @@ fn run_serve() -> unikit_bridge::Result<()> {
         if line.trim().is_empty() {
             continue;
         }
-        let response = handle(&line)?;
+        let response = handle(&package, &line)?;
         stdout.write_all(&response)?;
         stdout.write_all(b"\n")?;
-        stdout.flush().ok();
+        stdout.flush()?;
     }
     Ok(())
 }
 
-fn handle(input: &str) -> unikit_bridge::Result<Vec<u8>> {
+fn handle(package: &unikit_bridge::Package, input: &str) -> unikit_bridge::Result<Vec<u8>> {
     let request: serde_json::Value =
         serde_json::from_str(input).map_err(unikit_bridge::UnikitError::invalid_args)?;
     let command = request
@@ -51,7 +52,7 @@ fn handle(input: &str) -> unikit_bridge::Result<Vec<u8>> {
 
     // 에러도 JSON 응답으로 — Debug 프린트가 아니라 { code, message } 를 내려
     // JS 측 UnikitCommandError 로 복원되게 한다.
-    let mut body = match auth_package().invoke_json(&command, args) {
+    let mut body = match package.invoke_json(&command, args) {
         Ok(result) => json!({ "ok": true, "result": result }),
         Err(e) => json!({ "ok": false, "error": { "code": e.code(), "message": e.message() } }),
     };

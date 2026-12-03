@@ -43,7 +43,7 @@ Output:
 ## Demo Policy (Production Replacement Points)
 
 - Password verification: `"hunter2"` → admin (in reality, backend lookup/federation)
-- Token: `role-<sha256-8bytes>` (in reality, JWT/opaque token + expiration)
+- Token: each sign-in draws 32 fresh random bytes. The role prefix is informational; the server looks up grants by session. Sessions for the same account have independent grants and revocation. At 1,024 active sessions a new login is refused without evicting existing sessions. This local demo has no automatic expiry and uses a public admin password. Do not deploy it as an authentication service.
 - Session storage: in-process `BTreeMap` (in reality, Redis/DB)
 
 The capability gate pattern itself (`UnikitError::capability_denied`) can be applied to

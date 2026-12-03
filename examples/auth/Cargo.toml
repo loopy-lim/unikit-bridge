@@ -10,7 +10,7 @@ unikit-bridge.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
+getrandom = { version = "0.2", features = ["js"] }
 hex.workspace = true
 
 [[bin]]
