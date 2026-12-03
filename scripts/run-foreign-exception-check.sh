@@ -24,9 +24,11 @@ for mode in ('recover', 'abort'):
     print(result.stdout, end='')
     print(result.stderr, end='', file=sys.stderr)
     expected = 0 if mode == 'recover' else -signal.SIGABRT
-    assert result.returncode == expected, (mode, result.returncode, expected)
-    assert 'caught C++ exception in host callback' in result.stderr
-    if mode == 'abort':
-        assert 'host explicitly aborting' in result.stderr
+    if result.returncode != expected:
+        sys.exit(f'{mode}: expected exit {expected}, got {result.returncode}')
+    if 'caught C++ exception in host callback' not in result.stderr:
+        sys.exit(f'{mode}: missing caught exception diagnostic')
+    if mode == 'abort' and 'host explicitly aborting' not in result.stderr:
+        sys.exit('abort: missing explicit abort diagnostic')
     print(f'foreign exception {mode}: PASS (exit {result.returncode})')
 PY

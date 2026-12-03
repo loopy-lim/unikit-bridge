@@ -17,7 +17,6 @@ mkdir -p "$log_dir" || exit 1
 "$@" 2>&1 | tee "$log_dir/$label.log"
 statuses=("${PIPESTATUS[@]}")
 result=${statuses[0]}
-printf '%s\n' "$result" > "$log_dir/$label.exit-code" || exit 1
-# A failed logger must not turn a successful command into a missing receipt.
 if (( result == 0 && statuses[1] != 0 )); then result=${statuses[1]}; fi
+printf '%s\n' "$result" > "$log_dir/$label.exit-code" || exit 1
 exit "$result"
