@@ -1,15 +1,12 @@
 import Foundation
 
-// All rows execute addNumbers(42, 58) = 100. The primitive ABI row is a lower
-// bound only; the remaining rows compare unikit transport/allocation layers.
-@_silgen_name("unikit_calculator_add_direct")
-func unikit_calculator_add_direct(_ a: Int64, _ b: Int64) -> Int64
+@_silgen_name("unikit_calculator_init")
+func unikit_calculator_init()
 
-@_silgen_name("unikit_calculator_invoke")
-func unikit_calculator_invoke(_ payload: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar>?
-
-@_silgen_name("unikit_calculator_free_string")
-func unikit_calculator_free_string(_ ptr: UnsafeMutablePointer<CChar>?)
+@_silgen_name("unikit_ffi_invoke_json")
+func unikit_ffi_invoke_json(
+    _ payload: UnsafePointer<UInt8>?, _ payloadLen: UInt, _ outLen: UnsafeMutablePointer<UInt>?
+) -> UnsafeMutablePointer<UInt8>?
 
 @_silgen_name("unikit_ffi_invoke_frame")
 func unikit_ffi_invoke_frame(
@@ -67,30 +64,36 @@ func formatNanos(_ ns: Double) -> String {
     return String(format: "%.0f ns", ns)
 }
 
-func decodeZigzag(_ bytes: ArraySlice<UInt8>) -> Int64 {
-    var value: UInt64 = 0
-    var shift: UInt64 = 0
-    for byte in bytes {
-        value |= UInt64(byte & 0x7f) << shift
-        if byte & 0x80 == 0 { break }
-        shift += 7
-    }
-    return Int64(value >> 1) ^ -Int64(value & 1)
+func checkFrame(_ bytes: UnsafePointer<UInt8>, _ length: UInt) {
+    // Success header followed by postcard zigzag(100).
+    precondition(length == 10 && bytes[0] == 1 && bytes[8] == 0xc8 && bytes[9] == 0x01)
 }
 
-let jsonRequest = "{\"command\":\"addNumbers\",\"args\":{\"a\":42,\"b\":58}}"
+let jsonRequest = Data(#"{"command":"addNumbers","args":{"a":42,"b":58}}"#.utf8)
 // [command_id=1 LE][postcard zigzag(42)][postcard zigzag(58)]
 let frameRequest: [UInt8] = [0x01, 0x00, 0x54, 0x74]
 
-func legacyJSONCall() {
-    jsonRequest.withCString { request in
-        let response = unikit_calculator_invoke(request)
-        precondition(response != nil)
-        unikit_calculator_free_string(response)
+func jsonCall(_ request: Data, decode: Bool) {
+    request.withUnsafeBytes { raw in
+        var length: UInt = 0
+        let response = unikit_ffi_invoke_json(raw.bindMemory(to: UInt8.self).baseAddress, UInt(raw.count), &length)!
+        defer { unikit_ffi_free(response, length) }
+        precondition(length > 0)
+        if decode {
+            let data = Data(bytesNoCopy: response, count: Int(length), deallocator: .none)
+            let parsed = try! JSONSerialization.jsonObject(with: data) as! [String: Any]
+            let result = parsed["result"] as? [String: Any]
+            precondition(parsed["ok"] as? Bool == true && result?["value"] as? Int == 100)
+        }
     }
 }
 
-func frameAllocCall() {
+func foundationJSONCall() {
+    let payload: [String: Any] = ["command": "addNumbers", "args": ["a": 42, "b": 58]]
+    jsonCall(try! JSONSerialization.data(withJSONObject: payload), decode: true)
+}
+
+func frameAllocCall(validate: Bool = false) {
     frameRequest.withUnsafeBytes { raw in
         var outLen: UInt = 0
         let response = unikit_ffi_invoke_frame(
@@ -99,12 +102,13 @@ func frameAllocCall() {
             &outLen
         )
         precondition(response != nil && outLen >= 9)
+        if validate { checkFrame(response!, outLen) }
         unikit_ffi_free(response, outLen)
     }
 }
 
 var reusable = [UInt8](repeating: 0, count: 64)
-func frameIntoCall(probe: Bool) {
+func frameIntoCall(probe: Bool, validate: Bool = false) {
     frameRequest.withUnsafeBytes { requestRaw in
         reusable.withUnsafeMutableBytes { outputRaw in
             let request = requestRaw.bindMemory(to: UInt8.self)
@@ -128,6 +132,7 @@ func frameIntoCall(probe: Bool) {
                 &outLen
             )
             precondition(written != UInt.max && written == outLen)
+            if validate { checkFrame(output.baseAddress!, written) }
         }
     }
 }
@@ -137,7 +142,7 @@ func frameIntoCall(probe: Bool) {
 // is too small. The Rust FFI caches that oversized response, so the handler is
 // still executed exactly once.
 var stackFirstBuffer = [UInt8](repeating: 0, count: 512)
-func frameStackFirstCall() {
+func frameStackFirstCall(validate: Bool = false) {
     frameRequest.withUnsafeBytes { requestRaw in
         let request = requestRaw.bindMemory(to: UInt8.self)
         var outLen: UInt = 0
@@ -154,6 +159,7 @@ func frameStackFirstCall() {
 
         guard written == UInt.max else {
             precondition(written == outLen)
+            if validate { checkFrame(stackFirstBuffer, written) }
             return
         }
 
@@ -169,46 +175,29 @@ func frameStackFirstCall() {
             )
         }
         precondition(retried != UInt.max && retried == outLen)
+        if validate { checkFrame(exactBuffer, retried) }
     }
 }
 
 // Correctness gate before timing.
-precondition(unikit_calculator_add_direct(42, 58) == 100)
-let legacyResponse = jsonRequest.withCString { request -> String in
-    let response = unikit_calculator_invoke(request)!
-    defer { unikit_calculator_free_string(response) }
-    return String(cString: response)
-}
-precondition(legacyResponse.contains("\"value\":100"))
-frameIntoCall(probe: true)
-precondition(reusable[0] == 1 && decodeZigzag(reusable[8...]) == 100)
-frameStackFirstCall()
-precondition(stackFirstBuffer[0] == 1 && decodeZigzag(stackFirstBuffer[8...]) == 100)
+unikit_calculator_init()
+jsonCall(jsonRequest, decode: true)
+foundationJSONCall()
+frameAllocCall(validate: true)
+frameIntoCall(probe: false, validate: true)
+frameIntoCall(probe: true, validate: true)
+frameStackFirstCall(validate: true)
 
-let direct = measure("primitive C ABI lower bound") {
-    precondition(unikit_calculator_add_direct(42, 58) == 100)
-}
-let legacy = measure("legacy JSON CString alloc/free") { legacyJSONCall() }
+let rawJSON = measure("JSON pre-encoded bytes + owned alloc/free") { jsonCall(jsonRequest, decode: false) }
 let frameAlloc = measure("Frame alloc/free") { frameAllocCall() }
 let frameInto = measure("Frame caller buffer (reused)") { frameIntoCall(probe: false) }
 let frameProbeInto = measure("Frame probe + caller buffer") { frameIntoCall(probe: true) }
-let frameStackFirst = measure("Frame stack-first caller buffer (actual JSI protocol)") {
+let frameStackFirst = measure("Frame 512-byte reused buffer + retry if needed") {
     frameStackFirstCall()
 }
-let fullJSON = measure("Swift JSON encode + FFI + decode") {
-    let payload: [String: Any] = ["command": "addNumbers", "args": ["a": 42, "b": 58]]
-    let data = try! JSONSerialization.data(withJSONObject: payload)
-    let request = String(data: data, encoding: .utf8)!
-    let response = request.withCString { pointer -> String in
-        let result = unikit_calculator_invoke(pointer)!
-        defer { unikit_calculator_free_string(result) }
-        return String(cString: result)
-    }
-    let parsed = try! JSONSerialization.jsonObject(with: Data(response.utf8)) as! [String: Any]
-    precondition(parsed["ok"] as? Bool == true)
-}
+let fullJSON = measure("Foundation JSON encode + FFI + decode") { foundationJSONCall() }
 
-let results = [direct, legacy, frameAlloc, frameInto, frameProbeInto, frameStackFirst, fullJSON]
+let results = [rawJSON, frameAlloc, frameInto, frameProbeInto, frameStackFirst, fullJSON]
 let report: [String: Any] = [
     "schemaVersion": 1,
     "benchmark": "swift-rust-ffi-addNumbers",
@@ -236,10 +225,9 @@ if jsonOnly {
     print("same command: addNumbers(42, 58) = 100; \(iterations) iterations, \(warmup) warmup")
     print(String(repeating: "-", count: 92))
     for result in results {
-        let name = result.label.padding(toLength: 38, withPad: " ", startingAt: 0)
+        let name = result.label.padding(toLength: 48, withPad: " ", startingAt: 0)
         print("\(name) avg \(formatNanos(result.avg))  p50 \(formatNanos(result.p50))  p99 \(formatNanos(result.p99))")
     }
     print(String(repeating: "-", count: 92))
-    print("The primitive row is a lower bound, not a framework-to-framework comparison.")
     print("UNIKIT_BENCH_JSON=\(reportJSON)")
 }

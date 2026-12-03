@@ -83,36 +83,28 @@ function createSubprocessTransport(binPath) {
   };
 }
 
-function createBunFfiTransport() {
-  const { dlopen, FFIType, suffix, CString } = require('bun:ffi');
-  const found = findCalculatorDylib(suffix);
-  if (!found) {
-    throw new Error(
-      'no libunikit_calculator_example dylib in target/release|debug — run cargo build --release -p unikit-calculator-example',
-    );
-  }
+function createBunFfiTransport(found) {
+  const { dlopen, FFIType } = require('bun:ffi');
   const lib = dlopen(found.path, {
-    unikit_calculator_invoke: {
-      args: [FFIType.cstring],
-      returns: FFIType.ptr,
-    },
-    unikit_calculator_free_string: {
-      args: [FFIType.ptr],
-      returns: FFIType.void,
+    unikit_calculator_init: { args: [], returns: FFIType.void },
+    unikit_ffi_invoke_json_into_len: {
+      args: [FFIType.ptr, 'usize', FFIType.ptr, 'usize'],
+      returns: 'usize',
     },
   });
+  lib.symbols.unikit_calculator_init();
+  const output = Buffer.alloc(4096);
   return {
-    name: `Bun FFI${found.label}`,
+    name: `Bun FFI JSON (caller buffer)${found.label}`,
     profile: found.dir,
     invoke(command, args) {
-      const payload = Buffer.from(JSON.stringify({ command, args }) + '\0');
-      const rawPtr = lib.symbols.unikit_calculator_invoke(payload);
-      if (!rawPtr) throw new Error('Bun FFI returned a null response pointer');
-      // CString는 native pointer view라 free 뒤 lazy coercion하면 use-after-free가
-      // 된다. 호스트 소유 문자열로 먼저 복사한 다음 Rust 버퍼를 해제한다.
-      const rawResponse = new CString(rawPtr).toString();
-      lib.symbols.unikit_calculator_free_string(rawPtr);
-      const response = JSON.parse(rawResponse);
+      const payload = Buffer.from(JSON.stringify({ command, args }));
+      const size = Number(
+        lib.symbols.unikit_ffi_invoke_json_into_len(payload, payload.length, output, output.length),
+      );
+      if (size <= 0 || size > output.length)
+        throw new Error(`Invalid JSON response length: ${size}`);
+      const response = JSON.parse(output.toString('utf8', 0, size));
       if (!response.ok) throw new Error(response.error);
       return response.result;
     },
@@ -291,10 +283,15 @@ if (existsSync(binPath)) {
 
 // Bun FFI
 if (isBun) {
-  try {
-    transports.push(createBunFfiTransport());
-  } catch (e) {
-    console.log(`  (Bun FFI unavailable: ${e.message})`);
+  const found = findCalculatorDylib(require('bun:ffi').suffix);
+  if (found) {
+    const transport = createBunFfiTransport(found);
+    if (transport.invoke('addNumbers', { a: 42, b: 58 }).value !== 100) {
+      throw new Error('Bun FFI JSON returned an incorrect result');
+    }
+    transports.push(transport);
+  } else {
+    console.log('  (Bun FFI JSON unavailable: build the calculator cdylib first)');
   }
   try {
     transports.push(createBunFrameTransport());
