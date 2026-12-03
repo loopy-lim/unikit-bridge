@@ -49,7 +49,7 @@ unikit-bridge-macros = { version = "0.13.0", path = "crates/unikit-bridge-macros
 unikit-bridge = { version = "0.13.0", path = "crates/unikit-bridge" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-schemars = { version = "0.8", features = ["derive", "preserve_order"] }
+schemars = { version = "1.2", features = ["derive", "preserve_order"] }
 sha2 = "0.10"
 hex = "0.4"
 # rn-experiment 예제 — RN 번들링 실험용 gzip 버퍼 커맨드(flate2)와 uuid v7.
