@@ -11,13 +11,13 @@ export function errorSummary(error: unknown): { code?: string; message: string }
 
 export function snapshot(value: unknown, depth = 0, budget = { remaining: 4096 }): unknown {
   if (budget.remaining <= 0) return '[truncated]';
-  if (
-    value === null ||
-    typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-  ) {
-    budget.remaining -= typeof value === 'string' ? value.length : 8;
+  if (typeof value === 'string') {
+    const captured = value.slice(0, budget.remaining);
+    budget.remaining -= captured.length;
+    return captured;
+  }
+  if (value === null || typeof value === 'number' || typeof value === 'boolean') {
+    budget.remaining -= 8;
     return value;
   }
   if (typeof value === 'bigint') return `${value}n`;

@@ -71,7 +71,11 @@ export function createFrameDispatchRuntime(context: FrameEngineContext): FrameDi
       slot.busy = true;
       try {
         const written = codec.encodeInto(args, slot.encoded);
-        slot.encoded = written;
+        const tooLarge = payloadTooLargeError(written.byteLength, payloadLimit);
+        if (tooLarge) throw tooLarge;
+        if (payloadLimit === undefined || written.buffer.byteLength <= payloadLimit) {
+          slot.encoded = written;
+        }
         let encoded = written.buffer as ArrayBuffer;
         if (written.byteOffset !== 0 || written.byteLength !== written.buffer.byteLength) {
           // invokeFrame accepts an exact ArrayBuffer, not a view into spare capacity.

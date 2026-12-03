@@ -18,6 +18,11 @@ export function createComplexCodec<I, O>(options: ComplexCodecOptions): FrameCod
   const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
   const maxPayloadBytes = options.maxPayloadBytes ?? DEFAULT_MAX_PAYLOAD_BYTES;
   const maxCollectionLength = options.maxCollectionLength ?? DEFAULT_MAX_COLLECTION_LENGTH;
+  for (const [name, value] of Object.entries({ maxDepth, maxPayloadBytes, maxCollectionLength })) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new ComplexCodecError(`${name} must be a non-negative safe integer`);
+    }
+  }
   if (
     !Number.isSafeInteger(options.commandId) ||
     options.commandId < 0 ||
@@ -60,6 +65,15 @@ export function createComplexCodec<I, O>(options: ComplexCodecOptions): FrameCod
     },
     decode(buffer) {
       try {
+        if (buffer.byteLength > maxPayloadBytes) {
+          return {
+            ok: false,
+            error: {
+              code: 'payload.too_large',
+              message: `response exceeds ${maxPayloadBytes} bytes`,
+            },
+          };
+        }
         const bytes =
           buffer instanceof ArrayBuffer
             ? new Uint8Array(buffer)

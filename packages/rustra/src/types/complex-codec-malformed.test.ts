@@ -79,6 +79,25 @@ const decodeFailure = (
   return decoded.error;
 };
 
+void test('complex codec checks response view length before decoding success or error frames', () => {
+  const codec = decodeWith({ type: 'null' }, { maxPayloadBytes: 8 });
+  const bytes = new Uint8Array(9);
+  bytes[0] = 1;
+  assert.equal(codec.decode(bytes.subarray(0, 8)).ok, true);
+  for (const tag of [0, 1]) {
+    bytes[0] = tag;
+    assert.equal(decodeFailure(codec, bytes.buffer).code, 'payload.too_large');
+  }
+});
+
+void test('complex codec rejects invalid resource limits during setup', () => {
+  for (const key of ['maxPayloadBytes', 'maxDepth', 'maxCollectionLength'] as const) {
+    for (const invalid of [NaN, Infinity, -1, 1.5]) {
+      assert.throws(() => decodeWith(pointSchema, { [key]: invalid }), new RegExp(key));
+    }
+  }
+});
+
 void test('complex codec reports invoke.too_short for empty and truncated headers', () => {
   const codec = decodeWith(pointSchema);
   const expected = {

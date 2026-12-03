@@ -108,6 +108,7 @@ export function debugWire(
   bytes: ArrayBuffer | ArrayBufferView,
   error?: string,
 ): void {
+  if (!configuredSink && !isUnikitDebugEnabled()) return;
   const view =
     bytes instanceof ArrayBuffer
       ? new Uint8Array(bytes)

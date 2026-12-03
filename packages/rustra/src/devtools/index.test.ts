@@ -47,7 +47,10 @@ void test('failure logs capture frame forensics when the error carries frameByte
       throw error;
     },
   };
-  const engine = createInstrumentedEngine(inner);
+  const defaults = createInstrumentedEngine(inner);
+  await assert.rejects(defaults.invoke('addNumbers'));
+  assert.equal(defaults.report().logs[0]?.frameBytesHex, undefined);
+  const engine = createInstrumentedEngine(inner, { capturePayload: true });
   await engine.invoke('addNumbers', { a: 1 }).catch(() => {});
   // invoke 기록이 1건(logs[0])임은 위 시나리오가 보장한다.
   const log = engine.report().logs[0]!;
@@ -86,6 +89,7 @@ void test('frame forensics on batch failures surface through onLog entries too (
     },
   };
   const engine = createInstrumentedEngine(inner, {
+    capturePayload: true,
     onLog: (entry) => seen.push(entry),
   });
   // 분리 참조 대신 bind 로 this 를 고정한다(unbound-method 계약).

@@ -46,6 +46,7 @@ export function createInstrumentedEngine(
   const frameForensics = (
     error: unknown,
   ): Pick<DevtoolsLog, 'frameBytesHex' | 'frameByteLength'> => {
+    if (!options.capturePayload) return {};
     const bytes =
       typeof error === 'object' &&
       error !== null &&

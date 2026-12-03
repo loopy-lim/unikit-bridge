@@ -107,6 +107,10 @@ export function validateFrameEngineOptions(
   // (OTA/degraded 배포), 'off' 는 contractHash 설정 여부와 무관하게 검증 자체를
   // 생략한다(생성 엔트리의 탈출구). 미설정은 'strict' 와 동일 — 기존 동작
   // 그대로다(하위 호환).
+  const limit = options?.maxPayloadBytes;
+  if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 0)) {
+    throw new RangeError('maxPayloadBytes must be a non-negative safe integer');
+  }
   const verification = options?.contractVerification;
   if (options?.contractHash !== undefined && verification !== 'off') {
     if (typeof native.getContractHash !== 'function') {
