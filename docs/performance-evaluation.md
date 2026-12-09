@@ -252,7 +252,7 @@ C++ 직접 마샬링이 대체하는 JS 측 비용만 측정한다(네이티브 
 [선정 결정](dev/research/2026-09-24-optimization-decision.md),
 [A2 마이크로벤치](dev/research/2026-09-24-a2-microbench.md),
 [emit 전환 결정](dev/research/2026-09-24-emit-switch-decision.md),
-[@unikit-bridge/react-native CHANGELOG Unreleased](../packages/react-native/CHANGELOG.md).
+[@unikit-bridge/react-native CHANGELOG Unreleased](https://github.com/loopy-lim/unikit-bridge/blob/aea88a8f96909783bc658d538e7aab28b51eb9fe/packages/react-native/CHANGELOG.md#unreleased).
 1~6절 수치(575 Rust / bun 807 마커)는 구현 이전 HEAD 기준이며, 아래 7.2의
 게이트 수치가 본 후보 반영 후의 최신 상태다.
 

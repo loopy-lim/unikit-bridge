@@ -276,14 +276,14 @@ export async function checkUniffiGeneratedRs(
     committed = await readFile(committedRsPath, 'utf-8');
   } catch {
     throw new Error(
-      `uniffi drift (missing): ${committedRsPath}. Run unikit codegen --config <unikit.json> ` +
+      `uniffi drift (missing): ${committedRsPath}. Run rustra codegen --config <unikit.json> ` +
         `to generate the committed ${UNIFFI_GENERATED_RS}`,
     );
   }
   if (generated !== committed) {
     throw new Error(
       `uniffi drift (disk changed): ${committedRsPath} differs from the regenerated ` +
-        `${UNIFFI_GENERATED_RS}. Run unikit codegen --config <unikit.json> to update ` +
+        `${UNIFFI_GENERATED_RS}. Run rustra codegen --config <unikit.json> to update ` +
         `the committed file`,
     );
   }

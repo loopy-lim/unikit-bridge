@@ -45,7 +45,7 @@ pre-1.0 규칙: 이전 릴리즈에서 폐기되었던 항목은 마이너 릴�
 최근 제거: `RendererHost`(`HostMessage`, `MessageKind`, `RendererCapabilities`,
 `Size`, `SurfaceOptions`, `host_supports_eval` 포함)는 0.6.0부터 deprecated로
 위 pre-1.0 규칙에 따라 제거됐다 — npm 패키지는 0.7.0에서(changeset),
-`unikit` crate 는 0.9.0 발행에서 제거됐다(crates.io 발행은 수동이라 crate 버전은
+`rustra`(0.13.0 통합 전 Rust 크레이트 이름)는 0.9.0 발행에서 제거됐다(crates.io 발행은 수동이라 crate 버전은
 npm 라인을 따라간다). 대체재는 호스트별 어댑터 경계다 — 각 임베딩 호스트는
 공개된 채널·FFI 표면으로 자체 렌더러/이벤트를 연결한다.
 
@@ -81,7 +81,7 @@ npm 라인을 따라간다). 대체재는 호스트별 어댑터 경계다 — �
 | `unikit_ffi_hot_reload`                            | 실험 | 이 사이클에 착수했다. replace 의미론의 핫 리로드 주입; 스킵 리포트와 에러 사다리는 릴리즈 간에 바뀔 수 있다.                                                                                                                     |
 | `hot-core` 모듈 (`DylibCore`·`HotCoreHandle`·감시) | 실험 | dev 타임 네이티브 dylib 핫스왑 프리미티브(`hot-core` cargo feature 뒤). API와 스왑 의미론은 릴리즈 간에 바뀔 수 있다. 릴리스 빌드는 영향 없음(정적 링크 경로 불변). 설계: `docs/dev/plans/2026-09-09-native-hot-core-design.md`. |
 | `unikit_ffi_capture_snapshot`                      | 실험 | B1 인스펙터 덤프. 형태 변경은 깨지는 변경이지만, 필드 **추가**는 하위호환으로 취급한다(삭제/이름변경은 breaking).                                                                                                                |
-| `@unikit-bridge/types` inspector                   | 실험 | `DumpedWire`와 `parseSnapshot`/`serializeSnapshot` 은 위 blob 계약을 함께 따른다(필드 추가 하위호환). `unikit inspect`는 이 실험 형식을 렌더링하며 상태를 함께 따른다.                                                           |
+| `@unikit-bridge/rustra/types` inspector            | 실험 | `DumpedWire`와 `parseSnapshot`/`serializeSnapshot` 은 위 blob 계약을 함께 따른다(필드 추가 하위호환). `rustra inspect`는 이 실험 형식을 렌더링하며 상태를 함께 따른다.                                                           |
 
 ## MSRV 정책
 

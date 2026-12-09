@@ -188,14 +188,14 @@ export function checkScriptcStage(input: ScriptcStageInput): void {
       committed = readFileSync(committedPath, 'utf8');
     } catch {
       throw new Error(
-        `scriptc drift (missing): ${committedPath}. Run unikit codegen --config <unikit.json> ` +
+        `scriptc drift (missing): ${committedPath}. Run rustra codegen --config <unikit.json> ` +
           `to generate the committed scriptc artifacts`,
       );
     }
     if (generated !== committed) {
       throw new Error(
         `scriptc drift (disk changed): ${committedPath} differs from the regenerated ` +
-          `artifact. Run unikit codegen --config <unikit.json> to update the committed ` +
+          `artifact. Run rustra codegen --config <unikit.json> to update the committed ` +
           `scriptc artifacts`,
       );
     }

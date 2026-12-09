@@ -35,7 +35,7 @@ export function readConfigSync(configPath: string): UnikitConfig {
     const code = (error as NodeJS.ErrnoException | undefined)?.code;
     if (code === 'ENOENT') {
       throw new Error(
-        `Config file not found: ${resolvedPath}. Run "unikit init <dir>" to create a ` +
+        `Config file not found: ${resolvedPath}. Run "rustra init <dir>" to create a ` +
           `project, or pass the right path via --config.`,
         { cause: error },
       );

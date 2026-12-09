@@ -1,5 +1,5 @@
 import { isBindingOutputPath } from './uniffi-output-boundary.js';
-/** `unikit dev` — Rust 소스와 생성물의 dual-phase watch loop. */
+/** `rustra dev` — Rust 소스와 생성물의 dual-phase watch loop. */
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseCliArgs } from './cli-arg-parser.js';

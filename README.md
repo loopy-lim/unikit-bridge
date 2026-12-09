@@ -7,8 +7,8 @@ a compact binary wire, gated by a contract that blocks breaking schema changes
 in CI.
 
 [![CI](https://github.com/loopy-lim/unikit-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/loopy-lim/unikit-bridge/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/unikit-bridge.svg)](https://crates.io/crates/unikit-bridge)
 [![npm](https://img.shields.io/npm/v/@unikit-bridge/rustra)](https://www.npmjs.com/package/@unikit-bridge/rustra)
-[![crates.io](https://img.shields.io/crates/v/unikit.svg)](https://crates.io/crates/unikit-bridge)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Define once in Rust:
@@ -25,7 +25,7 @@ fn add_numbers(input: AddNumbersInput) -> Result<AddNumbersOutput> {
 }
 ```
 
-Call from any host. `unikit codegen` emits a type-safe client per platform —
+Call from any host. `rustra codegen` emits a type-safe client per platform —
 same contract, same binary wire:
 
 ```ts
@@ -68,7 +68,7 @@ Rust #[command] definition → TypeScript client codegen → platform adapter ex
 ```
 
 - Define functions with `#[command]` on the Rust side
-- `generate_typescript()` publishes the contract as `schema.json`; `unikit codegen`
+- `generate_typescript()` publishes the contract as `schema.json`; `rustra codegen`
   renders type-safe TS client code from it
 - Node, Bun, Tauri, and React Native adapters all route through the same
   `EngineClient` interface
@@ -85,7 +85,7 @@ trade-offs:
 | Single Rust core × multi-host   | ✅ Node/Bun/Tauri/RN                                                 | Node (+ Electron)                                       | RN-centric    | Tauri only     | Tauri only   |
 | Type-safe codegen (both ways)   | ✅ commands+events                                                   | TS defs generated from Rust structs (attribute macros)¹ | ✅            | ❌ (manual)    | ✅           |
 | Compact binary wire             | ✅ Frame ([11.8× smaller request wire vs JSON](docs/wire-format.md)) | JSON/Buffer                                             | JSI objects   | JSON IPC       | JSON IPC     |
-| Contract gate (breaking change) | ✅ `unikit diff` + contract hash                                     | ❌                                                      | ❌            | ❌             | partial      |
+| Contract gate (breaking change) | ✅ `rustra diff` + contract hash                                     | ❌                                                      | ❌            | ❌             | partial      |
 | Cancel/timeout/batch semantics  | ✅ documented as a matrix                                            | DIY                                                     | DIY           | ❌             | ❌           |
 
 unikit's choice: **own the whole RPC surface (definition → codegen → wire →
@@ -105,8 +105,8 @@ hosts, not that the others have no codegen.
 With Rust and Bun 1.4+ installed, create a project and run its first call:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 init my-project --setup
-# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.13.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
+# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
 ```
 
 `--setup` generates the clients, installs dependencies, builds Rust, and runs the
@@ -118,7 +118,7 @@ bun run start
 ```
 
 `start` repeats setup and runs the demo; `bun run setup` prepares without running
-it. If setup fails, fix the reported error and rerun the printed `unikit setup`
+it. If setup fails, fix the reported error and rerun the printed `rustra setup`
 command. RN/Tauri setup prepares the integration and prints the remaining native
 app steps; it does not establish device or WebView runtime acceptance.
 
@@ -127,7 +127,7 @@ To try this repository's checkout instead of the published packages, run
 installs the checkout's packages, and runs the first Rust call.
 
 Under the hood, the scaffold's Rust probe publishes `schema.json` and
-`unikit codegen` renders every TS surface from it. The config is `unikit.json`
+`rustra codegen` renders every TS surface from it. The config is `unikit.json`
 at the project root:
 
 ```json
@@ -139,9 +139,9 @@ at the project root:
 ```
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 codegen --config unikit.json   # render all surfaces
-bunx --bun @unikit-bridge/rustra@0.13.0 dev --config unikit.json       # watch Rust + regen
-bunx --bun @unikit-bridge/rustra@0.13.0 generate --config unikit.json --check   # CI sync gate
+bunx --bun @unikit-bridge/rustra@0.15.0 codegen --config unikit.json   # render all surfaces
+bunx --bun @unikit-bridge/rustra@0.15.0 dev --config unikit.json       # watch Rust + regen
+bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   # CI sync gate
 ```
 
 → Full walkthrough: the [getting-started guide](docs/getting-started.md)
@@ -162,7 +162,7 @@ npm package with subpath exports. See the manifest-derived
 [package consolidation migration](docs/migrations/package-consolidation.md).
 
 ```bash
-bun add @unikit-bridge/rustra@0.13.0
+bun add @unikit-bridge/rustra@0.15.0
 # import adapters: @unikit-bridge/rustra/node, /bun, /tauri, /react-native, …
 ```
 
@@ -190,7 +190,7 @@ docs and stays in sync through CI doc gates:
 | Threat model and security audits             | [Threat model](docs/threat-model.md) · [security audit](docs/security-audit.md) · [security policy](.github/SECURITY.md)   |
 | Per-host verification evidence               | [Verification checklist](docs/verification-checklist.md) · [compatibility matrix](docs/compatibility-matrix.md)            |
 | Error codes and handling                     | [Error codes](docs/error-codes.md)                                                                                         |
-| `unikit doctor` / `dev` / drift gates        | [Development hurdles guide](docs/development-hurdles.md)                                                                   |
+| `rustra doctor` / `dev` / drift gates        | [Development hurdles guide](docs/development-hurdles.md)                                                                   |
 | Architecture and transport separation        | [Architecture overview](docs/architecture.md)                                                                              |
 | Crate and package structure                  | [Crate structure](docs/dev/internal/crate-structure.md)                                                                    |
 | Runnable examples (Node/Bun/Tauri/RN)        | [Example gallery](docs/README.md#example-gallery)                                                                          |

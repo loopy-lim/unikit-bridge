@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 
@@ -12,11 +13,13 @@ for (const code of [0, 7]) {
       const result = spawnSync(
         'bash',
         [
-          resolve('scripts/run-safety-check.sh'),
+          fileURLToPath(new URL('./run-safety-check.sh', import.meta.url)),
           'probe',
           'sh',
           '-c',
-          `echo output; echo diagnostic >&2; exit ${code}`,
+          'echo output; echo diagnostic >&2; exit "$1"',
+          'probe',
+          String(code),
         ],
         {
           env: { ...process.env, SAFETY_LOG_DIR: dir },

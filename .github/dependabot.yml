@@ -4,15 +4,89 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      workspace-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: chore(deps)
 
-  - package-ecosystem: npm
+  - package-ecosystem: cargo
+    directory: /fuzz
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      fuzz-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      root-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: chore(deps)
+
+  - package-ecosystem: bun
+    directory: /site
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      site-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: bun
+    directory: /examples/react-native-calculator
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      rn-calculator-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: bundler
+    directory: /examples/rn-wasm-spike/app
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: fix(deps)
 
   # GitHub Actions 버전 자동 갱신 — checkout/rust-cache 등 10+ 액션의 간접
   # 공급망 위험을 줄인다.
@@ -20,5 +94,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      actions-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: ci(deps)

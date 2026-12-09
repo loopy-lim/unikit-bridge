@@ -124,7 +124,7 @@ for (const native of [{ invoke: () => new ArrayBuffer(0) }, { invokeFrame: 'old 
         assert.equal(error.code, 'native.incompatible');
         assert.match(error.message, /createFastEngine/);
         assert.match(error.message, /invokeFrame/);
-        assert.match(error.message, /unikit codegen/);
+        assert.match(error.message, /rustra codegen/);
         assert.match(error.message, /rebuild.*native app/i);
         assert.match(error.message, /JavaScript reload/);
         return true;

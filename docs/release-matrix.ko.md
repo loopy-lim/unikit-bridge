@@ -1,13 +1,13 @@
 # 릴리스 레지스트리 매트릭스
 
-이 매트릭스는 읽기 전용 레지스트리 감사 도구로 생성한다. 각 workspace 버전을 독립적으로 기록하며 패키지 버전을 강제로 통일하지 않는다.
+0.13.0부터 CLI와 모든 TypeScript 진입점은 `@unikit-bridge/rustra` 하나로 설치한다. Rust 사용자는 `unikit-bridge`에 의존하고 `unikit-bridge-macros`는 내부 의존성이다. 읽기 전용 감사 도구는 레지스트리 항목을 각각 확인한다.
 
 ```bash
 fnm exec --using=22 node scripts/audit-release-registry.mjs \
   --output /tmp/unikit-m0/registry-audit.json \
-  --artifact packages/react-native/native/cpp/UnikitJSIBridge.cpp \
-  --artifact packages/react-native/native/android/unikit-jsi-jni.cpp \
-  --artifact packages/react-native/native/ios/UnikitJSIModule.mm \
+  --artifact packages/rustra/native/cpp/UnikitJSIBridge.cpp \
+  --artifact packages/rustra/native/android/unikit-jsi-jni.cpp \
+  --artifact packages/rustra/native/ios/UnikitJSIModule.mm \
   --artifact examples/react-native-bare-calculator/generated/.unikit-generated.json
 ```
 
@@ -29,12 +29,12 @@ crates.io는 sparse index의 각 항목에 완전한 SemVer 문법을 적용하�
 
 후보 영수증에는 `HEAD`, worktree dirty 상태, UTC 조회 시각이 들어간다. 로컬 artifact hash는 지정한 generated/native 바이트만 식별한다. 레지스트리 내용, 패키지 설치, 호스트 통합, 실기기 실행, 장시간 동작을 증명하지 않는다.
 
-## 2026-09-14 스냅샷
+## 2026-09-14 스냅샷 (pre-0.13.0)
 
 후보 `b1ed9aa422fb4e627131f02f67de9f50bdbfedf7`는 M0 미커밋 작업이 있어 dirty였다. npm 9개의 정확한 버전과 crate 3개의 정확한 버전은 모두 발행되어 있었고 각 패키지의 현재 `latest`와 같았다. 정확한 crate 버전 중 yanked된 항목은 없었다. 모든 레지스트리 항목의 출처 revision은 `30c73bd66159f4c777054527236573559c106c98`로 후보와 `different`였다. crate archive 3개의 checksum은 sparse index와 일치했다. 운영 오류는 없었다.
 
-| npm 패키지             | Workspace / exact / latest     |
-| ---------------------- | ------------------------------ |
+| npm 패키지                    | Workspace / exact / latest     |
+| ----------------------------- | ------------------------------ |
 | `@unikit-bridge/bun`          | `0.10.0` / `0.10.0` / `0.10.0` |
 | `@unikit-bridge/cli`          | `0.10.0` / `0.10.0` / `0.10.0` |
 | `@unikit-bridge/devtools`     | `0.7.0` / `0.7.0` / `0.7.0`    |
@@ -45,11 +45,11 @@ crates.io는 sparse index의 각 항목에 완전한 SemVer 문법을 적용하�
 | `@unikit-bridge/testing`      | `0.7.0` / `0.7.0` / `0.7.0`    |
 | `@unikit-bridge/types`        | `0.10.0` / `0.10.0` / `0.10.0` |
 
-| crate           | Workspace / exact / latest     | Exact yanked | Archive checksum |
-| --------------- | ------------------------------ | ------------ | ---------------- |
-| `unikit`        | `0.10.0` / `0.10.0` / `0.10.0` | 아니요       | 확인됨           |
-| `unikit-bridge-macros` | `0.10.0` / `0.10.0` / `0.10.0` | 아니요       | 확인됨           |
-| `unikit-bridge-naming` | `0.10.0` / `0.10.0` / `0.10.0` | 아니요       | 확인됨           |
+| 보관된 영수증의 crate 표기 | Workspace / exact / latest     | Exact yanked | Archive checksum |
+| -------------------------- | ------------------------------ | ------------ | ---------------- |
+| `unikit`                   | `0.10.0` / `0.10.0` / `0.10.0` | 아니요       | 확인됨           |
+| `unikit-bridge-macros`     | `0.10.0` / `0.10.0` / `0.10.0` | 아니요       | 확인됨           |
+| `unikit-bridge-naming`     | `0.10.0` / `0.10.0` / `0.10.0` | 아니요       | 확인됨           |
 
 재현 실행 영수증은 `/tmp/unikit-m0/registry-audit.json`과 `/tmp/unikit-m0/registry-audit.md`에 있다. `/tmp` 영수증은 실행 artifact이며 저장소 이력은 아니다.
 

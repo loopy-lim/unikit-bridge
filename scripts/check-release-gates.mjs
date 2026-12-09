@@ -112,6 +112,7 @@ export async function auditReleaseGates({
   repository,
   sha,
   workflows = DEFAULT_WORKFLOWS,
+  ciOnly = false,
   fetchImpl = fetch,
   token,
   now = () => new Date(),
@@ -121,9 +122,12 @@ export async function auditReleaseGates({
   if (!token) throw new Error('GitHub token is required');
 
   const gates = [];
-  for (const workflow of workflows) {
+  for (const workflow of ciOnly ? ['ci.yml'] : workflows) {
     const runs = await fetchWorkflowRuns({ repository, sha, workflow, fetchImpl, token });
-    gates.push(evaluateRuns(runs, { sha, workflow, repository }));
+    const candidates = ciOnly
+      ? runs.filter((run) => run.event === 'push' && run.head_branch === 'main')
+      : runs;
+    gates.push(evaluateRuns(candidates, { sha, workflow, repository }));
   }
   return {
     ok: gates.every((gate) => gate.ok),
@@ -139,11 +143,11 @@ function parseArgs(argv) {
     repository: process.env.GITHUB_REPOSITORY,
     sha: process.env.GITHUB_SHA,
     token: process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN,
-    workflows: DEFAULT_WORKFLOWS,
+    ciOnly: false,
   };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === '--ci-only') options.workflows = ['ci.yml'];
+    if (arg === '--ci-only') options.ciOnly = true;
     else if (arg === '--repository') options.repository = argv[++index];
     else if (arg === '--sha') options.sha = argv[++index];
     else throw new Error(`unknown argument: ${arg}`);

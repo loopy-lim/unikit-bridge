@@ -1,5 +1,8 @@
 name: Sanitizer
 
+permissions:
+  contents: read
+
 # A09 — AddressSanitizer/LeakSanitizer 야간 검증.
 #
 # 안정화 통합 문서(2026-09-05)의 A09 정의는 "sanitizer — native 환경, 수동
@@ -19,10 +22,6 @@ name: Sanitizer
 
 on:
   workflow_call:
-    inputs:
-      candidate_sha:
-        required: true
-        type: string
   workflow_dispatch:
   schedule:
     - cron: '41 21 * * 0' # 일요일 KST 새벽 6:41 — 오프피크, miri(05:37)와 분산
@@ -40,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@nightly
       - uses: Swatinem/rust-cache@v2
       - name: Record toolchain and candidate
@@ -103,7 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
       - name: Record candidate
         run: |
           mkdir -p "$SAFETY_LOG_DIR"

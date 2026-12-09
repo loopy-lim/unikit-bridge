@@ -1,5 +1,8 @@
 name: Release
 
+permissions:
+  contents: read
+
 on:
   # Release는 main push와 독립적으로 즉시 실행하지 않는다. CI 전체 workflow가
   # 성공한 동일 commit에서만 실행해, build/test/lint/audit 결과를 선행 게이트로 삼는다.
@@ -21,54 +24,51 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event != 'schedule') ||
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_sha == github.sha) ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
-    outputs:
-      sha: ${{ steps.candidate.outputs.sha }}
     steps:
-      - id: candidate
-        env:
-          CANDIDATE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-        run: echo "sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.candidate.outputs.sha }}
+          persist-credentials: false
       - name: Require current green CI for the exact candidate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/check-release-gates.mjs --ci-only --sha "${{ steps.candidate.outputs.sha }}"
+        run: node scripts/check-release-gates.mjs --ci-only --sha "$GITHUB_SHA"
 
   miri:
     needs: candidate
     uses: ./.github/workflows/miri.yml
-    with:
-      candidate_sha: ${{ needs.candidate.outputs.sha }}
+    permissions:
+      contents: read
 
   sanitizer:
     needs: candidate
     uses: ./.github/workflows/sanitizer.yml
-    with:
-      candidate_sha: ${{ needs.candidate.outputs.sha }}
+    permissions:
+      contents: read
 
   fuzz:
     needs: candidate
     uses: ./.github/workflows/fuzz.yml
-    with:
-      candidate_sha: ${{ needs.candidate.outputs.sha }}
+    permissions:
+      contents: read
 
   tsan:
     needs: candidate
     uses: ./.github/workflows/tsan.yml
-    with:
-      candidate_sha: ${{ needs.candidate.outputs.sha }}
+    permissions:
+      contents: read
 
   # CI가 green인 경우에만 발행을 시도한다 (CI 실패 시 release 스킵).
   # workflow_dispatch 우회를 제거해 이 조건은 workflow_run success 로만 만족한다.
-  # event != 'schedule' 필수: CI 의 주간 schedule 실행은 rust-audit 외 전부 skip
+  # push 이벤트로 한정한다: CI 의 주간 schedule 실행은 rust-audit 외 전부 skip
   # 이지만 conclusion 은 success 로 끝난다. 이 가드가 없으면 잡이 하나도 안 돌은
   # "success" 가 발행을 발동한다(2026-09-01 실제 발생 — run 33384627377 이
   # 116eae3d Release 를 트리거).
@@ -83,18 +83,17 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # changesets가 버전 커밋/PR을 만들 수 있도록 전체 히스토리 필요
           fetch-depth: 0
-          # workflow_run에서는 CI가 실제로 검증한 commit을 checkout한다.
-          ref: ${{ needs.candidate.outputs.sha }}
+          ref: ${{ github.sha }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           registry-url: 'https://registry.npmjs.org'
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.0
 
@@ -119,11 +118,11 @@ jobs:
       - name: Recheck current green CI immediately before npm release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/check-release-gates.mjs --ci-only --sha "${{ needs.candidate.outputs.sha }}"
+        run: node scripts/check-release-gates.mjs --ci-only --sha "$GITHUB_SHA"
 
       - name: Create release PR or publish
         id: changesets
-        uses: changesets/action@v2
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           # v2 부터 입력 이름이 변경됨 — 구 이름(publish/version/title/commit)은
           # 하드-fail 한다 (2026-08-29 main Release failure 원인).
@@ -159,13 +158,13 @@ jobs:
     env:
       CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.candidate.outputs.sha }}
-      - uses: dtolnay/rust-toolchain@1.95.0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1961bfc0c4a8bf07e0a0c98e1e2459c642ea70a0 # 1.95.0
         with:
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Validate publishable crates
         run: |
           cargo fmt --all -- --check
@@ -174,7 +173,7 @@ jobs:
       - name: Recheck current green CI immediately before crates release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/check-release-gates.mjs --ci-only --sha "${{ needs.candidate.outputs.sha }}"
+        run: node scripts/check-release-gates.mjs --ci-only --sha "$GITHUB_SHA"
       - name: Validate unikit-bridge-macros package
         run: cargo publish -p unikit-bridge-macros --dry-run --locked
       - name: Publish unikit-bridge-macros (path dependency)

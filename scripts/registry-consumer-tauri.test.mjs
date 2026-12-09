@@ -38,7 +38,7 @@ function validObservation(overrides = {}) {
 
 test('versions.json admits the tauri host pin and stays a valid manifest', () => {
   const manifest = validateVersionManifest(JSON.parse(readFileSync(VERSIONS_PATH, 'utf8')));
-  assert.equal(manifest.hosts['@unikit-bridge/rustra'], '0.13.0');
+  assert.equal(manifest.hosts['@unikit-bridge/rustra'], manifest.phases.candidate['unikit-bridge']);
 });
 
 test('validateVersionManifest rejects unknown host keys', () => {
@@ -83,7 +83,9 @@ test('journey observation assertions verify webview evidence strictly', () => {
 
 test('mutated observation additionally requires repeat=3 from the changed field', () => {
   assert.equal(
-    assertMutatedObservation(validObservation({ phase: 'mutated', echoResult: { message: 'registry-tauri', repeat: 3 } })),
+    assertMutatedObservation(
+      validObservation({ phase: 'mutated', echoResult: { message: 'registry-tauri', repeat: 3 } }),
+    ),
     true,
   );
   assert.throws(
@@ -96,10 +98,7 @@ test('mutated observation additionally requires repeat=3 from the changed field'
 });
 
 test('journey errors surfaced from the webview fail the assertion loudly', () => {
-  assert.throws(
-    () => assertJourneyObservation(validObservation({ journeyError: 'boom' })),
-    /boom/,
-  );
+  assert.throws(() => assertJourneyObservation(validObservation({ journeyError: 'boom' })), /boom/);
 });
 
 test('evidence lines parse as JSON and renderers keep deterministic anchors', () => {

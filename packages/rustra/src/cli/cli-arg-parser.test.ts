@@ -69,7 +69,7 @@ describe('parseCliArgs', () => {
     expect(() => runDiff([])).toThrow(/Provide --old and --new/);
   });
 
-  // 감사 A10 — `unikit codegen` 무인자가 ./unikit.json 을 기본 채택(doctor 관례
+  // 감사 A10 — `rustra codegen` 무인자가 ./unikit.json 을 기본 채택(doctor 관례
   // 대칭). 파일이 없으면 기존 usage 안내로 실패한다.
   test('parseCodegenArgs adopts ./unikit.json as the default config when present', async () => {
     const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
@@ -99,14 +99,14 @@ describe('parseCliArgs', () => {
   test('unknown top-level command rejects with UsageError and a did-you-mean', async () => {
     const { main } = await import('./cli-main.js');
     const originalArgv = process.argv;
-    process.argv = ['node', 'unikit', 'genrate'];
+    process.argv = ['node', 'rustra', 'genrate'];
     try {
       await expect(main()).rejects.toBeInstanceOf(UsageError);
-      process.argv = ['node', 'unikit', 'genrate'];
+      process.argv = ['node', 'rustra', 'genrate'];
       await expect(main()).rejects.toThrow(
-        /Unknown command: genrate[\s\S]*Did you mean "unikit generate"/,
+        /Unknown command: genrate[\s\S]*Did you mean "rustra generate"/,
       );
-      process.argv = ['node', 'unikit', 'zzzzqqqq'];
+      process.argv = ['node', 'rustra', 'zzzzqqqq'];
       await expect(main()).rejects.toThrow(/Unknown command: zzzzqqqq[\s\S]*--help/);
     } finally {
       process.argv = originalArgv;

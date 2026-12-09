@@ -91,7 +91,7 @@ export async function runCodegen(
   const target = resolveCodegenTarget(configPath, config);
   const manifestPath = resolve(dirname(configPath), config.output, '.unikit-generated.json');
   if (options.check && !existsSync(manifestPath))
-    throw new Error(`Generated check requires ${manifestPath}; run unikit codegen first`);
+    throw new Error(`Generated check requires ${manifestPath}; run rustra codegen first`);
   // uniffi 섹션 존재 자체가 기능 스위치다 — 없으면 아래 흐름은 이전과 바이트 동일
   // (env 추가 스폰 없음). 경로 해상도는 schema/output 과 같은 config 파일 위치
   // 기준 상대경로 관례를 따른다.

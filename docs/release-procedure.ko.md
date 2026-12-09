@@ -10,8 +10,9 @@
 
 ## 사전 조건 (자동 게이트)
 
-1. 발행 후보의 **정확한 SHA**에 대해 실제 push/PR CI의 최신 실행이 성공해야 한다.
-   schedule CI는 일부 job만 실행하므로 발행 근거로 인정하지 않는다.
+1. 이 저장소의 `main`에 push된 **정확한 후보 SHA**의 최신 CI가 성공해야 한다.
+   PR CI는 소스 SHA가 아닌 병합 ref를 검사한다. PR·schedule 실행은 발행 근거로 인정하지 않는다.
+   자동 Release 이벤트 전에 `main`이 전진하면 이전 SHA는 건너뛴다.
 2. `release.yml`은 npm 자동 경로(`workflow_run: CI success`)와 crates 수동 경로
    (`workflow_dispatch`, main 한정) 모두 후보 SHA를 고정하고 Miri·Sanitizer·Fuzz·TSan을
    재사용 workflow로 새로 실행한다. 네 결과가 모두 성공해야 발행 job을 시작한다.
@@ -213,7 +214,7 @@ Release 워크플로를 가리키는 trusted publisher) GitHub Actions가 워크
 ## 4단계 — rollback
 
 - **npm registry**: Bun에는 dist-tag 변경 명령이 없으므로 이 관리 작업만
-  `bunx --bun npm dist-tag add @unikit-bridge/node@<previous> latest`로 실행한다 — dist-tag 되돌리기로 즉시
+  `bunx --bun npm dist-tag add @unikit-bridge/rustra@<previous> latest`로 실행한다 — dist-tag 되돌리기로 즉시
   rollback (패키지 자체는 삭제하지 않는다). 전 패키지 동일 적용.
 - **crates.io**: 불가 (버전 영구). `cargo update --precise <previous>`를 사용자 안내로 대체.
 - **깃**: 버전 커밋 revert 후 반드시 다음 patch 버전으로 재발행한다(같은 버전 재발행 불가).

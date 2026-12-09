@@ -13,7 +13,7 @@ fn main() -> unikit_bridge::Result<()> {
     let result = package.invoke_json("addNumbers", json!({"a": 2, "b": 3}))?;
     let value = result.get("value").and_then(|v| v.as_i64()).unwrap_or(0);
 
-    // 데모 실행이 generated/ 를 오염시키지 않는다 — TS 표면 재생성은 `unikit codegen`.
+    // 데모 실행이 generated/ 를 오염시키지 않는다 — TS 표면 재생성은 `rustra codegen`.
     println!("2 + 3 = {}", value);
     Ok(())
 }

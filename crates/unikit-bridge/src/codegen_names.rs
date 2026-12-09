@@ -177,6 +177,11 @@ pub(super) const INVOKE_OPTIONS_JS_DOC: &str = r#"/**
  * 실행해도 안전하다는 뜻이 아닙니다. 비멱등 명령의 재시도는 상태를 재조회해 이전
  * 시도가 반영되지 않았음을 확인한 뒤에만 하세요.
  *
+ * ⚠️ **패닉 봉쇄는 `panic = "unwind"` 전제**: 명령 핸들러가 패닉하면 Rust 코어는
+ * `internal: panic — …` 오류로 거부하지만, 최종 호스트 바이너리가 `panic = "abort"`
+ * 프로파일로 빌드되면 프로세스가 종료됩니다(docs/safety-contract.md S1,
+ * `rustra doctor`의 `cargo.panic_strategy` 검사).
+ *
  * 전체 의미론은 docs/compatibility-matrix.md "Signal semantics in detail" 및
  * 원본 타입(`InvokeOptions`(@unikit-bridge/rustra/types)) 문서를 참고하세요.
  */

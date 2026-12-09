@@ -43,7 +43,10 @@ unwind를 가두며, debug 소유권 검사에서 확인한 오용은 진단과 
   `crates/unikit-bridge/tests/payload_robustness.rs` (비정상 페이로드가 abort/panic 없이 clean
   `UnikitError` 로 수렴), `crates/unikit-bridge/src/events_tests.rs:88`
   (`panicking_sink_does_not_propagate`), `crates/unikit-bridge/src/ffi_tests.rs:374-385`
-  (패닉하는 C 콜백 후 emit 정상 지속).
+  (패닉하는 C 콜백 후 emit 정상 지속). `unwind` 전제는 가정하지 않고 보고한다:
+  `crates/unikit-bridge/src/panic_strategy.rs`가 `PANIC_UNWIND`을 내보내고(doctest로 고정),
+  `rustra doctor`의 `cargo.panic_strategy` 검사(`packages/rustra/src/cli/doctor-checks.ts`)가
+  도달 가능한 Cargo 프로파일의 `panic = "abort"`를 경고한다.
 
 ### S2. 외래 예외는 호스트 콜백 안에서 처리한다
 
@@ -108,12 +111,12 @@ unwind를 가두며, debug 소유권 검사에서 확인한 오용은 진단과 
   `crates/unikit-bridge/src/ffi_buffer_entries.rs:4-6,122-125` (Rust 측 게이트 →
   `UnikitError::payload_too_large`), `crates/unikit-bridge/src/error.rs:127-130` (코드·non-retryable),
   `crates/unikit-bridge/src/ffi_lifecycle_entries.rs:80-94` (한도 FFI 심볼),
-  `packages/types/src/frame-engine-contract.ts:39-54` (`payloadTooLargeError` TS 사전 게이트).
+  `packages/rustra/src/types/frame-engine-contract.ts:81-91` (`payloadTooLargeError` TS 사전 게이트).
 - **위반 시 동작**: 초과 페이로드는 `payload.too_large: payload NB exceeds max payload MB`
   에러 프레임으로 거부된다 — 핸들러 실행 없음.
 - **검증 위치**: `crates/unikit-bridge/tests/payload_robustness.rs`, `crates/unikit-bridge/src/error_tests.rs:15`
-  (non-retryable 고정), `packages/types/src/index.test.ts:2246` (한도 초과 시 네이티브 무호출),
-  `packages/react-native/src/index.test.ts:469-490` (pre-check 전달 검증).
+  (non-retryable 고정), `packages/rustra/src/types/index.test.ts:2562` (한도 초과 시 네이티브 무호출),
+  `packages/rustra/src/react-native/index.test.ts:704-725` (pre-check 전달 검증).
 
 ### S5. 핫 코어 (experimental): 포이즌, fail-closed 발행, dlclose 금지
 
@@ -123,7 +126,7 @@ unwind를 가두며, debug 소유권 검사에서 확인한 오용은 진단과 
      이벤트 폭주·서브프로세스 낭비로 퇴화하지 않는다. 포이즌 판정은 바이트(해시) 단위다 —
      새 바이트는 언제나 새 재시도 창을 갖는다. 스왑 시도 자체는 `catch_unwind` 로 감싸져
      잘못된 아티팩트의 패닉이 감시 스레드를 죽이지 않는다.
-  2. **fail-closed 발행**: `unikit dev` 는 parity 게이트를 통과한 빌드만 감시 경로
+  2. **fail-closed 발행**: `rustra dev` 는 parity 게이트를 통과한 빌드만 감시 경로
      `<stem>-hot-live<ext>` 로 원자 발행(tmp 복사 → rename)한다. 게이트 거부 시 reload 신호는
      방출되지 않고 라이브 경로는 건드리지 않는다 — 호스트는 이전 발행물을 계속 실행한다.
   3. **dlclose 금지**: 열린 cdylib 은 절대 언로드하지 않는다 (`Box::leak`으로 `'static` 고정).
@@ -133,15 +136,15 @@ unwind를 가두며, debug 소유권 검사에서 확인한 오용은 진단과 
 - **근거 코드**: `crates/unikit-bridge/src/hot_core_watch.rs:58` (`MAX_SWAP_FAILURES_PER_BYTES = 5`),
   `crates/unikit-bridge/src/hot_core_watch.rs:64-99` (`FailureTracker` — 바이트 단위 포이즌),
   `crates/unikit-bridge/src/hot_core_watch.rs:147-177` (`attempt_swap` catch_unwind),
-  `packages/cli/src/dev.ts` `runConfigDev` (게이트 거부 → reload 미방출·라이브 무변경,
-  통과 시에만 `publishGatedArtifact`), `packages/cli/src/dev-dylib.ts:191-207` (`-hot-live` 경로 규약),
+  `packages/rustra/src/cli/dev.ts` `runConfigDev` (게이트 거부 → reload 미방출·라이브 무변경,
+  통과 시에만 `publishGatedArtifact`), `packages/rustra/src/cli/dev-dylib.ts:191-207` (`-hot-live` 경로 규약),
   `crates/unikit-bridge/src/hot_core_dylib.rs:6-13,125` (dlclose 금지·leak 계약),
   `crates/unikit-bridge/src/hot_core_dylib.rs:309-330` (macOS ad-hoc 재서명 — 실패는 loud 전파).
 - **위반 시 동작**: 포이즌 상태의 바이트는 조용히 대기(로그 1회), 새 바이트에 재개. 게이트
   거부 빌드는 cargo 타깃 경로에 머문다. 언로드를 시도하는 경로는 존재하지 않는다(타입이
   `'static`).
 - **검증 위치**: `crates/unikit-bridge/src/hot_core_tests.rs:57-97` (포이즌 캡·새 바이트 재개),
-  `packages/cli/src/dev-parity-wiring.test.ts:569+` (게이트 통과 발행만 라이브 경로로),
+  `packages/rustra/src/cli/dev-parity-wiring.test.ts:569+` (게이트 통과 발행만 라이브 경로로),
   `examples/hot-core-probe` (단독 검증기 — 호스트/iOS 시뮬레이터/Android 에뮬레이터).
 
 ### S6. 에러 봉투(envelope)는 항상 같은 모양으로 수렴한다
@@ -161,12 +164,12 @@ unwind를 가두며, debug 소유권 검사에서 확인한 오용은 진단과 
   `FfiPostcardResponse`), `crates/unikit-bridge/src/ffi_dispatch.rs:74-77` (JSON 인코딩 실패 fallback),
   `crates/unikit-bridge/src/hot_core_dylib.rs:223-228` (`split_error_wire` — Display 재분할), 프레이밍 계약은
   `docs/wire-format.md:84-94`, 코드 체계는 `crates/unikit-bridge/src/error.rs:23` 표 +
-  `packages/types/src/errors.ts:156`.
+  `packages/rustra/src/types/errors.ts:156`.
 - **위반 시 동작**: 디코드 불가 프레임은 호스트에서 `invoke.failed` 로 정규화된다
-  (`crates/unikit-bridge/src/hot_core_dylib.rs:159-175`, `packages/types/src/frame-engine-contract.ts:12-34`
+  (`crates/unikit-bridge/src/hot_core_dylib.rs:159-175`, `packages/rustra/src/types/frame-engine-contract.ts:12-34`
   `tier2Outcome` — codec throw 도 reject 로 수렴, 프라미스 미정찰 없음).
 - **검증 위치**: `crates/unikit-bridge/tests/trust_baseline_ffi.rs` (3코너 pinned hex),
-  `docs/wire-format.md` (바이트 계약 문서), `packages/types/src/index.test.ts` (에러 코드
+  `docs/wire-format.md` (바이트 계약 문서), `packages/rustra/src/types/index.test.ts` (에러 코드
   파싱·재분할).
 
 ### S7. fail-closed 게이트 철학
@@ -184,18 +187,18 @@ unwind를 가두며, debug 소유권 검사에서 확인한 오용은 진단과 
   (c) Android 핫 코어 감시는 `FLAG_DEBUGGABLE` 빌드에서만 활성화 — 릴리스 빌드에는 감시
   스레드 자체가 존재하지 않는다. (d) `scripts/docs-gate.mjs` 는 마커 규약 위반·드리프트를
   fail-closed 로 모아 보고하고, ko 미러 완전성도 게이트가 강제한다.
-- **근거 코드**: `packages/types/src/frame-engine-contract.ts:61-163`
+- **근거 코드**: `packages/rustra/src/types/frame-engine-contract.ts:61-163`
   (`validateFrameEngineOptions` — mismatch/unenforceable),
-  `packages/types/src/frame-engine-options.ts:64` (`contractVerification` 정책 노브),
-  `packages/cli/src/dev.ts` `runConfigDev`
+  `packages/rustra/src/types/frame-engine-options.ts:64` (`contractVerification` 정책 노브),
+  `packages/rustra/src/cli/dev.ts` `runConfigDev`
   (parity 게이트 fail-closed 발행), Android 게이트:
   `examples/react-native-calculator/modules/unikit-jsi/android/src/main/java/dev/unikit/bridge/UnikitBridgeModule.kt:35`
   (iOS 는 `UNIKIT_HOT_CORE_DIR` env 게이트와 대칭), `scripts/docs-gate.mjs`.
 - **위반 시 동작**: 게이트는 통과 대신 실패를 낸다 — 엔진 생성 거부, reload 미방출,
   CI exit 1. "검증 스킵 후 진행"은 호출자가 `contractVerification` 정책으로 명시적으로
   선택한 경우에만 존재한다 — 조용히 일어나는 스킵은 없다.
-- **검증 위치**: `packages/types/src/index.test.ts` (mismatch/unenforceable 경로),
-  `packages/cli/src/dev-parity-wiring.test.ts`, `scripts/docs-gate.test.ts`.
+- **검증 위치**: `packages/rustra/src/types/index.test.ts` (mismatch/unenforceable 경로),
+  `packages/rustra/src/cli/dev-parity-wiring.test.ts`, `scripts/docs-gate.test.ts`.
 
 ## 이 문서가 바뀌면
 

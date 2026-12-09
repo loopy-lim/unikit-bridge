@@ -1,5 +1,8 @@
 name: Miri
 
+permissions:
+  contents: read
+
 # miri 야간 검증 — FFI 크레이트의 unsafe(95+회)와 raw pointer 경로
 # (from_raw_parts/copy_nonoverlapping)의 UB를 런타임 검증한다. 실스레드 스모크가
 # 잡지 못하는 할당 경계 위반을 조기 발견.
@@ -12,10 +15,6 @@ name: Miri
 
 on:
   workflow_call:
-    inputs:
-      candidate_sha:
-        required: true
-        type: string
   workflow_dispatch:
   schedule:
     - cron: '37 20 * * 0' # 일요일 KST 새벽 5:37 — 오프피크
@@ -34,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@nightly
         with:
           components: miri

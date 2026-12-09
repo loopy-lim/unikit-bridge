@@ -27,7 +27,7 @@
 
     "@types/react-test-renderer": ["@types/react-test-renderer@19.3.1", "", { "dependencies": { "@types/react": "*" } }, "sha512-9AwMfeBOcXsN5kC4oAauNTOKEwqLHtc69tkJC2CihQ5fCELDwzfQvookvtyaxm6i+vc5LLD0V5OLB8arzY8Smw=="],
 
-    "@unikit-bridge/rustra": ["@unikit-bridge/rustra@file:../../packages/rustra", { "dependencies": { "picomatch": "^4.0.7", "smol-toml": "^1.9.0" }, "devDependencies": { "@types/bun": "^1.4.0", "@types/node": "^26.3.0", "@types/picomatch": "^4.0.3", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "@types/react-test-renderer": "^19.0.0", "react": "19.3.0", "react-dom": "19.3.0", "react-test-renderer": "19.3.0", "typescript": "^5.9.0" }, "peerDependencies": { "react": ">=18.0.0", "react-native": ">=0.76" }, "optionalPeers": ["react", "react-native"], "bin": { "unikit": "./dist/cli/index.js" } }],
+    "@unikit-bridge/rustra": ["@unikit-bridge/rustra@file:../../packages/rustra", { "dependencies": { "picomatch": "^4.0.7", "smol-toml": "^1.9.0" }, "devDependencies": { "@types/bun": "^1.4.0", "@types/node": "^26.3.0", "@types/picomatch": "^4.0.3", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "@types/react-test-renderer": "^19.0.0", "react": "19.3.0", "react-dom": "19.3.0", "react-test-renderer": "19.3.0", "typescript": "^5.9.0" }, "peerDependencies": { "react": ">=18.0.0", "react-native": ">=0.76" }, "optionalPeers": ["react", "react-native"], "bin": { "rustra": "./dist/cli/index.js" } }],
 
     "bun-types": ["bun-types@1.4.4", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-yjrJh5oGX7mMPKGd19YXyIjmEuj4G4zNC30bs7PM9Az7NQ3ndF3j6hbeRdvJTRQEhJ/FYQwW0a2moweEi2hMxQ=="],
 

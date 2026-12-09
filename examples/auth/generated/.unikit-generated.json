@@ -1,27 +1,27 @@
 {
   "schemaVersion": 1,
   "schemaHash": "f663b8cab6684cca4dc587b0faa0a3189613c000b27d9bd30a82458b5c922218",
-  "generatorVersion": "0.13.0",
+  "generatorVersion": "0.15.0",
   "files": [
     {
       "path": "commands.ts",
-      "sha256": "db0b47af4c585a422c0746b9bc5427241164b91f485cd97cfb22320987c09115"
+      "sha256": "1b8ce77b7c64f4dbf29df4ba26d7678c82460365797dcce09c077e00df3631ae"
     },
     {
       "path": "contract.ts",
-      "sha256": "592dbcfcd55a4a2ae615b3a1b2d81c5d6f3bffc159c3b2c6ab7de32f353dde84"
+      "sha256": "a85195b9fe9b298fe049d24237331044d9a29e2d4367e275a5dab53a0c0dbc41"
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "88d04b6bf3338bdb195cc9aa034181cc6c390ca8619796a951bac5f7284b77c5"
+      "sha256": "63e629037920648114bad717ed3de1a62ae28172a244f523a90c0a675f15158b"
     },
     {
       "path": "frame-registry.ts",
-      "sha256": "2b8ba69a2a7f28a77c191f25d7e4e30d9cf14978793a8f30d89050ae36db29b5"
+      "sha256": "9015637a57692e6318228de1a0dbe110f506b2a7fcaa2a3d0714abbfeda8cb4e"
     },
     {
       "path": "types.ts",
-      "sha256": "e5ac591f9f70bcf7a1875b2abd6e311aefa29c83c02cc151151326904b3b0e7e"
+      "sha256": "b786cabb56d09747bfc53bedd9a6c80c14dd7d4b6f5d1b8baf0d9beaf1aa1706"
     }
   ]
 }

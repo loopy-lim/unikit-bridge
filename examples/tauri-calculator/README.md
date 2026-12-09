@@ -42,10 +42,10 @@ default `native` target:
 
 ```bash
 # Terminal 1 — watch + codegen + cdylib build + parity gate + gated publish
-unikit dev --config unikit.hot.json
+rustra dev --config unikit.hot.json
 
 # Terminal 2 — the app loads and watches the gated live artifact instead of
-# static linking. Use the exact UNIKIT_HOT_CORE path unikit dev prints
+# static linking. Use the exact UNIKIT_HOT_CORE path rustra dev prints
 # (target/debug/libunikit_calculator_example-hot-live.dylib in this workspace).
 UNIKIT_HOT_CORE=../../target/debug/libunikit_calculator_example-hot-live.dylib bunx tauri dev
 ```

@@ -40,10 +40,10 @@ bun run bench
 
 ```bash
 # 터미널 1 — 감시 + codegen + cdylib 빌드 + parity 게이트 + 게이트 발행
-unikit dev --config unikit.hot.json
+rustra dev --config unikit.hot.json
 
 # 터미널 2 — 앱이 정적 링크 대신 게이트를 통과한 라이브 아티팩트를 로드하고 감시합니다.
-# UNIKIT_HOT_CORE 경로는 unikit dev 가 출력하는 그대로를 쓰세요
+# UNIKIT_HOT_CORE 경로는 rustra dev 가 출력하는 그대로를 쓰세요
 # (이 워크스페이스 기준 target/debug/libunikit_calculator_example-hot-live.dylib).
 UNIKIT_HOT_CORE=../../target/debug/libunikit_calculator_example-hot-live.dylib bunx tauri dev
 ```

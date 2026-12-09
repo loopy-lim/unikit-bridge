@@ -151,7 +151,7 @@ impl GeneratedPackage {
     /// 계약 프로브 출력 — `schema.json` 만 디스크에 씁니다.
     ///
     /// 단일 화살 코드젠에서 Rust bin 의 역할은 스키마 발행까지다. TS/C++ 표면은
-    /// `unikit codegen` 이 schema.json 에서 렌더링한다 — 같은 파일을 두 렌더러가
+    /// `rustra codegen` 이 schema.json 에서 렌더링한다 — 같은 파일을 두 렌더러가
     /// 생산해 한쪽이 stale 이 되는 듀얼 패스 함정을 구조적으로 제거한다.
     ///
     /// `UNIKIT_SCHEMA_OUT` 환경 변수를 [`GeneratedPackage::write_to_dir`] 과
@@ -168,7 +168,7 @@ impl GeneratedPackage {
     /// 생성된 모든 파일을 지정한 디렉토리에 저장합니다.
     ///
     /// Deprecated (단일 화살 코드젠 전환): TS 표면(`types.ts`/`commands.ts`/
-    /// `contract.ts`)은 `unikit codegen` 이 schema.json 에서 렌더링하는 것이
+    /// `contract.ts`)은 `rustra codegen` 이 schema.json 에서 렌더링하는 것이
     /// 단일 진실이다. 이 메서드는 Node 없는 환경의 참고용 출력으로 버전 정책상
     /// 최소 1 minor 유지 후 제거를 검토한다. 신규 코드는
     /// [`GeneratedPackage::write_schema_to_dir`] 을 사용한다.

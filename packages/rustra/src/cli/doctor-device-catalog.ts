@@ -44,7 +44,7 @@ export function deviceCatalogCheck(schemaPath: string | undefined): DoctorCheck 
         false,
         'schema.json lacks the deviceCapabilities catalog while commands declare devices',
         undefined,
-        ['Run unikit codegen --config unikit.json with a current unikit'],
+        ['Run rustra codegen --config unikit.json with a current unikit'],
       );
     }
     const known = new Set(catalog.filter((token): token is string => typeof token === 'string'));
@@ -62,18 +62,18 @@ export function deviceCatalogCheck(schemaPath: string | undefined): DoctorCheck 
           'codegen.device_catalog',
           'pass',
           false,
-          `All declared device tokens are in the unikit catalog (${known.size} tokens)`,
+          `All declared device tokens are in the rustra catalog (${known.size} tokens)`,
         )
       : check(
           'codegen.device_catalog',
           'fail',
           true,
-          `Device tokens outside the unikit catalog: ${unknown
+          `Device tokens outside the rustra catalog: ${unknown
             .map((token) => `'${token}'`)
             .join(', ')}`,
           'Debug builds accept catalog-outside tokens; release builds panic at registration',
           [
-            'Rename to a catalog token or extend the unikit catalog (crates/unikit-bridge/src/device_capabilities.rs)',
+            'Rename to a catalog token or extend the rustra catalog (crates/unikit-bridge/src/device_capabilities.rs)',
           ],
         );
   } catch (error) {

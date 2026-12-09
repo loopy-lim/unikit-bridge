@@ -568,7 +568,7 @@ TypeScript 코드 생성 결과를 담는 구조체입니다.
 ### `.write_schema_to_dir(dir)`
 
 계약 프로브 출력인 `schema.json`을 지정한 디렉토리에 저장합니다. 디렉토리가 없으면
-생성합니다. 이어서 `unikit codegen`이 이 단일 파일에서 전 표면(types, commands,
+생성합니다. 이어서 `rustra codegen`이 이 단일 파일에서 전 표면(types, commands,
 contract, 코덱, 호스트 엔트리)을 렌더링합니다.
 
 ```rust
@@ -580,7 +580,7 @@ generated.write_schema_to_dir("generated")?;
 
 ```text
 generated/schema.json   # Rust 프로브가 발행
-        │ unikit codegen --config unikit.json
+        │ rustra codegen --config unikit.json
         ▼
 generated/
   schema.json      # 전체 명령 스키마
@@ -591,7 +591,7 @@ generated/
 ```
 
 > `.write_schema_to_dir(dir)`은 `schema.json`만 발행합니다. TS 표면(`types.ts` 등)은
-> `unikit codegen`의 소관 — Rust에서 재생성하지 않습니다. 구(舊) `.write_to_dir(dir)`
+> `rustra codegen`의 소관 — Rust에서 재생성하지 않습니다. 구(舊) `.write_to_dir(dir)`
 > 듀얼 패스는 이런 이유로 deprecated입니다.
 
 ---
@@ -623,7 +623,7 @@ fn divide(input: DivideInput) -> Result<DivideOutput> {
 ### 커맨드별 에러 코드 선언 (타입화 에러)
 
 TypeScript 에서 `err.code` 를 문자열 비교로 분기하면 코드 오타가 컴파일 타임에
-잡히지 않는다. 커맨드가 반환할 수 있는 도메인 코드를 선언하면 `unikit codegen`이
+잡히지 않는다. 커맨드가 반환할 수 있는 도메인 코드를 선언하면 `rustra codegen`이
 커맨드별 리터럴 유니언 + 타입 가드로 바꿔준다.
 
 속성 폼으로 선언한다(권장 — 선언이 핸들러 옆에 산다):
@@ -648,7 +648,7 @@ let package = Package::builder("example.math")
     // …명령 등록 후 build…
 ```
 
-`unikit codegen`을 다시 돌리면, 에러를 선언한 커맨드가 1건이라도 있을 때 생성
+`rustra codegen`을 다시 돌리면, 에러를 선언한 커맨드가 1건이라도 있을 때 생성
 `errors.ts`가 나타난다. TypeScript 측에서는 문자열 비교 대신 가드로 좁힌다:
 
 ```ts
@@ -673,7 +673,7 @@ try {
 - 선언은 계약 문서이지 런타임 검증이 아니다. 핸들러가 미선언 코드를 반환해도
   그대로 흐르고, 가드는 그런 코드에 false 를 반환한다(런타임은 개방 계약, 타입은
   폐쇄 유니언). 선언 추가는 schema.json 과 계약 해시를 바꾼다 — 의도된 계약
-  진화이며 `unikit diff` 가 잡는다.
+  진화이며 `rustra diff` 가 잡는다.
 - 와이어 에러 프레임과 `UnikitCommandError`는 무변경 —
   [wire-format.md](./wire-format.md) 참조.
 
@@ -937,6 +937,11 @@ import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/t
  * retryable 오류는 재시도 시 실패 유형이 사라질 수 있음을 뜻할 뿐, 명령을 다시
  * 실행해도 안전하다는 뜻이 아닙니다. 비멱등 명령의 재시도는 상태를 재조회해 이전
  * 시도가 반영되지 않았음을 확인한 뒤에만 하세요.
+ *
+ * ⚠️ **패닉 봉쇄는 `panic = "unwind"` 전제**: 명령 핸들러가 패닉하면 Rust 코어는
+ * `internal: panic — …` 오류로 거부하지만, 최종 호스트 바이너리가 `panic = "abort"`
+ * 프로파일로 빌드되면 프로세스가 종료됩니다(docs/safety-contract.md S1,
+ * `rustra doctor`의 `cargo.panic_strategy` 검사).
  *
  * 전체 의미론은 docs/compatibility-matrix.md "Signal semantics in detail" 및
  * 원본 타입(`InvokeOptions`(@unikit-bridge/rustra/types)) 문서를 참고하세요.

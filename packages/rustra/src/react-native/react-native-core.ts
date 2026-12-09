@@ -292,7 +292,7 @@ function assertNativeTransport(
     'native.incompatible',
     `[unikit/react-native] ${engine} requires native.${method}(); the installed native bridge ` +
       'is incompatible with the selected engine. Regenerate the React Native bridge with ' +
-      '`unikit codegen --config <path>`, rebuild the Rust archive and the native app, then ' +
+      '`rustra codegen --config <path>`, rebuild the Rust archive and the native app, then ' +
       'await installUnikitJSI() before creating the engine. A JavaScript reload cannot update native bindings.',
   );
 }

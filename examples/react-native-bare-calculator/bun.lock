@@ -229,7 +229,7 @@
 
     "@unikit-bridge/generated-react-native": ["@unikit-bridge/generated-react-native@workspace:modules/unikit-bridge"],
 
-    "@unikit-bridge/rustra": ["@unikit-bridge/rustra@file:../../packages/rustra", { "dependencies": { "picomatch": "^4.0.7", "smol-toml": "^1.9.0" }, "devDependencies": { "@types/bun": "^1.4.0", "@types/node": "^26.3.0", "@types/picomatch": "^4.0.3", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "@types/react-test-renderer": "^19.0.0", "react": "19.3.0", "react-dom": "19.3.0", "react-test-renderer": "19.3.0", "typescript": "^5.9.0" }, "peerDependencies": { "react": ">=18.0.0", "react-native": ">=0.76" }, "optionalPeers": ["react", "react-native"], "bin": { "unikit": "./dist/cli/index.js" } }],
+    "@unikit-bridge/rustra": ["@unikit-bridge/rustra@file:../../packages/rustra", { "dependencies": { "picomatch": "^4.0.7", "smol-toml": "^1.9.0" }, "devDependencies": { "@types/bun": "^1.4.0", "@types/node": "^26.3.0", "@types/picomatch": "^4.0.3", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "@types/react-test-renderer": "^19.0.0", "react": "19.3.0", "react-dom": "19.3.0", "react-test-renderer": "19.3.0", "typescript": "^5.9.0" }, "peerDependencies": { "react": ">=18.0.0", "react-native": ">=0.76" }, "optionalPeers": ["react", "react-native"], "bin": { "rustra": "./dist/cli/index.js" } }],
 
     "@vscode/sudo-prompt": ["@vscode/sudo-prompt@9.3.2", "", {}, "sha512-gcXoCN00METUNFeQOFJ+C9xUI0DKB+0EGMVg7wbVYRHBw2Eq3fKisDZOkRdOz3kqXRKOENMfShPOmypw1/8nOw=="],
 

@@ -15,7 +15,7 @@ boundary 검사를 추가한다.
   정책으로 표시한다.
 - Node/Bun/Tauri JSON engine은 하나의 공용 구현을 사용한다.
 - RN은 공용 UTF-8 및 cancel helper를 사용하며 자체 사본을 두지 않는다.
-- `unikit dev`와 `unikit generate --watch`는 같은 watcher state machine을
+- `rustra dev`와 `rustra generate --watch`는 같은 watcher state machine을
   사용하고 disposer를 반환한다.
 - `.changeset`에는 다음 릴리스의 버전 스큐를 기록하되 실제 version bump는
   수행하지 않는다.

@@ -137,7 +137,7 @@ calculator는 생성 엔트리 경로(`apps/node-app.ts`)와 수동 경로(`apps
 
 ### 4.4 [하] CLI 이중 커맨드 `generate` vs `codegen`의 혼선
 
-`packages/cli/src/cli-main.ts:31-39`는 `generate`(스키마→TS 렌더)와 `codegen`(config 기반 전체 파이프라인)을 모두 제공한다. crud README는 `bun ../../packages/cli/src/index.ts generate --schema ...`(L27, 저장소 내부 경로 직접 실행)를 안내하는 반면, 생성 파일 헤더는 `examples/crud/generated/commands.ts:6` "Regen: unikit codegen --config unikit.json"으로 안내한다. 동일 산출물의 재생성 명령이 README·헤더·calculator README(`unikit codegen`) 간 3천 양단이다.
+`packages/cli/src/cli-main.ts:31-39`는 `generate`(스키마→TS 렌더)와 `codegen`(config 기반 전체 파이프라인)을 모두 제공한다. crud README는 `bun ../../packages/cli/src/index.ts generate --schema ...`(L27, 저장소 내부 경로 직접 실행)를 안내하는 반면, 생성 파일 헤더는 `examples/crud/generated/commands.ts:6` "Regen: rustra codegen --config unikit.json"으로 안내한다. 동일 산출물의 재생성 명령이 README·헤더·calculator README(`rustra codegen`) 간 3천 양단이다.
 
 ---
 

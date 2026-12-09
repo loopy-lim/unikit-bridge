@@ -98,7 +98,7 @@ implementation — `examples/calculator/`):
 
 ## 4. Codegen flow
 
-The uniffi stage of `unikit codegen --config unikit.json` (write mode):
+The uniffi stage of `rustra codegen --config unikit.json` (write mode):
 
 1. **Schema probe** — spawns the existing probe with the
    `UNIKIT_UNIFFI_OUT=<srcOut>` environment variable. The probe renders the
@@ -117,7 +117,7 @@ The uniffi stage of `unikit codegen --config unikit.json` (write mode):
    successful publication removes stale files.
 
 `--check` compares only `uniffi_generated.rs` for UniFFI; this inexpensive check
-**does not prove Kotlin/Swift freshness**. Use `unikit codegen --check-bindings`
+**does not prove Kotlin/Swift freshness**. Use `rustra codegen --check-bindings`
 as the explicit full binding CI gate. It implies `--check`, builds the library,
 generates into an empty temporary directory, and compares the complete path set
 and bytes (including Swift, Kotlin, headers, module maps and extra stale files)

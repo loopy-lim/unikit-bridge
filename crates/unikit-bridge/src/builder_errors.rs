@@ -3,7 +3,7 @@
 // 선언은 schema.json "errors" 필드와 TS 코드젠(타입 가드)의 원천이며 런타임
 // 와이어({code, message})는 무변경이다. 핸들러 반환값을 선언 집합과 대조하는
 // 런타임 검증은 하지 않는다 — 선언은 계약 문서이고 드리프트 검출은
-// `unikit diff`/contract 게이트 몫이다(docs/plans/2026-09-07-typed-errors-design.md B/E절).
+// `rustra diff`/contract 게이트 몫이다(docs/plans/2026-09-07-typed-errors-design.md B/E절).
 
 impl PackageBuilder {
     /// 커맨드에 에러 코드 선언을 추가한다. register!/build! 체인 뒤에도 붙을 수

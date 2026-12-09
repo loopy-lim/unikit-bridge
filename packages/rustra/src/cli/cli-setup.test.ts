@@ -96,7 +96,7 @@ test('failed build stops the first call and gives the same safe retry command', 
           throw new Error('compiler diagnostic');
         },
       }),
-      /build.*compiler diagnostic[\s\S]*unikit setup.*--skip-install.*--run/,
+      /build.*compiler diagnostic[\s\S]*rustra setup.*--skip-install.*--run/,
     );
     assert.deepEqual(calls, ['cargo']);
   } finally {

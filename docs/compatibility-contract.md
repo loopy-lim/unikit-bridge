@@ -36,14 +36,14 @@ React Native passed its runtime gate: the native JSI module exists, real-device 
 
 ## Stable Adapter Boundaries
 
-Each adapter package has a deliberately small stable range.
+Each adapter is a subpath export of `@unikit-bridge/rustra`.
 
-| Package                | Stable range                                                         | Out of scope for this layer                                |
-| ---------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `@unikit-bridge/node`         | Convert a Node-side async transport into `EngineClient`              | Choosing N-API vs subprocess vs HTTP                       |
-| `@unikit-bridge/bun`          | Convert a Bun-side async transport into `EngineClient`               | Choosing Bun FFI vs subprocess vs HTTP                     |
-| `@unikit-bridge/tauri`        | Convert a Tauri `invoke(command, args)` function into `EngineClient` | Tauri plugin registration, ACL/capability generation       |
-| `@unikit-bridge/react-native` | Generated JSI bootstrap and low-level `EngineClient` adapters        | App-specific command definitions and benchmark comparators |
+| Adapter subpath                      | Stable range                                                         | Out of scope for this layer                                |
+| ------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `@unikit-bridge/rustra/node`         | Convert a Node-side async transport into `EngineClient`              | Choosing N-API vs subprocess vs HTTP                       |
+| `@unikit-bridge/rustra/bun`          | Convert a Bun-side async transport into `EngineClient`               | Choosing Bun FFI vs subprocess vs HTTP                     |
+| `@unikit-bridge/rustra/tauri`        | Convert a Tauri `invoke(command, args)` function into `EngineClient` | Tauri plugin registration, ACL/capability generation       |
+| `@unikit-bridge/rustra/react-native` | Generated JSI bootstrap and low-level `EngineClient` adapters        | App-specific command definitions and benchmark comparators |
 
 The invariant is the same for every host:
 
@@ -66,18 +66,17 @@ Host examples must use the same command surface:
 
 For the calculator example, the shared path is `addNumbers({ a, b })`. The generated platform entry owns lazy engine installation; manual `configure(engine)` is an explicit override only. Node, Bun, and Tauri must not keep separate app-local calculator logic that bypasses the generated helper or `unikit` package dispatch.
 
-React Native follows the same JavaScript path in both fixtures, dispatching through
-`@unikit-bridge/generated-react-native` (shared C++ JSI bridge + generated postcard codecs).
+React Native apps import commands from `../generated/react-native`. This entry dispatches through the app's autolinked `@unikit-bridge/generated-react-native` module (shared C++ JSI bridge and generated postcard codecs).
 
 ## Runtime Acceptance Gates
 
 These are the non-negotiable gates before calling a host "actually working":
 
-| Host         | Pass condition                                                                                                                                                                                           |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node         | A Node app calls the generated TypeScript helper, the helper calls `@unikit-bridge/node`, and the adapter invokes a Rust process that returns the expected JSON result.                                         |
-| Bun          | A Bun app calls the generated TypeScript helper, the helper calls `@unikit-bridge/bun`, and the adapter invokes a Rust process that returns the expected JSON result.                                           |
-| Tauri        | A Tauri app builds, launches, WebView JavaScript calls the generated `addNumbers` helper through `@unikit-bridge/tauri`, and the Rust command handler calls the shared `unikit` package with `Package::invoke`. |
-| React Native | A React Native app launches on simulator/device, JavaScript calls the generated TypeScript helper, the native module calls Rust code, and the UI or probe observes the Rust result.                      |
+| Host         | Pass condition                                                                                                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node         | A Node app calls the generated TypeScript helper, the helper calls `@unikit-bridge/rustra/node`, and the adapter invokes a Rust process that returns the expected JSON result.                                         |
+| Bun          | A Bun app calls the generated TypeScript helper, the helper calls `@unikit-bridge/rustra/bun`, and the adapter invokes a Rust process that returns the expected JSON result.                                           |
+| Tauri        | A Tauri app builds, launches, WebView JavaScript calls the generated `addNumbers` helper through `@unikit-bridge/rustra/tauri`, and the Rust command handler calls the shared `unikit` package with `Package::invoke`. |
+| React Native | A React Native app launches on simulator/device, JavaScript calls the generated TypeScript helper, the native module calls Rust code, and the UI or probe observes the Rust result.                                    |
 
 Until a host reaches its pass condition, docs and scripts must call it an adapter or bundle check, not a runtime pass.

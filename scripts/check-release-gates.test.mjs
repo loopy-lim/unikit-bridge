@@ -148,6 +148,37 @@ test('evaluateRuns ignores schedule CI when selecting the newest eligible push o
   assert.equal(result.run.id, 100);
 });
 
+test('publish recheck requires the latest main push, not a successful PR for the same head SHA', async () => {
+  const otherRuns = [
+    run({ event: 'pull_request', head_branch: 'main' }),
+    run({ head_branch: 'feature' }),
+  ];
+  for (const [workflowRuns, expected] of [
+    [otherRuns, false],
+    [[...otherRuns, run({ head_branch: 'main' })], true],
+    [
+      [
+        run({ head_branch: 'main' }),
+        run({ id: 101, head_branch: 'main', conclusion: 'failure' }),
+        ...otherRuns,
+      ],
+      false,
+    ],
+  ]) {
+    const result = await auditReleaseGates({
+      sha: SHA,
+      repository: REPOSITORY,
+      token: 'fixture',
+      ciOnly: true,
+      fetchImpl: (url) => {
+        assert.equal(new URL(url).pathname, `/repos/${REPOSITORY}/actions/workflows/ci.yml/runs`);
+        return Response.json({ workflow_runs: workflowRuns });
+      },
+    });
+    assert.equal(result.ok, expected);
+  }
+});
+
 test('evaluateRuns accepts standalone and called safety workflow events', () => {
   for (const event of ['schedule', 'workflow_dispatch', 'workflow_call']) {
     const result = evaluateRuns(

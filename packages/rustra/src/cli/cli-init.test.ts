@@ -62,7 +62,7 @@ test('runInit refuses to overwrite an existing scaffold and --force replaces it'
     await runInit([project, '--force']);
     const packageJson = JSON.parse(readFileSync(join(project, 'package.json'), 'utf-8'));
     assert.equal(packageJson.name, 'unikit-app');
-    assert.equal(packageJson.scripts.dev, 'unikit dev --config unikit.json');
+    assert.equal(packageJson.scripts.dev, 'rustra dev --config unikit.json');
   });
 });
 
@@ -163,8 +163,8 @@ test('Node and Bun scaffold templates offer setup/start and clean up the selecte
   for (const hosts of [{ reactNative: false }, { bun: true, reactNative: false }]) {
     const files = renderInitProjectFiles(templateVersions('0.11.3', '^0.12.0', '^0.11.0'), hosts);
     const manifest = JSON.parse(files.packageJson);
-    assert.equal(manifest.scripts.setup, 'unikit setup --config unikit.json');
-    assert.equal(manifest.scripts.start, 'unikit setup --config unikit.json --run');
+    assert.equal(manifest.scripts.setup, 'rustra setup --config unikit.json');
+    assert.equal(manifest.scripts.start, 'rustra setup --config unikit.json --run');
     assert.match(files.appTs, /finally\s*\{\s*unikit\.dispose\(\)/);
   }
 });
@@ -356,7 +356,7 @@ test('a missing schema file gets an actionable hint instead of a raw ENOENT', as
         const message = error instanceof Error ? error.message : String(error);
         assert.match(message, /Schema file not found/);
         assert.match(message, /Rust contract probe/);
-        assert.match(message, /unikit generate/);
+        assert.match(message, /rustra generate/);
         assert.ok(!/ENOENT/.test(message), 'raw ENOENT must not leak to users');
         return true;
       },
@@ -457,7 +457,7 @@ test(
         assert.equal(markers, 1, `${name} must carry the self-describing header exactly once`);
         assert.match(content, /^\/\/ ── unikit generated/);
         assert.match(content, /Source: schema\.json/);
-        assert.match(content, /Regen: {2}unikit codegen --config unikit\.json/);
+        assert.match(content, /Regen: {2}rustra codegen --config unikit\.json/);
         assert.match(content, /Stage: {2}/);
         assert.match(content, /DO NOT EDIT/);
       }

@@ -7,7 +7,7 @@ When the contract (schema) shared by the Rust backend and TypeScript clients cha
 ## Where to start (by your unikit version)
 
 - **From 0.3.x** — follow [migrating from 0.3 to 0.4](migrations/0.3-to-0.4.md) first, then use this guide.
-- **From 0.5.x** — follow [migrating from 0.5 to 0.6](migrations/0.5-to-0.6.md) first. Old schemas may also fail CLI validation with a "generic type name" error (see the [Rust API guide — user-defined generics](rust-api-guide.md#user-defined-generic-types)); rebuild `schema.json` with the current unikit before running `unikit diff`.
+- **From 0.5.x** — follow [migrating from 0.5 to 0.6](migrations/0.5-to-0.6.md) first. Old schemas may also fail CLI validation with a "generic type name" error (see the [Rust API guide — user-defined generics](rust-api-guide.md#user-defined-generic-types)); rebuild `schema.json` with the current unikit before running `rustra diff`.
 - **From 0.6–0.9** — include the [Frame/API migration](migrations/post-0.9-frame-and-audit.md) when crossing the Rust 0.10 release boundary, then use the recipes below.
 - **From 0.11.x** — follow [migrating from 0.11 to 0.12](migrations/0.11-to-0.12.md) first, then use this guide.
 - **Consolidated npm (0.13+)** — if you still depend on separate `@unikit-bridge/*` packages or legacy `rustra` names, follow [package consolidation](migrations/package-consolidation.md) first.
@@ -51,7 +51,7 @@ pre-rename. Update the identifiers you reference:
 
 The RN JSI host method follows the same rename (`invokeRkyvV2` → `invokeFrame`),
 and codegen output files land under the new names (`frame-codecs.ts`,
-`frame-registry.ts`) — re-run `unikit codegen` and update imports.
+`frame-registry.ts`) — re-run `rustra codegen` and update imports.
 
 Published CLI 0.12.0 removes obsolete generated files only when their bytes match
 ownership hashes in the previous `.unikit-generated.json`. CLI 0.11.3 and earlier
@@ -69,16 +69,16 @@ and remove the unintended change. The CLI does not delete user-defined workspace
 
 ## Tools
 
-### `unikit diff`
+### `rustra diff`
 
 Compares two schema versions and detects breaking changes. It returns exit 1 when there is a breaking change so it can be used as a CI gate; exit 2 means the command itself was invoked wrong (for example a missing `--old`/`--new`), so a CI job can tell a misconfigured step from a real breaking change.
 
 ```bash
 # text output
-unikit diff --old ./generated/schema.v1.json --new ./generated/schema.json
+rustra diff --old ./generated/schema.v1.json --new ./generated/schema.json
 
 # machine-readable — { "schemaVersion": 1, "breaking": [...], "clean": boolean }
-unikit diff --old ./generated/schema.v1.json --new ./generated/schema.json --format json
+rustra diff --old ./generated/schema.v1.json --new ./generated/schema.json --format json
 ```
 
 ### Detected breaking change types
@@ -136,7 +136,7 @@ safe for a new decoder.
 2. Align CLI, runtime adapters and Rust dependencies using the
    [compatibility table](compatibility-matrix.md). Regenerate the contract and
    all bindings, then rebuild the app-specific native library and host shell.
-3. Run `unikit diff`, `unikit doctor` and `unikit codegen --check`. Exercise first
+3. Run `rustra diff`, `rustra doctor` and `rustra codegen --check`. Exercise first
    call, changed fields, declared errors, event subscribe/unsubscribe and disposal
    in the intended host. A clean diff alone is not runtime acceptance.
 4. Ship JS, generated output and the matching native build as a set. For staged
@@ -153,13 +153,13 @@ Whether a schema change is breaking is checked automatically in the PR:
 # add to .github/workflows/ci.yml
 - uses: actions/checkout@v4
   with:
-    fetch-depth: 0 # unikit diff compares against the base commit
+    fetch-depth: 0 # rustra diff compares against the base commit
 - uses: oven-sh/setup-bun@v2
 - run: bun install -g @unikit-bridge/rustra # or: bun add -d @unikit-bridge/rustra + bunx --bun unikit
 - name: Check schema compatibility
   run: |
     git diff --name-only ${{ github.event.before }} ${{ github.sha }} | grep -q schema.json \
-      && unikit diff --old <(git show ${{ github.event.before }}:generated/schema.json) \
+      && rustra diff --old <(git show ${{ github.event.before }}:generated/schema.json) \
                      --new generated/schema.json
 ```
 

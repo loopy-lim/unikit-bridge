@@ -1,99 +1,99 @@
 {
   "schemaVersion": 1,
   "schemaHash": "f118b987c04c98403b362e47031dfa5b5c5de948bedb8972e49fb6949d7f7fcc",
-  "generatorVersion": "0.13.0",
+  "generatorVersion": "0.15.0",
   "files": [
     {
       "path": "../modules/unikit-bridge/android/build-rust-android.sh",
-      "sha256": "fc620bff4b431e15cac831a28e9891abb3ed79e9f1b52829fcce58e96af9fdab"
+      "sha256": "9a18fc307c2397aad2e34fde2cab92c2e182014023f75fd78510b629317bc49e"
     },
     {
       "path": "../modules/unikit-bridge/android/build.gradle",
-      "sha256": "ce4b1c285be5f35f873e8ccef8416958dd9f65c769f655bace6f0c312096aec4"
+      "sha256": "745bc0981da17e42e6a63ef4e115fa6fdea0fb1cc80667337e934ce01d43e933"
     },
     {
       "path": "../modules/unikit-bridge/android/CMakeLists.txt",
-      "sha256": "321c09d99314f5e9aa1c26fd2e3e3d6d9c31169c264d2631539c7910d0e59bae"
+      "sha256": "27281bd2edf4f0de7c45e5647dd34117c7bdcdef28cb7788b888b0674fd45268"
     },
     {
       "path": "../modules/unikit-bridge/android/src/main/AndroidManifest.xml",
-      "sha256": "9003e7eb1ae6222acd05555a4a0908b46dd338fd4efb4df918cc51ee68275453"
+      "sha256": "bc6f7e0bebad40f7d19ef10e09d125e7929fd2f51313d88c405fb5dc608f6a94"
     },
     {
       "path": "../modules/unikit-bridge/android/src/main/java/dev/unikit/bridge/UnikitBridgeModule.kt",
-      "sha256": "70b089bac707f3698e888b3ce729095679608f848f5deb12fda5401add7ef759"
+      "sha256": "75b349a7ba69621582a593aba293a0ca400ef1c807c4db20858246931ca8ae76"
     },
     {
       "path": "../modules/unikit-bridge/android/src/main/java/dev/unikit/bridge/UnikitBridgePackage.kt",
-      "sha256": "7abff16ea4608936ae903725fb19fe21c83a5087db536b7715dc29c7462d0e4d"
+      "sha256": "633f5209b097374792c41bf70e30e619334655b7df9220ea06f437c94d6ec1bb"
     },
     {
       "path": "../modules/unikit-bridge/generated/unikit-generated-codecs.cpp",
-      "sha256": "d46158c0e5b3437c6827562be97035f653ec01aeb4a5141492f0b7c0b58c02da"
+      "sha256": "82aa52f5f01e8b41c32e7df93cf3c00e658b4edbca0616f1177d71dc6435deae"
     },
     {
       "path": "../modules/unikit-bridge/generated/unikit-generated-codecs.hpp",
-      "sha256": "e0231cbc3e463f6111b37522d6728c16e7fd2b5dead46e6cd71eae5aa0b1d4dd"
+      "sha256": "6ab2abd28e8425f4b1cc38aaa8c89cc233b6b3128b8015bd525c94ad496967c6"
     },
     {
       "path": "../modules/unikit-bridge/ios/build-rust-ios.sh",
-      "sha256": "c872155bb2f831dbbac3c32b98f0331c8cf9b6331b3373bb0b5341b779c5f410"
+      "sha256": "6d1da57185d0eb311232eea94882f1d2b0fa5581e1c93dbd474b9f04b2bae7dc"
     },
     {
       "path": "../modules/unikit-bridge/ios/UnikitBridge.cpp",
-      "sha256": "2ea3b59d8bd2fe5b55a86dda40201e13d7b2534d797defff47d6b71c8a450268"
+      "sha256": "9798c2464a8c40a7e671c85f5b0d04128d19d310566d4ff38ea8c8f114fc9fb8"
     },
     {
       "path": "../modules/unikit-bridge/ios/UnikitBridgeModule.mm",
-      "sha256": "f44519620de06f240018060fd39e9a4a62c0b705e21e25d852c7e5c26e4f7aeb"
+      "sha256": "db9e0bbfe8be3a61a8f6be487621da9a652e87fb5f925b58cc10917a2c944fa4"
     },
     {
       "path": "../modules/unikit-bridge/package.json",
-      "sha256": "7223433620236fae7b97b87b2d8c81e703f705bbbea79d6fcad756a03cf9e0d0"
+      "sha256": "6ae5f8fa3fd6ef26ae14da565293cfad02e980beb0005f7fe9b994f2694fe601"
     },
     {
       "path": "../modules/unikit-bridge/react-native.config.js",
-      "sha256": "feddfa8fed0e40d7e2e9bb70386b06be2ce8f52b41937d3e6361b6fab8c60f01"
+      "sha256": "b795cc2f6c82060f78b7794890dbb392487e41a586728a32115c62502f4b443f"
     },
     {
       "path": "../modules/unikit-bridge/scripts/prepare-native.cjs",
-      "sha256": "c0ef1ff6370feca9f23bfc63e8b441b9c4c1ef42de2b3057abbe92fb8a562f4f"
+      "sha256": "dc9a3269f2d5b521806e71109cbee265653afc094017cfcb8f5ee739a34b3e54"
     },
     {
       "path": "../modules/unikit-bridge/src/index.ts",
-      "sha256": "529148bfcae4b616a04a69654f682c839649b904e253a5c3b0ff5f7a458cb390"
+      "sha256": "ca277502c3469e1984cdb67de1676c67e4d21f1010418c3fa5f5062091f1594c"
     },
     {
       "path": "../modules/unikit-bridge/UnikitBridge.podspec",
-      "sha256": "8602857108b15d2eda41dd84c11211d5729a0bb76fc91ec29a9d2206153b9951"
+      "sha256": "89dd1c864d9834b1707a65aca72689cd26ce4626bd1046724c7cddd903eac443"
     },
     {
       "path": "commands.ts",
-      "sha256": "c5067031e42ac2d855995279410b25c683221439269a242b065ed657968468f8"
+      "sha256": "a71a82f629e0e6e429b22b2a92ece95703560201894b7e5c863265d80a7d7b42"
     },
     {
       "path": "contract.ts",
-      "sha256": "54f154a17a0dd29974cc7c700ba8d05018abb2b3c67afbc676cf7781937b114b"
+      "sha256": "5fec4628eac0fe30420ebe5370de5676d0e7e94eb1df5a48a0d69c3d733c16e4"
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "bc7a40b3b593101aaeb17ee3ab10ff5d01f9a1e5b026e3d6851a53285a5cc3c1"
+      "sha256": "e7078af3920339c20181acc2a5a043e3336f8a492156f90cf7cb42a1ca285abe"
     },
     {
       "path": "frame-registry.ts",
-      "sha256": "8890bf7ca4334d23e93f43e2628fa07415eb27109af9a096bf16e2b0295dccbc"
+      "sha256": "b6aa2606f740822c916acb1725a591d87e9123528cd18f2f8e382aed574b7e79"
     },
     {
       "path": "node.ts",
-      "sha256": "eaf5719cf2c04225f3af11c713f5886d85fd031727817806c821ab909f44f8a4"
+      "sha256": "716a5886293f341a2542a118f2d42429940abcbaba7ba1c42aaf03945e106b3b"
     },
     {
       "path": "react-native.ts",
-      "sha256": "6900dde532b3bfe15d7d6cfa238395fcae55c6cecff4ba9bfde9c675a19ab866"
+      "sha256": "358a2d91f5d2626a68936b6f08b434e0708002f6d5b1bab462ec757619c6353f"
     },
     {
       "path": "types.ts",
-      "sha256": "9ae3ce625085c8ac108ec4635f98beccc53b2e1cf945a517f5c6db997bb1a8cb"
+      "sha256": "1d4c5b1445bb8515761e6316ba7d4971dc9c3c8ff60a0e31eabd2e7503c2f1ad"
     }
   ]
 }

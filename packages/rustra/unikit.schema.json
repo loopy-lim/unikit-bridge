@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "$schema": {
-      "description": "JSON Schema reference for editor validation. unikit init inserts ./node_modules/@unikit-bridge/rustra/unikit.schema.json; keep it pointing at the schema shipped with @unikit-bridge/rustra.",
+      "description": "JSON Schema reference for editor validation. rustra init inserts ./node_modules/@unikit-bridge/rustra/unikit.schema.json; keep it pointing at the schema shipped with @unikit-bridge/rustra.",
       "type": "string",
       "minLength": 1
     },
@@ -137,7 +137,7 @@
       "properties": {}
     },
     "dev": {
-      "description": "Dev-loop settings (unikit dev).",
+      "description": "Dev-loop settings (rustra dev).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -177,7 +177,7 @@
       }
     },
     "inspector": {
-      "description": "Inspector settings (devtools-side; tooling availability is reported by unikit doctor).",
+      "description": "Inspector settings (devtools-side; tooling availability is reported by rustra doctor).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -189,7 +189,7 @@
       }
     },
     "uniffi": {
-      "description": "UniFFI Kotlin/Swift binding generation. The presence of this section enables the uniffi-bindings stage of unikit codegen.",
+      "description": "UniFFI Kotlin/Swift binding generation. The presence of this section enables the uniffi-bindings stage of rustra codegen.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -212,7 +212,7 @@
       }
     },
     "scriptc": {
-      "description": "scriptc Native FFI artifact generation (ffi.json + scriptc-ffi.d.ts, statically linked). The presence of this section enables the scriptc stage of unikit codegen.",
+      "description": "scriptc Native FFI artifact generation (ffi.json + scriptc-ffi.d.ts, statically linked). The presence of this section enables the scriptc stage of rustra codegen.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

@@ -8,12 +8,12 @@
  *   1. init          — unikit CLI로 onboarding-probe 스캐폴드 생성
  *   2. doctor        — 환경 진단(경고는 통과, 필수 fail만 중단)
  *   3. build         — cargo build (스캐폴드의 Rust 제너레이터 빌드)
- *   4. codegen       — unikit codegen (Rust 계약 프로브 → schema.json → TS 표면)
+ *   4. codegen       — rustra codegen (Rust 계약 프로브 → schema.json → TS 표면)
  *   5. demo          — 생성된 호스트 엔트리로 데모 실행
- *   6. codegen-check — unikit codegen --check (check 계약의 행위 커버: 스키마 재산출 + 드리프트 0)
+ *   6. codegen-check — rustra codegen --check (check 계약의 행위 커버: 스키마 재산출 + 드리프트 0)
  *   7. mutate        — 게이트가 스캐폴드를 직접 고친다: EchoInput/EchoOutput 에 repeat: u32 추가,
  *                      호출부(index.ts)에도 repeat 을 넣는다(필수 필드라 serde 가 누락을 거절한다)
- *   8. regen         — unikit codegen 재실행 (cargo 가 lib.rs 변경을 감지해 재빌드 → 스키마 재산출)
+ *   8. regen         — rustra codegen 재실행 (cargo 가 lib.rs 변경을 감지해 재빌드 → 스키마 재산출)
  *   9. verify        — 생성된 types.ts 에 repeat 이 선언됐는지 단정 + demo 재실행(재호출 성공)
  *
  * fail-closed: 어느 단계든 실패하면 그 단계 이름과 출력 꼬리를 남기고 1로 끝난다.

@@ -1,4 +1,4 @@
-// B2 `unikit inspect` 커맨드 테스트.
+// B2 `rustra inspect` 커맨드 테스트.
 // 저장소 표준(node:test + node:assert/strict, ESM) 사용 — 새 의존성 없음.
 //
 // parseSnapshot 자체의 Rust↔TS 파리티는 B1 교차 언어 골든
@@ -190,7 +190,7 @@ test('inspect --help stays silent internally; cli-help owns the usage text', asy
     assert.equal(readdirSync(root).length, 0);
     // 단일 사용자용 usage 출처 — cli-help.ts 텍스트가 실제로 존재하는지 게이트.
     const usage = await captureConsoleLog(() => printHelp('inspect'));
-    assert.match(usage.join('\n'), /Usage: unikit inspect <file>/);
+    assert.match(usage.join('\n'), /Usage: rustra inspect <file>/);
   });
 });
 
@@ -199,7 +199,7 @@ test('generate help documents --watch like the top-level help', async () => {
   // 서브커맨드 help 가 이를 누락해 최상위 help 와 drift 난 적이 있다 — 표현까지
   // 최상위 항목과 동일하게 고정한다.
   const usage = (await captureConsoleLog(() => printHelp('generate'))).join('\n');
-  assert.match(usage, /Usage: unikit generate --schema <path> --output <dir>/);
+  assert.match(usage, /Usage: rustra generate --schema <path> --output <dir>/);
   assert.match(usage, /--watch\s+Watch schema file for changes and regenerate/);
 });
 
@@ -208,7 +208,7 @@ test('inspect rejects unknown flags with the arg-parser hint', async () => {
     const file = join(root, 'dump.hex');
     writeFileSync(file, SNAPSHOT_HEX);
     await assert.rejects(() => runInspect([file, '--rawe']), /Unknown inspect option: --rawe/);
-    await assert.rejects(() => runInspect([file, '--rawe']), /Run "unikit inspect --help"/);
+    await assert.rejects(() => runInspect([file, '--rawe']), /Run "rustra inspect --help"/);
   });
 });
 

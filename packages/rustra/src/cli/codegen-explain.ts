@@ -80,12 +80,12 @@ export function explainCodegenSurfaces(facts: ExplainFacts): ExplainRow[] {
 
 export function formatExplainText(rows: ExplainRow[]): string {
   const lines = [
-    'unikit codegen surfaces — single arrow: schema.json in, every surface rendered:',
+    'rustra codegen surfaces — single arrow: schema.json in, every surface rendered:',
     '',
     '  OUTPUT                          RENDERER             STAGE',
   ];
   for (const row of rows)
     lines.push(`  ${row.output.padEnd(31)} ${row.renderer.padEnd(20)} ${row.stage}`);
-  lines.push('', '  Regenerate everything: unikit codegen --config unikit.json');
+  lines.push('', '  Regenerate everything: rustra codegen --config unikit.json');
   return lines.join('\n');
 }

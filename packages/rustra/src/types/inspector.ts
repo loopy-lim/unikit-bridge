@@ -13,7 +13,7 @@
  * 잘린 바이트·깨진 UTF-8·모양이 다른 문서를 조용히 받아들이지 않고, 위치와
  * 기대값을 밝히는 에러로 크게 실패한다(loud). 와이어 프레임(postcard)이
  * 스냅샷 자체에 포함되지는 않으므로 복잡 코덱 디코더의 재사용은 불필요하고,
- * 필요하면 B2 wire 뷰어(`unikit inspect`)가 그쪽 조립을 담당한다.
+ * 필요하면 B2 wire 뷰어(`rustra inspect`)가 그쪽 조립을 담당한다.
  *
  * 정준 골든 바이트는 실제 Rust 캡처에서 나온다:
  * `crates/unikit-bridge/tests/fixtures/inspector-golden.hex.txt` — 이 테스트가

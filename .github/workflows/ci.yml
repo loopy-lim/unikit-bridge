@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -33,14 +36,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
+      checks: read
       # dorny/paths-filter 가 PR 변경 파일 목록을 GitHub API 로 조회한다.
       pull-requests: read
     outputs:
       # || 폴백: pull_request 이면 filter 출력(true/false), 그 외 이벤트는
       # filter 스텝이 skip 되어 빈 값이므로 force 스텝의 "true" 가 쓰인다.
       code: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
+      mac_runner: ${{ steps.route.outputs.label || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
+      - name: Route confirmed capacity retry to isolated Mac VM
+        id: route
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '2' && vars.RUSTRA_MAC_VM_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          HEAD_SHA: ${{ github.sha }}
+          ATTEMPT: '1'
+          MAC_VM_ENABLED: ${{ vars.RUSTRA_MAC_VM_ENABLED }}
+        run: |
+          label=$(node scripts/macos-capacity.mjs route)
+          echo "label=$label" >> "$GITHUB_OUTPUT"
       - name: Detect code changes (pull_request)
         if: github.event_name == 'pull_request'
         id: filter
@@ -94,7 +112,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    needs: changes
+    runs-on: ${{ matrix.os == 'macos-latest' && needs.changes.outputs.mac_runner || matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.95.0
@@ -683,9 +702,8 @@ jobs:
   # 실제 기동시키고 BenchmarkApp 의 __UNIKIT_SMOKE_OK__ 마커(JS 번들 로드 +
   # 첫 엔진 호출 성공)를 콘솔 출력으로 단언한다.
   rn-ios:
-    # rn-android 와 동일한 경로 필터 skip 규칙.
     if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 75
     env:
@@ -849,9 +867,8 @@ jobs:
   # 실행 가능하다(로컬 실측 — spawn 이 임의 실행 파일을 시뮬레이터 런타임에서
   # 구동하고 stdout 이 그대로 회수된다). 마커 계약은 uniffi-android 와 동일.
   uniffi-ios:
-    # rn-android 와 동일한 경로 필터 skip 규칙.
     if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 60
     steps:
@@ -940,11 +957,11 @@ jobs:
       - name: Smoke — CLI bin runs from tarball
         run: |
           cd /tmp/consumer
-          bunx --bun unikit --help | head -3
+          bunx --bun rustra --help | head -3
       - name: Smoke — CLI init generates and runs a clean project
         run: |
           cd /tmp/consumer
-          bunx --bun unikit init /tmp/unikit-init
+          bunx --bun rustra init /tmp/unikit-init
           cd /tmp/unikit-init
           for unikit_rustra_tgz in /tmp/unikit-pack/unikit-bridge-rustra-*.tgz; do
             bun pm pkg set "dependencies.@unikit-bridge/rustra=file:$unikit_rustra_tgz"
@@ -996,10 +1013,10 @@ jobs:
   # schedule 실행은 gate 도 skip 한다(rust-audit 잡의 스케줄 전제와 한 쌍). 잡
   # 대부분이 skip 되는 스케줄 실행에서 gate 가 red 가 되면 주간 red 노이즈와
   # "전부 skip 인데 conclusion=success" 문서 전제가 함께 깨진다. 발행은
-  # release.yml 의 event != 'schedule' 가드로 별도 차단된다.
+  # release.yml 의 push 이벤트 가드로 별도 차단된다.
   # nitro 파리티 안전성 강화(2026-11-01) — 주간 스케줄 전용이던 안전망 3종을
   # 코드 경계 변경 PR 의 gate 필수 집계 대상으로 격상한다. reusable workflow
-  # 호출이라 각 워크플로 파일의 workflow_call 계약(candidate_sha 고정 체크아웃,
+  # 호출이라 각 워크플로 파일의 workflow_call 계약(이벤트 SHA 체크아웃,
   # 로그 artifact, continue-on-error 없음)을 그대로 재사용한다. docs 전용 PR
   # (경로 필터 code=false)에서는 skip — gate 는 이 skip 이 경로 필터 기인일
   # 때만 통과로 인정한다(모바일 4잡과 동일 계약, ci-gate.sh filter_skippable).
@@ -1007,22 +1024,22 @@ jobs:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
     needs: [changes]
     uses: ./.github/workflows/miri.yml
-    with:
-      candidate_sha: ${{ github.sha }}
+    permissions:
+      contents: read
 
   sanitizer:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
     needs: [changes]
     uses: ./.github/workflows/sanitizer.yml
-    with:
-      candidate_sha: ${{ github.sha }}
+    permissions:
+      contents: read
 
   fuzz:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true')
     needs: [changes]
     uses: ./.github/workflows/fuzz.yml
-    with:
-      candidate_sha: ${{ github.sha }}
+    permissions:
+      contents: read
 
   gate:
     needs:

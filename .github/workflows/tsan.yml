@@ -1,5 +1,8 @@
 name: ThreadSanitizer
 
+permissions:
+  contents: read
+
 # A09 보완 트랙 — ThreadSanitizer 야간 검증 (nitro 파리티 안전성 강화 2026-11-01).
 #
 # sanitizer.yml 의 ASan/LSan 이 메모리 오염·누수를 담당하는 반면 TSan 은
@@ -26,10 +29,6 @@ name: ThreadSanitizer
 
 on:
   workflow_call:
-    inputs:
-      candidate_sha:
-        required: true
-        type: string
   workflow_dispatch:
   schedule:
     - cron: '19 20 * * 2' # 수요일 KST 새벽 5:19 — sanitizer(일요일)·miri(일요일)·fuzz(토요일)와 분산
@@ -50,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@nightly
         with:
           components: rust-src

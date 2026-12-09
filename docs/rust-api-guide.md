@@ -578,7 +578,7 @@ The struct holding the TypeScript code generation result.
 ### `.write_schema_to_dir(dir)`
 
 Writes `schema.json` — the contract probe output — into the given directory,
-creating it if it does not exist. `unikit codegen` then renders every surface
+creating it if it does not exist. `rustra codegen` then renders every surface
 (types, commands, contract, codecs, host entries) from this single file.
 
 ```rust
@@ -590,7 +590,7 @@ The pipeline:
 
 ```text
 generated/schema.json   # published by the Rust probe
-        │ unikit codegen --config unikit.json
+        │ rustra codegen --config unikit.json
         ▼
 generated/
   schema.json      # full command schema
@@ -601,7 +601,7 @@ generated/
 ```
 
 > `.write_schema_to_dir(dir)` publishes only `schema.json`. The TS surfaces
-> (`types.ts` etc.) are owned by `unikit codegen` — never regenerate them from Rust.
+> (`types.ts` etc.) are owned by `rustra codegen` — never regenerate them from Rust.
 > The old `.write_to_dir(dir)` dual pass is deprecated for this reason.
 
 ---
@@ -633,7 +633,7 @@ fn divide(input: DivideInput) -> Result<DivideOutput> {
 ### Command-scoped Error Declarations (typed errors)
 
 String-comparing `err.code` in TypeScript works, but typos in codes compile fine and
-fail silently. Declare the domain codes a command may return, and `unikit codegen`
+fail silently. Declare the domain codes a command may return, and `rustra codegen`
 turns them into a per-command literal union plus a type guard.
 
 Declare with the attribute (recommended — the declaration lives next to the handler):
@@ -658,7 +658,7 @@ let package = Package::builder("example.math")
     // …register commands and build…
 ```
 
-After `unikit codegen`, a generated `errors.ts` appears whenever at least one command
+After `rustra codegen`, a generated `errors.ts` appears whenever at least one command
 declares errors. On the TypeScript side, catch and narrow instead of string-matching:
 
 ```ts
@@ -684,7 +684,7 @@ Rules:
   return undeclared codes, and the guard returns `false` for them (the runtime is an
   open contract; the union is closed). Adding declarations changes schema.json and
   therefore the contract hash — intended contract evolution, caught by
-  `unikit diff`.
+  `rustra diff`.
 - The wire error frame and `UnikitCommandError` are unchanged — see
   [wire-format.md](./wire-format.md).
 
@@ -953,6 +953,11 @@ import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/t
  * retryable 오류는 재시도 시 실패 유형이 사라질 수 있음을 뜻할 뿐, 명령을 다시
  * 실행해도 안전하다는 뜻이 아닙니다. 비멱등 명령의 재시도는 상태를 재조회해 이전
  * 시도가 반영되지 않았음을 확인한 뒤에만 하세요.
+ *
+ * ⚠️ **패닉 봉쇄는 `panic = "unwind"` 전제**: 명령 핸들러가 패닉하면 Rust 코어는
+ * `internal: panic — …` 오류로 거부하지만, 최종 호스트 바이너리가 `panic = "abort"`
+ * 프로파일로 빌드되면 프로세스가 종료됩니다(docs/safety-contract.md S1,
+ * `rustra doctor`의 `cargo.panic_strategy` 검사).
  *
  * 전체 의미론은 docs/compatibility-matrix.md "Signal semantics in detail" 및
  * 원본 타입(`InvokeOptions`(@unikit-bridge/rustra/types)) 문서를 참고하세요.

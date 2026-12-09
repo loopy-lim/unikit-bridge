@@ -119,14 +119,14 @@ function 으로 발급한다(진짜 유니캐스트). CallInvoker 가 있으면 
 
 ## 참고
 
-- **설치 버전 기준**: 아래 표는 `Cargo.toml`과 `packages/rustra/package.json`에서 읽는다. `bun run test:docs`가 README·시작하기 설치 명령과 이 표를 검증한다. Rust와 통합 npm 패키지는 같은 릴리스 라인(현재 `0.13.0`)을 공유하며, 어댑터 코드는 `@unikit-bridge/rustra` 서브패스 export에 있다. 소스 정합만이며 CI·발행·실기기 검증을 뜻하지 않는다.
+- **설치 버전 기준**: 아래 표는 `Cargo.toml`과 `packages/rustra/package.json`에서 읽는다. `bun run test:docs`가 README·시작하기 설치 명령과 이 표를 검증한다. Rust와 npm 패키지의 버전은 독립적이며, 어댑터 코드는 `@unikit-bridge/rustra` 서브패스 export에 있다. 소스 정합만이며 CI·발행·실기기 검증을 뜻하지 않는다.
 
 <!-- release:versions:begin -->
 
 | Package                 | Manifest version |
 | ----------------------- | ---------------- |
 | Rust workspace crates   | 0.13.0           |
-| `@unikit-bridge/rustra` | 0.13.0           |
+| `@unikit-bridge/rustra` | 0.15.0           |
 
 <!-- release:versions:end -->
 
@@ -320,7 +320,7 @@ Task A1(dev 루프 reload 오케스트레이션, 2026-08-31)은 A0 판정에 따
 - **Tauri**: 문서만. 어댑터는 Tauri IPC(`unikit_dispatch`) 위의 상태 없는
   래퍼라 재초기화할 엔진 상태가 없고, 바이너리 교체는 Tauri 호스트 프로세스의
   책임이다(앱 재시작, 또는 이번 사이클에 착수한 A2 `unikit_ffi_hot_reload` 주입).
-- **Dev 루프**: `unikit dev` 는 watch 핸들에 `onReload` 훅을 노출하고, Rust 측이
+- **Dev 루프**: `rustra dev` 는 watch 핸들에 `onReload` 훅을 노출하고, Rust 측이
   바뀐 재생성 성공 후 방출한다(레거시 레이아웃: `plan.rustBin` 실행 시; config
   모드는 원인 구분이 불가해 성공한 재생성마다 방출 — 보수적 기본값). 훅 에러는
   기록되고(`[dev] reload failed: …`) watch 루프를 죽이지 않는다. 진행 중
@@ -328,7 +328,7 @@ Task A1(dev 루프 reload 오케스트레이션, 2026-08-31)은 A0 판정에 따
 
 ## wasm dev 타깃 (Task A3): 빌드 오케스트레이션 + doctor 고지 + 릴리스 가드
 
-`dev.target = "wasm"` 이면 `unikit dev`(config 모드)가 코드젠마다 엔진의 wasm32
+`dev.target = "wasm"` 이면 `rustra dev`(config 모드)가 코드젠마다 엔진의 wasm32
 빌드를 오케스트레이션한다. A0 스파이크의 실제 명령과 산출물 레이아웃을 그대로
 쓴다(`cargo build --manifest-path <Cargo.toml> --target
 wasm32-unknown-unknown --release` →

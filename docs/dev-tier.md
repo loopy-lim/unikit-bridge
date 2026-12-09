@@ -10,9 +10,9 @@ contract.
 
 | Mechanism                                                                      | During development                 | Release wall                                                              |
 | ------------------------------------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------- |
-| [`invokeLoose`](#invokeloose-command-prototyping) — name-based loose invoke    | call any command by string key     | promote hot commands via `unikit codegen` (Tier 3 JSON cost)              |
+| [`invokeLoose`](#invokeloose-command-prototyping) — name-based loose invoke    | call any command by string key     | promote hot commands via `rustra codegen` (Tier 3 JSON cost)              |
 | Runtime command registration — `Package::register` (debug builds)              | register Rust handlers on the spot | release builds freeze — rewrite declaratively                             |
-| [Device token experiments](#device-token-experiments) — catalog-outside tokens | debug builds warn and accept       | release builds panic at registration + `unikit doctor` fail (double wall) |
+| [Device token experiments](#device-token-experiments) — catalog-outside tokens | debug builds warn and accept       | release builds panic at registration + `rustra doctor` fail (double wall) |
 | [`test:fast`](#gate-profiles) — fast verification loop                         | compile parity + codegen units     | full battery stays in CI/PR                                               |
 
 ## invokeLoose command prototyping
@@ -24,7 +24,7 @@ resolves static codec fast-path → live schema commandId lookup → Tier 3 (JSO
 fallback.
 
 ```ts
-import { invokeLoose } from '@unikit-bridge/types';
+import { invokeLoose } from '@unikit-bridge/rustra/types';
 
 // The result type defaults to unknown — callers narrow it.
 const info = await invokeLoose<{ os: string }>(engine, 'platformNativeInfo');
@@ -40,7 +40,7 @@ The prototyping loop:
    commandId; commands without a registry codec route through Tier 3 JSON.
 
 When to promote — once a command's input/output types stabilize and its call
-frequency grows, run `unikit codegen` as usual and move to the typed client.
+frequency grows, run `rustra codegen` as usual and move to the typed client.
 The Tier 3 JSON fallback pays a JSON serialization cost, so high-frequency or
 large-payload commands belong on the static path (see [benchmarks](benchmarks.md)).
 
@@ -55,7 +55,7 @@ versioned closed set. To experiment before a token lands in a unikit release:
 2. **Codegen renders it with a marker** — the generated `devices.ts` union and
    constants include the unknown token, and the file carries a
    "catalog-outside tokens" marker comment below the union.
-3. **The release wall is double** — the `unikit doctor` `codegen.device_catalog`
+3. **The release wall is double** — the `rustra doctor` `codegen.device_catalog`
    check reports unknown tokens as **fail**, and release builds panic at
    registration. To ship, either rename to a catalog token or wait for a unikit
    release that extends the catalog (updating the
@@ -81,11 +81,11 @@ there is no reason to repeat the ceremony inside the dev loop.
 ## Out of scope
 
 - **Native hot-core** — the native (non-wasm) dev path is a separate
-  experimental mechanism: `unikit dev` builds the core as a cdylib and a
+  experimental mechanism: `rustra dev` builds the core as a cdylib and a
   running host swaps it without restart
   ([hot-core design](dev/plans/2026-09-09-native-hot-core-design.md),
   [glossary](glossary.md)).
-- **`unikit codegen --from-live`** — promotion scaffolding that derives
+- **`rustra codegen --from-live`** — promotion scaffolding that derives
   `#[command]` skeletons from a live registry dump is a follow-up slice (design:
   [dev-tier design](dev/plans/2026-09-08-dev-tier-design.md) §G).
 - **RN bundle subset** (`registry.commands`) — a separate track in the same

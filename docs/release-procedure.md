@@ -11,8 +11,9 @@ proceeds only after separate approval.
 
 ## Prerequisites (automated gates)
 
-1. The latest eligible push/PR CI run for the **exact candidate SHA** must succeed.
-   Scheduled CI runs execute only a subset of jobs and cannot authorize release.
+1. The latest CI push to `main` for the **exact candidate SHA** in this repository must succeed.
+   A PR run tests the merge ref, not the source SHA. Neither it nor a scheduled run authorizes publication.
+   If `main` advances before the automatic Release event, the superseded SHA is skipped.
 2. Both npm automation (`workflow_run: CI success`) and manual crates publishing
    (`workflow_dispatch`, main only) in `release.yml` pin the candidate SHA and run
    fresh Miri, Sanitizer, Fuzz and TSan reusable workflows. Publishing depends on all

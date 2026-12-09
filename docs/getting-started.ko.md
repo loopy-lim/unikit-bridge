@@ -4,16 +4,16 @@
 
 여러 인자와 일반 반환값을 사용하는 API는 [일반 함수 등록](./function-registration.ko.md)을 참고하세요.
 
-> **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 아래에 명시한 독립 npm 패키지 버전을
-> 대상으로 한다. 네이티브 라이브러리·JS 패키지·생성물을 함께 갱신한다.
-> [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
+> **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 npm 패키지 `@unikit-bridge/rustra@0.15.0`을
+> 대상으로 한다. 네이티브 라이브러리·npm 패키지·생성물을 함께 갱신한다.
+> [패키지 통합](migrations/package-consolidation.ko.md)과 [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
 
 unikit는 Rust 패키지를 한 번 정의하면 Node, Bun, Tauri, React Native 어디에서나 동작하는 TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크다.
 
 이 가이드는 unikit를 처음 사용하는 개발자가 10분 안에 첫 패키지를 만들고 TypeScript 클라이언트를 생성하는 것을 목표로 한다.
 
-> 용어: **unikit**는 Rust 크레이트와 npm 스코프(`@unikit-bridge/*`), **unikit-bridge**는
-> 이 저장소를 가리킨다. 같은 프로젝트의 두 이름이다.
+> 용어: **unikit**는 프로젝트와 CLI의 이름이고 Rust 크레이트는 **`unikit-bridge`**다.
+> TypeScript는 **`@unikit-bridge/rustra`**의 하위 경로(`/node`, `/types` 등)로 제공한다.
 
 ## 전제 조건
 
@@ -27,19 +27,19 @@ unikit는 Rust 패키지를 한 번 정의하면 Node, Bun, Tauri, React Native 
 | Xcode / CocoaPods            | iOS 전용     | React Native iOS ([RN 설정 가이드](extending/react-native-setup.ko.md) 참고)                         |
 | Android SDK/NDK 27+, Java 17 | Android 전용 | React Native Android                                                                                 |
 
-`unikit doctor`가 설정에 적용되는 행을 전부 검사한다 — [개발 허들 가이드](development-hurdles.ko.md) 참고.
+`rustra doctor`가 설정에 적용되는 행을 전부 검사한다 — [개발 허들 가이드](development-hurdles.ko.md) 참고.
 
 ---
 
 ## 1. 설치
 
-### 가장 빠른 시작 — `unikit init --setup`
+### 가장 빠른 시작 — `rustra init --setup`
 
 Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령을 실행한다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 init my-project --setup
-# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.13.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
+# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
 ```
 
 프로젝트 생성 → 클라이언트 생성 → 의존성 설치 → Rust 빌드 → `echo` 데모 호출까지
@@ -54,13 +54,13 @@ cd my-project
 bun run start
 ```
 
-`start`는 `unikit setup --config unikit.json --run`을 실행한다. `bun run setup`은
+`start`는 `rustra setup --config unikit.json --run`을 실행한다. `bun run setup`은
 같은 준비를 수행하되 `demo`를 실행하지 않는다. 실패하면 오류를 해결하고 출력된
 setup 명령으로 재시도한다. `init --force`는 스캐폴드 파일을 의도적으로 교체할 때만 사용한다.
 
 `--setup` 없이 만들었다면 `cd my-project`, `bun install`, `bun run start` 순서로
 시작한다. `unikit.json`과 `demo` 스크립트가 있는 기존 Node/Bun 프로젝트는
-`unikit setup --config unikit.json --run`을 사용할 수 있다.
+`rustra setup --config unikit.json --run`을 사용할 수 있다.
 
 스캐폴드는 Cargo 크레이트, `echo` 명령, `generate` schema probe, `src/index.ts`,
 `unikit.json`, `package.json`, `.gitignore`, `tsconfig.json`을 포함한다.
@@ -103,7 +103,7 @@ TypeScript는 통합 npm 패키지를 한 번 설치한 뒤 필요한 서브패�
 [패키지 통합](migrations/package-consolidation.ko.md)을 참고한다.
 
 ```bash
-bun add @unikit-bridge/rustra@0.13.0
+bun add @unikit-bridge/rustra@0.15.0
 ```
 
 ### 모노레포 / workspace에서 사용
@@ -252,7 +252,7 @@ fn main() -> Result<()> {
 
 ### 2-4. TypeScript 생성
 
-한 커맨드로 전 표면을 렌더링한다: `bun run codegen` (즉 `unikit codegen --config unikit.json`).
+한 커맨드로 전 표면을 렌더링한다: `bun run codegen` (즉 `rustra codegen --config unikit.json`).
 Rust 쪽 역할은 계약 발행까지다 — `src/bin/generate.rs`가 `schema.json`만 쓰고, TS/C++ 산출물은
 CLI가 이 파일에서 렌더링한다. 생성 코드의 단일 진실원이 유지된다. 이것이 calculator의 실제
 프로브 bin이며 `UNIKIT_SCHEMA_OUT`를 존중한다 — 환경 변수가 있으면 그 디렉토리 안에
@@ -815,7 +815,7 @@ export const SCHEMA_VERSION = 1;
 
 ### Node
 
-`unikit.json`에 Node 블록을 추가한다 — `unikit init`은 같은 블록을
+`unikit.json`에 Node 블록을 추가한다 — `rustra init`은 같은 블록을
 `output: ./src/generated` 로 스캐폴드한다(`src/index.ts` 기준 import는 `./generated/...`).
 
 ```json
@@ -833,7 +833,7 @@ const result = await addNumbers({ a: 20, b: 22 });
 Cargo target을 찾는다. 배포 디렉터리가 다르면 `UNIKIT_NODE_BINARY`를 지정한다.
 표준 runtime은 `{command, args}` → `{ok, result}` one-shot stdio protocol을 구현해야
 한다. 여기에 `__unikit_contract` 예약 명령이 현재 계약 해시를 문자열로 반환해야
-생성 Node 진입점의 fail-fast 검사가 통과한다. calculator와 `unikit init` 스캐폴드의
+생성 Node 진입점의 fail-fast 검사가 통과한다. calculator와 `rustra init` 스캐폴드의
 `run_invoke_stdio`가 참조 구현이다 — 아래가 그 스캐폴드를 일반화한 완전한 최소
 `src/main.rs`다(약 30줄):
 
@@ -988,8 +988,8 @@ RN JSI `invokeTyped` 진입을 직접 호출한다. 해당 형태 밖의 명령�
 `commands.ts` 경로를 유지한다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json
-bunx --bun @unikit-bridge/rustra@0.13.0 codegen --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.15.0 codegen --config unikit.json
 ```
 
 **TypeScript 측 사용:**
@@ -1165,17 +1165,17 @@ my-app/
 // package.json
 {
   "scripts": {
-    "doctor": "unikit doctor --config unikit.json",
-    "codegen": "unikit codegen --config unikit.json",
-    "codegen:check": "unikit codegen --config unikit.json --check",
+    "doctor": "rustra doctor --config unikit.json",
+    "codegen": "rustra codegen --config unikit.json",
+    "codegen:check": "rustra codegen --config unikit.json --check",
     "build:ts": "tsc",
     "build": "bun run codegen && bun run build:ts",
-    "dev": "unikit dev --config unikit.json"
+    "dev": "rustra dev --config unikit.json"
   }
 }
 ```
 
-`dev` 스크립트는 `unikit dev --config unikit.json`을 쓴다 — `unikit init`이 만드는
+`dev` 스크립트는 `rustra dev --config unikit.json`을 쓴다 — `rustra init`이 만드는
 스캐폴드와 동일하며, Rust 소스 변경까지 감시해 schema 재생성 + TS 재생성을 한 번에
 처리한다. 스키마 크레이트 외에 설정된 호스트 크레이트도 감시하고, reload 성공은 설정된
 Node·Bun 런타임 프로듀서 재빌드가 끝난 뒤에만 보고된다 — 런타임 빌드가 실패하면 reload 를
@@ -1294,7 +1294,7 @@ try {
 #### 타입화 에러 가드 (Rust 측에서 에러 코드를 선언한 경우)
 
 문자열 비교는 오타를 못 잡는다. Rust 커맨드가 도메인 에러 코드를 선언하면(참조:
-[Rust API 가이드 — 커맨드별 에러 코드 선언](./rust-api-guide.ko.md)) `unikit codegen`이
+[Rust API 가이드 — 커맨드별 에러 코드 선언](./rust-api-guide.ko.md)) `rustra codegen`이
 `generated/errors.ts`에 커맨드별 가드도 함께 생성한다. 가드로 잡으면 code가 리터럴
 유니언으로 좁혀져 코드 오타가 컴파일 에러로 바뀐다:
 
@@ -1374,7 +1374,7 @@ Package::builder("id").command_fn(fn).build()
 package.generate_typescript()?.write_schema_to_dir("generated")   (schema.json 만)
         |
         v
-unikit codegen --config unikit.json                                (TS CLI 가 전 표면 렌더링)
+rustra codegen --config unikit.json                                (TS CLI 가 전 표면 렌더링)
         |
         v
 generated/

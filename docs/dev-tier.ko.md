@@ -9,9 +9,9 @@ unikit의 계약은 릴리스 시점에 얼어붙는다 — schema.json, 생성 
 
 | 장치                                                                    | 개발 중                        | 릴리스 벽                                                           |
 | ----------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------- |
-| [`invokeLoose`](#invokeloose-커맨드-프로토타이핑) — 이름 기반 즉석 호출 | 어떤 커맨드든 문자열 키로 호출 | 고빈도 명령은 `unikit codegen`으로 정적 승격 권장(Tier 3 JSON 비용) |
+| [`invokeLoose`](#invokeloose-커맨드-프로토타이핑) — 이름 기반 즉석 호출 | 어떤 커맨드든 문자열 키로 호출 | 고빈도 명령은 `rustra codegen`으로 정적 승격 권장(Tier 3 JSON 비용) |
 | 런타임 커맨드 등록 — `Package::register` (debug 빌드)                   | Rust 핸들러를 즉석 등록        | release 빌드는 freeze — 선언 기반 재작성                            |
-| [디바이스 토큰 실험](#디바이스-토큰-실험) — 카탈로그 밖 토큰            | debug 빌드는 경고 후 수용      | release 빌드는 등록 시점 패닉 + `unikit doctor` fail 검사 (이중 벽) |
+| [디바이스 토큰 실험](#디바이스-토큰-실험) — 카탈로그 밖 토큰            | debug 빌드는 경고 후 수용      | release 빌드는 등록 시점 패닉 + `rustra doctor` fail 검사 (이중 벽) |
 | [`test:fast`](#게이트-프로파일) — 빠른 검증 루프                        | 컴파일 정합 + 코드젠 유닛      | 풀 배터리는 CI/PR 그대로                                            |
 
 ## invokeLoose 커맨드 프로토타이핑
@@ -22,7 +22,7 @@ unikit의 계약은 릴리스 시점에 얼어붙는다 — schema.json, 생성 
 Tier 3(JSON) 폴백 체인을 이미 판정한다.
 
 ```ts
-import { invokeLoose } from '@unikit-bridge/types';
+import { invokeLoose } from '@unikit-bridge/rustra/types';
 
 // 반환 타입 기본값은 unknown — 호출자가 좁힌다.
 const info = await invokeLoose<{ os: string }>(engine, 'platformNativeInfo');
@@ -38,7 +38,7 @@ const info = await invokeLoose<{ os: string }>(engine, 'platformNativeInfo');
    코덱이 없으면 Tier 3 JSON 경로로 동작한다.
 
 정적 승격 시점 — 커맨드의 입력·출력 타입이 안정되고 호출 빈도가 올라가면 평소처럼
-`unikit codegen`을 돌려 타입화 클라이언트로 옮긴다. Tier 3 JSON 폴백은 JSON
+`rustra codegen`을 돌려 타입화 클라이언트로 옮긴다. Tier 3 JSON 폴백은 JSON
 직렬화 비용을 지불하므로 고빈도·대용량 페이로드 명령은 정적 경로가 맞다(비용 근거는
 [벤치마크](benchmarks.md) 참조).
 
@@ -52,7 +52,7 @@ const info = await invokeLoose<{ os: string }>(engine, 'platformNativeInfo');
    `devices`로 흐른다.
 2. **코드젠은 마커와 함께 렌더** — 생성 `devices.ts`의 유니언·상수에 미지 토큰이
    포함되고, 유니언 아래에 "카탈로그 밖 토큰" 마커 주석이 붙는다.
-3. **릴리스 벽 2중** — `unikit doctor`의 `codegen.device_catalog` 검사가 미지
+3. **릴리스 벽 2중** — `rustra doctor`의 `codegen.device_catalog` 검사가 미지
    토큰을 **fail**로 보고하고, release 빌드는 등록 시점에 패닉한다. 릴리스하려면
    카탈로그 토큰으로 교체하거나 unikit 카탈로그 확장 릴리스를 기다린다
    ([플랫폼 권한 교차표](platform-permissions.md) 갱신 동반).
@@ -76,11 +76,11 @@ Rust 동작 검증은 개발 중 `cargo test -p unikit-bridge <필터>`로 필�
 ## 범위 밖
 
 - **네이티브 hot-core** — 네이티브(wasm 아님) dev 경로는 별개의 실험
-  메커니즘이다: `unikit dev`가 코어를 cdylib 으로 빌드하고 실행 중인 호스트가
+  메커니즘이다: `rustra dev`가 코어를 cdylib 으로 빌드하고 실행 중인 호스트가
   재시작 없이 스왑한다
   ([hot-core 설계](dev/plans/2026-09-09-native-hot-core-design.md),
   [용어집](glossary.ko.md)).
-- **`unikit codegen --from-live`** — live 레지스트리 덤프에서 `#[command]` 골격을
+- **`rustra codegen --from-live`** — live 레지스트리 덤프에서 `#[command]` 골격을
   뽑아주는 승격 스캐폴딩은 후속 슬라이스다(설계:
   [dev-tier 설계](dev/plans/2026-09-08-dev-tier-design.md) G절).
 - **RN 번들 서브셋**(`registry.commands`) — 같은 Tier 3 방향의 별개 트랙

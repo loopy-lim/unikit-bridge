@@ -28,7 +28,7 @@ priority: high
 - [ ] `allOf`(intersection → `A & B`)와 integer enum(`1 | 2 | 3`)이 코드젠에서 지원된다 (Rust bin + TS CLI 양쪽, dual-path 일치)
 - [ ] postcard 필드 순서(알파벳) 위반이 빌드 타임에 경고된다
 - [ ] auth/streaming 예제의 `generated/`가 재생성되어 calculator/crud와 동일한 산출물 구조를 가진다
-- [ ] `unikit init` 템플릿이 현재 발행 버전(0.1.3)을 참조한다
+- [ ] `rustra init` 템플릿이 현재 발행 버전(0.1.3)을 참조한다
 - [ ] `docs/dev/internal/codegen.md` 제한사항 표가 갱신된다 (allOf/integer enum 해소, 낡은 oneOf/const 행 정정)
 
 ### WS2 — API 문서 정합성 (HIGH)

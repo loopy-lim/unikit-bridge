@@ -1,6 +1,6 @@
 {
   "name": "@unikit-bridge/rustra",
-  "version": "0.13.0",
+  "version": "0.15.0",
   "description": "Unikit bridge runtime adapters, React hooks, testing/devtools helpers, and CLI — one Rust core generating type-safe TypeScript clients for Node, Bun, Tauri, and React Native over a compact binary wire.",
   "license": "MIT",
   "type": "module",
@@ -10,13 +10,13 @@
   "sideEffects": false,
   "unikitTemplate": {
     "cargoRange": "^0.13.0",
-    "npmRange": "^0.13.0"
+    "npmRange": "^0.15.0"
   },
   "engines": {
     "node": ">=18"
   },
   "bin": {
-    "unikit": "./dist/cli/index.js"
+    "rustra": "./dist/cli/index.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

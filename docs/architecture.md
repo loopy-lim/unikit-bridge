@@ -4,7 +4,7 @@ English | [한국어](./architecture.ko.md)
 
 ## Overview
 
-unikit is a bridge framework that automatically generates a host-neutral TypeScript client once you define a Rust package. You write command functions on the Rust side and register them with a `Package`; the Rust probe publishes `schema.json` (`write_schema_to_dir`), and `unikit codegen` renders the TypeScript type definitions and command helper functions from that single file. The generated TypeScript code depends on no runtime (Node.js, Bun, Tauri, React Native); each host adapter receives an injected transport and wraps it behind the `EngineClient` interface.
+unikit is a bridge framework that automatically generates a host-neutral TypeScript client once you define a Rust package. You write command functions on the Rust side and register them with a `Package`; the Rust probe publishes `schema.json` (`write_schema_to_dir`), and `rustra codegen` renders the TypeScript type definitions and command helper functions from that single file. The generated TypeScript code depends on no runtime (Node.js, Bun, Tauri, React Native); each host adapter receives an injected transport and wraps it behind the `EngineClient` interface.
 
 ---
 
@@ -34,7 +34,7 @@ unikit is a bridge framework that automatically generates a host-neutral TypeScr
  │                                                                     │
  │  generated.write_schema_to_dir("./generated")                       │
  │                                                                     │
- │  unikit codegen  →  renders types.ts / commands.ts / contract.ts    │
+ │  rustra codegen  →  renders types.ts / commands.ts / contract.ts    │
  │                      (+ Frame codecs: own frames, postcard payloads)│
  └─────────────────────────────────────────────────────────────────────┘
                               │
@@ -97,13 +97,13 @@ and only when a native cancellation handle exists, does it propagate into Rust.
 ### Command Helper Usage Example
 
 Each command helper generated in `commands.ts` does not take an engine directly —
-it calls the generated paths from `@unikit-bridge/types` (`invokeGenerated*`). The default
+it calls the generated paths from `@unikit-bridge/rustra/types` (`invokeGenerated*`). The default
 platform entry point registers `configureLazy()`, and the first call installs the
 engine exactly once. Manual `configure(engine)` is an explicit override.
 
 ```ts
 // examples/calculator/generated/commands.ts (auto-generated, slightly simplified)
-import { createGeneratedFields2 } from '@unikit-bridge/types';
+import { createGeneratedFields2 } from '@unikit-bridge/rustra/types';
 
 export const addNumbers = createGeneratedFields2<AddNumbersInput, AddNumbersOutput>(
   1,
@@ -119,8 +119,8 @@ Usage example (Tauri):
 ```ts
 // examples/tauri-calculator/src/app.ts
 import { addNumbers } from '../../calculator/generated/commands.js';
-import { createTauriEngine } from '../../../packages/tauri/src/index.js';
-import { configure } from '@unikit-bridge/types';
+import { createTauriEngine } from '../../../packages/rustra/src/tauri/index.js';
+import { configure } from '@unikit-bridge/rustra/types';
 
 const engine = createTauriEngine({ invoke: window.__TAURI__.core.invoke });
 configure(engine); // installs the engine into the global invoke
@@ -192,9 +192,9 @@ Provides the core types and logic.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Package`          | A collection of registered commands. Runtime dispatch via `invoke_json()`, code generation via `generate_typescript()`                                                                                                                                                          |
 | `PackageBuilder`   | Created with `Package::builder(id)`. Register commands with `.command_fn(handler)` / `.command(name, handler)`, then `.build()`                                                                                                                                                 |
-| `GeneratedPackage` | The result of `generate_typescript()`. Holds the `schema_json`, `types_ts`, `commands_ts`, `contract_hash` fields. `write_schema_to_dir()` publishes schema.json (deprecated: `write_to_dir()`, which also regenerated TS surfaces from Rust — `unikit codegen` owns those now) |
+| `GeneratedPackage` | The result of `generate_typescript()`. Holds the `schema_json`, `types_ts`, `commands_ts`, `contract_hash` fields. `write_schema_to_dir()` publishes schema.json (deprecated: `write_to_dir()`, which also regenerated TS surfaces from Rust — `rustra codegen` owns those now) |
 | `UnikitError`      | Implements `Serialize`. `command.not_found`, `command.invalid_args`, `internal` error codes + a `custom(code, message)` constructor + `code()` and `message()` getters                                                                                                          |
-| `build!`           | Provided by `unikit-bridge-macros`. Registers multiple commands in one go as `unikit_bridge::build!("id", fn1, fn2).done()`                                                                                                                                                                   |
+| `build!`           | Provided by `unikit-bridge-macros`. Registers multiple commands in one go as `unikit_bridge::build!("id", fn1, fn2).done()`                                                                                                                                                     |
 | `tauri_support`    | Provided when `cfg(feature = "tauri")` is enabled. `UnikitState`, the single `unikit_dispatch` Tauri command, and the `register()` builder injection function                                                                                                                   |
 | `__private` module | The `CommandInput`, `CommandOutput` sealed traits. Used by the proc macro to verify command type constraints at compile time. Not exposed as public API                                                                                                                         |
 
@@ -238,7 +238,7 @@ examples/
 ├── calculator/                 # basic Rust library example
 │   ├── src/lib.rs              # command definitions + calculator_package() + C FFI entry point
 │   ├── src/main.rs             # stdio entry point + invoke demo (see src/bin/generate.rs for the probe)
-│   └── generated/              # unikit codegen output (from schema.json)
+│   └── generated/              # rustra codegen output (from schema.json)
 │       ├── types.ts            # EngineClient + AddNumbersInput/Output types
 │       ├── commands.ts         # addNumbers() helper
 │       ├── contract.ts         # GENERATED_CONTRACT_HASH constant
@@ -313,7 +313,7 @@ Type conversion rules (`ts_type_from_schema`):
 
 ### File Structure of the Generated Output
 
-Files in the `generated/` directory — `write_schema_to_dir()` writes only `schema.json`; `unikit codegen` renders the rest:
+Files in the `generated/` directory — `write_schema_to_dir()` writes only `schema.json`; `rustra codegen` renders the rest:
 
 | File          | Content                                         | Purpose                                 |
 | ------------- | ----------------------------------------------- | --------------------------------------- |
@@ -592,7 +592,7 @@ The typical development workflow:
    let package = my_package();
    package.generate_typescript()?.write_schema_to_dir("./generated")?;
    # then render the surfaces from schema.json:
-   #   unikit codegen --config unikit.json
+   #   rustra codegen --config unikit.json
    # a `scriptc` section in unikit.json additionally renders the static-link
    # FFI surface (scriptc/ffi.json + scriptc-ffi.d.ts + scriptc-ffi.ts)
 
@@ -613,7 +613,7 @@ generated.write_schema_to_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/generated"))
 ### Experimental: native hot-core dev loop (dylib swap)
 
 The rebuild loop above has an experimental native shortcut: with the `hot-core`
-cargo feature, `unikit dev` (dylib target) builds the core as a cdylib and a
+cargo feature, `rustra dev` (dylib target) builds the core as a cdylib and a
 running host swaps it in without restart — the native (non-wasm) dev path,
 complementary to the wasm dev target. A working setup lives in the
 [tauri-calculator example](../examples/tauri-calculator/README.md); design and

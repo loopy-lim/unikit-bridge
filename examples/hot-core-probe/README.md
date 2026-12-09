@@ -64,7 +64,7 @@ The probe opens the artifact, spawns the watch thread, and polls for 10
 seconds while an external publisher replaces the artifact bytes. Publisher
 contract: **replace by atomic rename, never write in place** — overwriting a
 dylib file that a process has mapped is corruption (`SIGKILL` on
-macOS/iOS, `SIGSEGV` on Android). This mirrors the CLI contract: `unikit dev`
+macOS/iOS, `SIGSEGV` on Android). This mirrors the CLI contract: `rustra dev`
 publishes the gated `-hot-live` artifact through temp-file + rename, which
 preserves the old inode for live mappings.
 
