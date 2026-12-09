@@ -59,7 +59,7 @@ jobs:
       # codegen 은 Rust schema 발행에 cargo run 을, 설정 해석에 cargo-metadata
       # 를 쓴다(packages/rustra/src/cli/cli-codegen.ts) — ts-checks 잡의 codegen-fresh
       # 스텝과 동일한 Rust 툴체인/캐시 요구사항이다.
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.119.0
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:

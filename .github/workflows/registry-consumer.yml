@@ -20,7 +20,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.0
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.119.0
       - name: Verify exact public packages and rollback
         run: node scripts/registry-consumer-gate.mjs --output "$RUNNER_TEMP/unikit-registry/receipt.json"
       - name: Preserve result and logs
