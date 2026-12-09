@@ -4,6 +4,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      workspace-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: chore(deps)
 
@@ -11,6 +20,15 @@ updates:
     directory: /fuzz
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      fuzz-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: chore(deps)
 
@@ -18,6 +36,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      root-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: chore(deps)
 
@@ -25,6 +52,15 @@ updates:
     directory: /site
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      site-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: chore(deps)
 
@@ -32,6 +68,15 @@ updates:
     directory: /examples/react-native-calculator
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      rn-calculator-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: chore(deps)
 
@@ -49,5 +94,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      actions-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: ci(deps)
