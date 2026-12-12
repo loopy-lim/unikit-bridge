@@ -2,17 +2,12 @@
   --line: hsl(var(--border));
   --sub: hsl(var(--muted-foreground));
   --wash: hsl(var(--muted));
-  --link: #006b64;
-  --tint: #e7f6f2;
-  --ink: #293442;
+  --link: hsl(var(--foreground));
+  --tint: hsl(var(--muted));
+  --ink: color-mix(in srgb, var(--link) 85%, var(--paper));
   --paper: hsl(var(--background));
   overflow-wrap: anywhere;
   word-break: keep-all;
-}
-.dark .docs {
-  --link: #64ded5;
-  --tint: #102e30;
-  --ink: #dbe3ec;
 }
 .docs > header,
 .docs form,
