@@ -5,11 +5,11 @@
   "files": [
     {
       "path": "../modules/unikit-bridge/android/build-rust-android.sh",
-      "sha256": "9a18fc307c2397aad2e34fde2cab92c2e182014023f75fd78510b629317bc49e"
+      "sha256": "de40c1f427a12801922284e3d481011a772bc57420fb4914f2f0f7e3f022660a"
     },
     {
       "path": "../modules/unikit-bridge/android/build.gradle",
-      "sha256": "745bc0981da17e42e6a63ef4e115fa6fdea0fb1cc80667337e934ce01d43e933"
+      "sha256": "2b09d13c9702e56e54bfb9fbcd57f405171789d5fd0158a59dc2b655157d1a9e"
     },
     {
       "path": "../modules/unikit-bridge/android/CMakeLists.txt",
