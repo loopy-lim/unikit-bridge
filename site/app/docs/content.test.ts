@@ -28,7 +28,8 @@ test("highlighting keeps code escaped and prose search includes error codes", ()
   const { body } = render("learn", true);
   assert.match(body, /data-label="Rust"/);
   assert.match(body, /class="hljs-keyword"/);
-  assert.match(body.replace(/<[^>]*>/g, ""), /Result&lt;EchoOutput&gt;/);
+  assert.ok(body.includes("&lt;EchoOutput&gt;"));
+  assert.ok(!body.includes("<EchoOutput>"));
   for (const ko of [true, false]) {
     assert.match(render("learn", ko).body, /<details class="answer">/);
     const { sections, body } = render("error-codes", ko);
@@ -39,6 +40,15 @@ test("highlighting keeps code escaped and prose search includes error codes", ()
     assert.equal(rows?.length, 31);
     for (const row of rows) assert.ok(body.includes(`id="${row.id}"`));
     assert.ok(sections.some((section) => section.body.includes("invoke.backpressure")));
+  }
+});
+
+test("document maintenance markers stay out of rendered examples and tables", () => {
+  for (const ko of [true, false]) {
+    for (const path of ["getting-started", "rust-api-guide", "compatibility-matrix"]) {
+      const { lead, body } = render(path, ko);
+      assert.doesNotMatch(lead + body, /docs:sync:|prettier-ignore|release:versions:/);
+    }
   }
 });
 

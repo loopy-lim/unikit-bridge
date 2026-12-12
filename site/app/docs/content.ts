@@ -156,12 +156,26 @@ md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
   const label = languages[tokens[index].info.trim()];
   return typeof label === "string" ? block.replace("<pre>", `<pre data-label="${label}">`) : block;
 };
+const markers = new Set([
+  "<!-- prettier-ignore -->",
+  "<!-- docs:sync:end -->",
+  "<!-- release:versions:begin -->",
+  "<!-- release:versions:end -->",
+]);
+md.block.ruler.before("paragraph", "docs-marker", (state, start, _end, silent) => {
+  const line = state.src.slice(state.bMarks[start], state.eMarks[start]).trim();
+  if (!markers.has(line) && !(line.startsWith("<!-- docs:sync:begin ") && line.endsWith(" -->"))) {
+    return false;
+  }
+  if (!silent) state.line = start + 1;
+  return true;
+});
+
 const cache = new Map<string, ReturnType<typeof parse>>();
 
 function parse(path: string, ko: boolean) {
   const source = readFileSync(join(process.cwd(), "..", filename(path, ko)), "utf8")
     .replace(/^(?:English \| )?\[(?:English|한국어)\]\([^)]+\)(?: \| 한국어)?\s*\n/, "")
-    .replace(/^<!-- .*? -->\s*$/gm, "")
     .replace(/^<a id="[\p{L}\d-]+"><\/a>$/gmu, "");
   const tokens = md.parse(source, {});
   const slugger = new GithubSlugger();
