@@ -5,7 +5,32 @@ import type { navigation } from "./content";
 
 type Pages = ReturnType<typeof navigation>[number]["pages"];
 
+function search(pages: Pages, term: string) {
+  const hits: { href: string; title: string; rank: number; snippet: string }[] = [];
+  function add(page: Pages[number], section?: Pages[number]["sections"][number]) {
+    const heading = (section?.text ?? page.title).toLowerCase();
+    const body = section?.body ?? page.intro;
+    const position = term ? body.toLowerCase().indexOf(term) : -1;
+    const matches = heading.includes(term);
+    if (!matches && position < 0) return;
+    const start = Math.max(0, position - 30);
+    hits.push({
+      href: section ? `${page.href}#${section.id}` : page.href,
+      title: section ? `${page.title} › ${section.text}` : page.title,
+      rank: heading === term ? -1 : matches ? (section ? 1 : 0) : 2,
+      snippet:
+        position < 0 ? "" : `${start ? "…" : ""}${body.slice(start, position + term.length + 55)}`,
+    });
+  }
+  for (const page of pages) {
+    add(page);
+    for (const section of page.sections) add(page, section);
+  }
+  return hits.sort((a, b) => a.rank - b.rank);
+}
+
 export function Search({ ko }: { ko: boolean }) {
+  const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [pages, setPages] = useState<Pages>();
   const [failed, setFailed] = useState(false);
@@ -27,44 +52,16 @@ export function Search({ ko }: { ko: boolean }) {
     function shortcut(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key === "k") {
         event.preventDefault();
-        open();
+        trigger.current?.click();
       }
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  });
-  const term = query.trim().toLowerCase();
-  const hits = pages
-    ?.flatMap((page) => [
-      { href: page.href, title: page.title, text: page.title, body: page.intro },
-      ...page.sections.map((section) => ({
-        href: `${page.href}#${section.id}`,
-        title: `${page.title} › ${section.text}`,
-        text: section.text,
-        body: section.body,
-      })),
-    ])
-    .flatMap((hit) => {
-      const heading = hit.text.toLowerCase().includes(term);
-      const position = term ? hit.body.toLowerCase().indexOf(term) : -1;
-      if (!heading && position < 0) return [];
-      const start = Math.max(0, position - 30);
-      return [
-        {
-          ...hit,
-          rank:
-            hit.text.toLowerCase() === term ? -1 : heading ? (hit.href.includes("#") ? 1 : 0) : 2,
-          snippet:
-            position < 0
-              ? ""
-              : `${start ? "…" : ""}${hit.body.slice(start, position + term.length + 55)}`,
-        },
-      ];
-    })
-    .sort((a, b) => a.rank - b.rank);
+  }, []);
+  const hits = pages && search(pages, query.trim().toLowerCase());
   return (
     <>
-      <button className="docs-search" onClick={open}>
+      <button ref={trigger} className="docs-search" onClick={open}>
         {ko ? "검색" : "Search"} <kbd>⌘ / Ctrl K</kbd>
       </button>
       <dialog ref={dialog} aria-label={label}>
