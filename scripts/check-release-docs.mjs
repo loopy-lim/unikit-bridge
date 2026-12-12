@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 const INSTALL_DOCS = [
   'README.md',
   'README.ko.md',
+  'docs/development-hurdles.md',
+  'docs/development-hurdles.ko.md',
+  'docs/learn.md',
+  'docs/learn.ko.md',
   'docs/getting-started.md',
   'docs/getting-started.ko.md',
 ];

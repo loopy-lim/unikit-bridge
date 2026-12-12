@@ -13,17 +13,17 @@ export function SiteThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ ko = true }: { ko?: boolean }) {
   const { colorScheme, toggleColorScheme } = useUnikitTheme();
   return (
     <Button
       variant="outline"
       size="sm"
       onPress={toggleColorScheme}
-      accessibilityLabel="색 테마 전환"
+      accessibilityLabel={ko ? "색 테마 전환" : "Toggle color scheme"}
       className="site-focusable"
     >
-      {colorScheme === "light" ? "다크" : "라이트"}
+      {colorScheme === "light" ? (ko ? "다크" : "Dark") : (ko ? "라이트" : "Light")}
     </Button>
   );
 }
