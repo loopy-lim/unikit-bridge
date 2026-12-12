@@ -2,18 +2,22 @@
 
 # unikit 시작하기
 
+처음이라면 [첫 Rust 명령 호출하기](learn.ko.md)부터 실습하세요. 이미 프로젝트가 있다면 [어댑터 선택](#4-어댑터-선택-가이드), [TypeScript 통합](#6-생성된-typescript를-프로젝트에-통합하기), [에러 처리](#7-에러-처리)로 바로 이동하세요.
+
 여러 인자와 일반 반환값을 사용하는 API는 [일반 함수 등록](./function-registration.ko.md)을 참고하세요.
 
 > **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 npm 패키지 `@unikit-bridge/rustra@0.15.0`을
 > 대상으로 한다. 네이티브 라이브러리·npm 패키지·생성물을 함께 갱신한다.
 > [패키지 통합](migrations/package-consolidation.ko.md)과 [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
 
-unikit는 Rust 패키지를 한 번 정의하면 Node, Bun, Tauri, React Native 어디에서나 동작하는 TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크다.
+## 10분 요약
 
-이 가이드는 unikit를 처음 사용하는 개발자가 10분 안에 첫 패키지를 만들고 TypeScript 클라이언트를 생성하는 것을 목표로 한다.
+1. [도구를 준비](#전제-조건)한 뒤 [프로젝트를 생성](#1-설치)하고 데모가 반환한 문장을 확인하세요.
+2. [계산기 예제](#2-최소-예제-calculator)에서 두 수를 받는 Rust 명령과 결과 타입을 살펴보세요.
+3. [생성된 함수](#3-생성된-typescript-결과물)를 찾아 Rust의 필드 이름과 TypeScript에서 사용하는 이름을 비교하세요.
+4. 대상 앱에 맞게 [Tauri](extending/tauri-setup.ko.md) 또는 [React Native](extending/react-native-setup.ko.md)를 연결하세요.
 
-> 용어: **unikit**는 프로젝트와 CLI의 이름이고 Rust 크레이트는 **`unikit-bridge`**다.
-> TypeScript는 **`@unikit-bridge/rustra`**의 하위 경로(`/node`, `/types` 등)로 제공한다.
+**이름 구분:** `unikit-bridge`는 Rust 크레이트, `rustra`는 CLI입니다. TypeScript에서는 `@unikit-bridge/rustra`의 하위 경로(`/node`, `/types` 등)를 사용합니다.
 
 ## 전제 조건
 

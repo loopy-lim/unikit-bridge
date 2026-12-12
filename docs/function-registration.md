@@ -2,13 +2,12 @@ English | [한국어](./function-registration.ko.md)
 
 # Register ordinary Rust functions
 
-This API is part of the Rust 0.11 release line. Use the manifest-aligned
-[CLI and runtime versions](compatibility-matrix.md) when generating and running
-the client. Local changes require separate package and native-build verification.
+Already have a function like `add(a, b)`? Register it without a wrapper struct. Choose the method based on what the function returns.
 
-`PackageBuilder::function` accepts a safe synchronous Rust function or closure
-with zero through twelve arguments. It does not require a Unikit macro, an
-input/output wrapper struct, or a `Result` return.
+- **A plain value:** use `.function()` as shown for `add` and `reset` below.
+- **A `Result`:** use `.try_function()`. The `read` example turns a failure into a `read.missing` code that the app can recognize.
+
+Both accept safe synchronous functions or closures with zero through twelve arguments. This API is available since Rust crate version 0.11. Check the [CLI and runtime versions](compatibility-matrix.md) before generating a client.
 
 ```rust
 use unikit_bridge::{Package, UnikitError};

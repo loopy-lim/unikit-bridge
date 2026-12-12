@@ -18,8 +18,7 @@ const CTA_SECONDARY_CLASS =
   "site-focusable inline-flex h-10 items-center justify-center rounded-md border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent";
 
 const GITHUB_URL = "https://github.com/loopy-lim/unikit-bridge";
-const DOCS_URL =
-  "https://github.com/loopy-lim/unikit-bridge/blob/main/docs/getting-started.md";
+const DOCS_URL = "/docs";
 const NPM_URL = "https://www.npmjs.com/package/@unikit-bridge/rustra";
 
 function SiteNav() {
@@ -28,6 +27,7 @@ function SiteNav() {
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <SiteBrand />
         <nav className="flex items-center gap-2.5 text-sm sm:gap-3">
+          <a href={DOCS_URL} className="site-focusable">문서</a>
           <a
             href="#install"
             className="site-focusable text-muted-foreground transition-colors hover:text-foreground"
@@ -76,7 +76,7 @@ function Hero() {
           타입 안전 클라이언트를 각 호스트에 생성합니다.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <a href="#install" className={CTA_PRIMARY_CLASS}>
+          <a href={DOCS_URL} className={CTA_PRIMARY_CLASS}>
             시작하기
           </a>
           <a
@@ -188,10 +188,8 @@ const { sum } = await addNumbers({ a: 42, b: 58 });`}</pre>
           <a
             href={DOCS_URL}
             className={CTA_PRIMARY_CLASS}
-            rel="noreferrer"
-            target="_blank"
           >
-            Getting started
+            첫 명령 실습하기
           </a>
           <a
             href={NPM_URL}
@@ -277,7 +275,7 @@ function LiveSection() {
               <Button
                 size="sm"
                 onPress={() => {
-                  window.open(DOCS_URL, "_blank", "noreferrer");
+                  window.location.assign(DOCS_URL);
                 }}
               >
                 문서 열기

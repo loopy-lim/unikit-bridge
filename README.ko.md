@@ -58,7 +58,7 @@ let package = Package::builder("app.functions")
 - Node N-API Frame 핫 경로: **793,185 ops/s** (원샷 경로 363/s 대비 약 2,188×)
 - React Native: Nitro HybridObject와 **±5%** 이내 패리티 (iOS 시뮬레이터)
 
-처음이라면? [시작하기](docs/getting-started.ko.md)에서 한 명령으로 첫
+처음이라면? [첫 Rust 명령 호출하기](docs/learn.ko.md)에서 한 명령으로 첫
 Rust→TypeScript 호출을 만든다.
 
 ## 작동 방식
@@ -140,7 +140,7 @@ bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   
 ```
 
 → 전체 워크스루: [시작하기 가이드](docs/getting-started.ko.md)
-([10분 요약](docs/getting-started.md#10-minute-summary)).
+([짧은 실습](docs/learn.ko.md)).
 
 ### 설치
 

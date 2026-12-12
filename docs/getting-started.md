@@ -2,6 +2,8 @@ English | [한국어](./getting-started.ko.md)
 
 # Getting Started with unikit
 
+New to unikit? [Call your first Rust command](learn.md). Already have a project? Jump to [choosing an adapter](#4-adapter-selection-guide), [integrating TypeScript](#6-integrating-the-generated-typescript-into-a-project), or [handling errors](#7-error-handling).
+
 For ordinary functions with multiple arguments and plain returns, see [function registration](./function-registration.md).
 
 > **Release versions:** this guide targets Rust crates **0.13.0** and npm package
@@ -10,13 +12,7 @@ For ordinary functions with multiple arguments and plain returns, see [function 
 > [package consolidation](migrations/package-consolidation.md) and
 > [0.11→0.12](migrations/0.11-to-0.12.md).
 
-unikit is a bridge framework that automatically generates a TypeScript client — working on Node, Bun, Tauri, and React Native alike — once you define a Rust package.
-
-This guide aims to get a developer new to unikit building their first package and generating a TypeScript client within 10 minutes.
-
-> Terminology: **unikit** is the project and CLI name; the Rust crate is
-> **`unikit-bridge`**. TypeScript ships as **`@unikit-bridge/rustra`**
-> with subpath exports (`/node`, `/types`, …).
+**Names to know:** `unikit-bridge` is the Rust crate. `rustra` is the CLI. TypeScript imports use subpaths of `@unikit-bridge/rustra`, such as `/node` and `/types`.
 
 ## 10-Minute Summary
 

@@ -2,9 +2,7 @@ English | [한국어](./events-and-channels.ko.md)
 
 # Events and Channels
 
-How to push data from Rust to JS: **events** (one name, many subscribers,
-fire-and-forget) and **channels** (invocation-scoped unicast replies). Both start
-as Rust declarations and end as typed JS — the full flow in one page.
+Who should receive the data? Use an **event** when several views need the same update. Use a **channel** for intermediate results that belong to a single call. If you only need the final result, return it from an ordinary command.
 
 - Working event example: [`examples/streaming`](../examples/streaming/)
 - Channel demo command (`channelDemo`): [`examples/calculator`](../examples/calculator/)

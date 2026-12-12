@@ -1,12 +1,12 @@
 [English](./development-hurdles.md)
 
-# 개발 허들 줄이기
+# 설치와 코드 생성 문제 해결
 
 Unikit는 Rust 명령을 네이티브 코드로 연결하므로 모든 환경 의존성을 없앨 수는
 없습니다. 대신 설치 전에 필요한 도구를 확인하고, Rust schema 생성과 TypeScript/C++
 생성을 한 명령으로 묶으며, 생성물의 동기화를 CI에서 자동으로 검사할 수 있습니다.
 
-이 문서는 Rust 0.13.0과 CLI 0.13.0의 개발 흐름을 설명합니다. JS 패키지는 독립적인
+이 문서는 Rust 크레이트 0.13.0과 CLI 0.15.0을 기준으로 합니다. JS 패키지는 독립적인
 버전 범위를 가지므로 [호환성 표](compatibility-matrix.ko.md), 프로젝트 lockfile과 생성된
 manifest를 함께 확인해야 합니다. setup 완료와 registry 발행·실기기 검증은 별도입니다.
 
@@ -14,9 +14,9 @@ manifest를 함께 확인해야 합니다. setup 완료와 registry 발행·실�
 
 | 형태                                                                  | 언제                                         |
 | --------------------------------------------------------------------- | -------------------------------------------- |
-| `bunx --bun @unikit-bridge/rustra@0.13.0 <cmd>`                       | 명시한 CLI 버전으로 일회성 실행              |
-| `bun add -d @unikit-bridge/rustra@0.13.0` + `bunx --bun unikit <cmd>` | 패키지 스크립트로 CLI 명령을 돌리는 프로젝트 |
-| `bun i -g @unikit-bridge/rustra@0.13.0` + `unikit <cmd>`              | 드물게 — 전역 바이너리가 필요한 머신만       |
+| `bunx --bun @unikit-bridge/rustra@0.15.0 <cmd>`                       | 명시한 CLI 버전으로 일회성 실행              |
+| `bun add -d @unikit-bridge/rustra@0.15.0` + `bunx --bun rustra <cmd>` | 패키지 스크립트로 CLI 명령을 돌리는 프로젝트 |
+| `bun i -g @unikit-bridge/rustra@0.15.0` + `rustra <cmd>`              | 드물게 — 전역 바이너리가 필요한 머신만       |
 
 `rustra init`이 만드는 패키지 스크립트(`bun run doctor`, `bun run codegen`, …)는
 디펜던시 형태를 쓰고, CI와 문서 예제는 `bunx` 형태를 쓴다. 모든 명령은
@@ -40,7 +40,7 @@ UI가 네이티브 빌드를 기다릴 필요는 없다. `@unikit-bridge/rustra/
 커맨드 헬퍼가 그대로 동작하고 Rust 툴체인이 필요 없다:
 
 ```bash
-bun add @unikit-bridge/rustra
+bun add @unikit-bridge/rustra@0.15.0
 ```
 
 ```ts
@@ -84,8 +84,8 @@ mock은 비정상 경로도 커버한다:
 새 Node 프로젝트는 한 명령으로 첫 Rust 호출까지 실행합니다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 init my-project --setup
-# Bun FFI: bunx --bun @unikit-bridge/rustra@0.13.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
+# Bun FFI: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
 ```
 
 수정 후에는 `cd my-project`와 `bun run start`로 생성·설치·빌드·데모를 반복합니다.
@@ -112,9 +112,9 @@ RN/Tauri 앱은 `--run` 없이 setup을 실행하고 안내된 네이티브 작�
 `doctor`는 설치나 파일 변경 없이 현재 호스트를 진단합니다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json --format json
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json --strict
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --format json
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --strict
 ```
 
 Rust MSRV 1.88+, Cargo, 설정된 Cargo manifest와 Rust target을 확인합니다.
@@ -357,7 +357,7 @@ Android/iOS 앱 시작, native 이벤트 스케줄링, 실제 소비자의 Rust 
 정보를 함께 남기면 소스 코드까지 내려가지 않고도 진단할 수 있습니다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json --format json > unikit-doctor.json
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --format json > unikit-doctor.json
 bun run codegen:check
-bunx --bun @unikit-bridge/rustra@0.13.0 diff --old generated/schema.v1.json --new generated/schema.json
+bunx --bun @unikit-bridge/rustra@0.15.0 diff --old generated/schema.v1.json --new generated/schema.json
 ```

@@ -2,9 +2,14 @@
 
 # unikit-bridge 아키텍처
 
+TypeScript는 Rust 함수의 인자를 어떻게 알고, 호출은 어떻게 Rust까지 도달할까요? 타입을 만드는 단계와 명령을 실행하는 단계를 나눠서 살펴봅니다.
+
 ## 개요
 
-unikit는 Rust 패키지를 한 번 정의하면 host-neutral TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크다. Rust 측에서 command 함수를 작성하고 `Package`로 등록하면, Rust 프로브가 `schema.json`을 발행(`write_schema_to_dir`)하고 `rustra codegen`이 그 단일 파일에서 TypeScript 타입 정의와 command helper 함수를 렌더링한다. 생성된 TypeScript 코드는 어떤 런타임(Node.js, Bun, Tauri, React Native)에도 종속되지 않으며, 각 host adapter가 transport를 주입받아 `EngineClient` 인터페이스로 래핑하는 방식으로 동작한다.
+1. **생성할 때:** Rust 함수를 `Package`에 등록하면 프로브가 `write_schema_to_dir`로 `schema.json`을 씁니다. `rustra codegen`은 이 파일을 읽고 TypeScript 타입과 호출 함수를 만듭니다.
+2. **실행할 때:** 생성된 함수는 `EngineClient`에 명령을 넘깁니다. Node, Bun, Tauri, React Native 어댑터가 각각의 전송 방식으로 Rust와 통신합니다.
+
+필드를 바꿨는데 편집기에 이전 타입이 보인다면 생성 단계를 확인하세요. 타입은 맞지만 특정 호스트에서만 호출에 실패한다면 해당 어댑터의 설정부터 확인하세요.
 
 ---
 

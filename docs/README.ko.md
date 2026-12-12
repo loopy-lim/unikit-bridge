@@ -4,17 +4,23 @@
 
 unikit는 Rust 패키지를 한 번 정의하면 host-neutral TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크다.
 
+## 배우기
+
+1. [첫 Rust 명령 호출하기](learn.ko.md) — 메시지를 보내고, Rust 코드를 바꿔 결과를 확인하세요.
+2. [계산기 만들기](getting-started.ko.md#2-최소-예제-calculator) — 입력과 출력 타입을 직접 정의하세요.
+3. [이벤트와 채널](events-and-channels.ko.md) — 작업이 끝나기 전에 진행 상황을 전달하세요.
+
 ## 목적별 시작 경로
 
-- **Tauri 앱 개발:** [10분 요약](getting-started.md#10분-요약) 후 [Tauri 설정](extending/tauri-setup.md)을 따르세요.
-- **React Native 앱 개발:** [10분 요약](getting-started.md#10분-요약) 후 [React Native 설정](extending/react-native-setup.ko.md)을 따르세요.
-- **Node/Bun 성능 최적화:** [10분 요약](getting-started.md#10분-요약) 후 [transport 선택](extending/transport-guide.md)과 [벤치마크](benchmarks.md)를 확인하세요.
+- **Node 또는 Bun:** [프로젝트 만들기](getting-started.ko.md#1-설치) → [전송 방식 선택](extending/transport-guide.ko.md) → [벤치마크 읽기](benchmarks.ko.md)
+- **데스크톱 앱:** [기존 Tauri 앱 연결](extending/tauri-setup.ko.md) → [플랫폼 권한 확인](platform-permissions.ko.md)
+- **모바일 앱:** [React Native 설정](extending/react-native-setup.ko.md) → [호스트별 기능 비교](compatibility-matrix.ko.md)
 
 ## 사용자 문서
 
-- [시작하기](getting-started.md) · [아키텍처](architecture.md) · [이벤트와 채널](events-and-channels.md)
-- [개발 허들](development-hurdles.md) · [Rust API](rust-api-guide.md) · [호환성](compatibility-matrix.md)
-- [마이그레이션](migration-guide.md) · [오류 코드](error-codes.md) · [함수 등록](function-registration.md)
+- **API 찾기:** [Rust 매크로와 빌더](rust-api-guide.ko.md) · [일반 함수 등록](function-registration.ko.md) · [타입 매핑](getting-started.ko.md#8-typescript-타입-매핑)
+- **문제 해결:** [설치와 코드 생성](development-hurdles.ko.md) · [오류 코드](error-codes.ko.md) · [계약 변경](migration-guide.ko.md)
+- **동작 원리:** [아키텍처](architecture.ko.md) · [와이어 포맷](wire-format.ko.md) · [용어집](glossary.ko.md)
 
 계획·리서치·PR 메모·내부 문서·Superpowers 산출물은 [docs/dev](dev/README.md)에 보관하며 방문자 문서에는 포함하지 않습니다.
 

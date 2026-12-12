@@ -1,18 +1,18 @@
 English | [한국어](./development-hurdles.ko.md)
 
-# Reducing development hurdles
+# Troubleshoot setup and code generation
 
 Unikit connects Rust commands to native code, so it cannot remove every environment dependency. Instead, it can check the required tools before installation, bundle Rust schema generation and TypeScript/C++ generation into one command, and automatically verify generated output sync in CI.
 
-This guide describes the Rust 0.13.0 and CLI 0.13.0 workflow. JS packages have independent version ranges; check the [compatibility table](compatibility-matrix.md), project lockfile and generated manifest together. Setup success, registry publication, and physical-device acceptance are separate checks.
+This guide uses Rust crate version 0.13.0 and CLI version 0.15.0. JS packages have independent version ranges; check the [compatibility table](compatibility-matrix.md), project lockfile and generated manifest together. Setup success, registry publication, and physical-device acceptance are separate checks.
 
 ## Running the CLI — three standard forms
 
 | Form                                                                  | When                                                 |
 | --------------------------------------------------------------------- | ---------------------------------------------------- |
-| `bunx --bun @unikit-bridge/rustra@0.13.0 <cmd>`                       | one-off execution with an explicit CLI version       |
-| `bun add -d @unikit-bridge/rustra@0.13.0` + `bunx --bun unikit <cmd>` | projects running CLI commands as package scripts     |
-| `bun i -g @unikit-bridge/rustra@0.13.0` + `unikit <cmd>`              | rarely — only for machines that need a global binary |
+| `bunx --bun @unikit-bridge/rustra@0.15.0 <cmd>`                       | one-off execution with an explicit CLI version       |
+| `bun add -d @unikit-bridge/rustra@0.15.0` + `bunx --bun rustra <cmd>` | projects running CLI commands as package scripts     |
+| `bun i -g @unikit-bridge/rustra@0.15.0` + `rustra <cmd>`              | rarely — only for machines that need a global binary |
 
 `rustra init` scaffolds package scripts (`bun run doctor`, `bun run codegen`, …)
 that use the dependency form; CI and docs examples use the `bunx` form. All
@@ -36,7 +36,7 @@ The UI does not have to wait for a native build. `@unikit-bridge/rustra/testing`
 and the generated command helpers run unchanged, no Rust toolchain involved:
 
 ```bash
-bun add @unikit-bridge/rustra
+bun add @unikit-bridge/rustra@0.15.0
 ```
 
 ```ts
@@ -80,8 +80,8 @@ nothing else in app code changes.
 Start a Node project and make its first Rust call in one command:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 init my-project --setup
-# Bun FFI: bunx --bun @unikit-bridge/rustra@0.13.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
+# Bun FFI: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
 ```
 
 After editing, use `cd my-project` and `bun run start` to repeat generation,
@@ -109,9 +109,9 @@ For RN/Tauri apps, use setup without `--run` and finish the printed native app s
 `doctor` diagnoses the current host without installing anything or changing files.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json --format json
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json --strict
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --format json
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --strict
 ```
 
 It checks Rust MSRV 1.88+, Cargo, the configured Cargo manifest and Rust target.
@@ -275,7 +275,7 @@ consumer's Rust FFI lifecycle.
 The 0.x API can still change, so run `doctor`, `codegen:check`, and `rustra diff` together in CI and lock the CLI/Rust/adapter versions separately. When reproducing an issue, leaving the following information behind makes diagnosis possible without descending into the source code.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 doctor --config unikit.json --format json > unikit-doctor.json
+bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --format json > unikit-doctor.json
 bun run codegen:check
-bunx --bun @unikit-bridge/rustra@0.13.0 diff --old generated/schema.v1.json --new generated/schema.json
+bunx --bun @unikit-bridge/rustra@0.15.0 diff --old generated/schema.v1.json --new generated/schema.json
 ```
