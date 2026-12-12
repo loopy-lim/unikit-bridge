@@ -9,7 +9,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "@unikit-bridge/ui";
-import { SiteBrand, RustraMark } from "./brand";
+import { SiteBrand } from "./brand";
+import { PrismHero } from "./prism";
 import { ThemeToggle } from "./site-theme";
 
 const CTA_PRIMARY_CLASS =
@@ -26,7 +27,7 @@ function SiteNav() {
     <header className="border-b border-border/80">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <SiteBrand />
-        <nav className="flex items-center gap-2.5 text-sm sm:gap-3">
+        <nav aria-label="주요 메뉴" className="flex items-center gap-2.5 text-sm sm:gap-4">
           <a href={DOCS_URL} className="site-focusable">문서</a>
           <a
             href="#install"
@@ -38,7 +39,7 @@ function SiteNav() {
             href="#why"
             className="site-focusable hidden text-muted-foreground transition-colors hover:text-foreground sm:inline"
           >
-            왜 rustra
+            동작 원리
           </a>
           <a
             href={GITHUB_URL}
@@ -55,61 +56,22 @@ function SiteNav() {
   );
 }
 
-function Hero() {
-  return (
-    <section className="border-b border-border/60 py-14 sm:py-16 lg:py-20">
-      <div className="site-hero-in mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-4 sm:gap-5">
-          <RustraMark
-            size={96}
-            className="size-16 sm:size-20 md:size-24"
-          />
-          <p className="site-display text-5xl font-semibold tracking-tight text-foreground sm:text-6xl md:text-7xl">
-            rustra
-          </p>
-        </div>
-        <h1 className="mt-4 max-w-3xl text-xl font-medium leading-snug tracking-tight text-foreground sm:text-2xl md:text-3xl">
-          한 Rust 코어 → Node, Bun, Tauri, React Native.
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          컴팩트 바이너리 와이어와 CI 계약 게이트로, 스키마 깨짐을 막으면서
-          타입 안전 클라이언트를 각 호스트에 생성합니다.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <a href={DOCS_URL} className={CTA_PRIMARY_CLASS}>
-            시작하기
-          </a>
-          <a
-            href={GITHUB_URL}
-            className={CTA_SECONDARY_CLASS}
-            rel="noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function ValueSection() {
   return (
     <section
       id="why"
-      className="scroll-mt-20 border-b border-border/60 py-14 sm:py-16 lg:py-20"
+      className="scroll-mt-20 py-14 sm:py-16 lg:py-20"
     >
-      <div className="site-section-in mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="site-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          정의는 한 번, 호출은 어디서나
+          Rust 명령이 TypeScript 함수가 되기까지
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Rust에서{" "}
           <code className="site-mono text-[0.95em]">#[command]</code>로
-          정의하면{" "}
+          등록하면{" "}
           <code className="site-mono text-[0.95em]">rustra codegen</code>이
-          플랫폼별 타입 안전 클라이언트를 만듭니다. 같은 계약, 같은 Frame
-          와이어.
+          플랫폼별 클라이언트를 만듭니다. 함수의 입력과 반환 타입은 Rust 스키마에서 가져옵니다.
         </p>
         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
           <FeatureCard
@@ -159,7 +121,7 @@ function InstallSection() {
   return (
     <section
       id="install"
-      className="scroll-mt-20 border-b border-border/60 py-14 sm:py-16 lg:py-20"
+      className="scroll-mt-20 py-14 sm:py-16 lg:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="site-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -172,12 +134,12 @@ function InstallSection() {
           <div>
             <p className="mb-2 text-sm font-medium text-foreground">CLI</p>
             <pre className="site-mono overflow-x-auto rounded-md border border-border bg-muted p-4 text-xs text-foreground">
-              bun add -g @unikit-bridge/rustra{"\n"}rustra codegen
+              bunx --bun @unikit-bridge/rustra@0.15.0 init my-core --host node --setup
             </pre>
           </div>
           <div>
             <p className="mb-2 text-sm font-medium text-foreground">
-              TypeScript 호출
+              계산기 예제의 TypeScript 호출
             </p>
             <pre className="site-mono overflow-x-auto rounded-md border border-border bg-muted p-4 text-xs text-foreground">{`import { addNumbers } from './generated/node.js';
 
@@ -309,10 +271,10 @@ function Footer() {
 
 export function LandingPage() {
   return (
-    <div className="site-canvas">
+    <div className="prism-page">
       <SiteNav />
       <main>
-        <Hero />
+        <PrismHero />
         <ValueSection />
         <InstallSection />
         <LiveSection />

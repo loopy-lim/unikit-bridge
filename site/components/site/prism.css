@@ -1,0 +1,109 @@
+.prism-page {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  min-height: 100dvh;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.prism-page > header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--color-background) 95%, transparent);
+  backdrop-filter: blur(12px);
+}
+.prism-page > header > div, .prism-page main > section:not(.prism-intro) > div { padding-inline: clamp(1.25rem, 4vw, 3rem); }
+.prism-page main > section:not(.prism-intro) { border-top: 1px solid var(--color-border); }
+.prism-page main > section { scroll-margin-top: 4.5rem; }
+.prism-page main h2 { font-weight: 750; letter-spacing: -.045em; }
+.prism-page main pre { background: #111215; color: #f7f7f8; line-height: 1.75; }
+.prism-intro { max-width: 80rem; margin-inline: auto; padding: 2rem clamp(1.25rem, 4vw, 3rem) 2.5rem; }
+.prism-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: clamp(28rem, 42vw, 36rem);
+}
+.prism-links, .prism-actions, .prism-links a, .prism-actions a { display: flex; align-items: center; }
+.prism-links, .prism-actions { flex-wrap: wrap; gap: .6rem 1.25rem; }
+.prism-links a { gap: .5rem; min-height: 2rem; font-size: .875rem; font-weight: 550; }
+.prism-links a + a { color: var(--color-muted-foreground); }
+.prism-links a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.prism-stage h1 {
+  margin: 1.25rem 0 1.4rem;
+  font-size: clamp(2.5rem, 4.6vw, 4rem);
+  line-height: 1.18;
+  letter-spacing: -.062em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.prism-stage p { max-width: 29em; font-size: clamp(1rem, 1.35vw, 1.125rem); line-height: 1.75; letter-spacing: -.02em; color: color-mix(in srgb, currentColor 76%, transparent); text-wrap: balance; }
+.prism-stage :is(h1, p) { word-break: keep-all; }
+.prism-actions { margin-top: 2rem; gap: .8rem; }
+.prism-actions a { min-height: 3rem; padding: .7rem 1.35rem; gap: .6rem; border-radius: .55rem; font-size: .95rem; font-weight: 650; }
+.prism-actions a:first-child { background: var(--color-foreground); color: var(--color-background); }
+.prism-actions a:first-child:hover { opacity: .86; }
+.prism-actions a + a { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+.prism-actions a + a:hover { background: var(--color-muted); }
+.prism-stack { display: block; position: relative; isolation: isolate; border-radius: 1rem; }
+.prism-object { display: grid; pointer-events: none; }
+.prism-stack img { grid-area: 1/1; width: 100%; height: auto; pointer-events: none; }
+.prism-stack img:nth-child(3) { translate: 0 -14%; filter: brightness(.75) contrast(1.14); }
+.prism-stack img:last-child { width: 32%; place-self: center; translate: 0 -53%; filter: drop-shadow(0 5px 5px #0008); }
+.dark .prism-stack { background: radial-gradient(closest-side, #ffffff22, transparent); }
+.prism-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+.prism-paths a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(4rem, 7.5vw, 6.25rem);
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: .5rem .75rem;
+  padding: clamp(1rem, 1.75vw, 1.5rem);
+  min-height: 9rem;
+  border: 1px solid var(--color-border);
+  border-radius: .85rem;
+  background: color-mix(in srgb, var(--color-muted) 28%, var(--color-background));
+}
+.prism-paths a:is(:hover,:focus-visible) { border-color: var(--color-muted-foreground); background: var(--color-muted); }
+.prism-paths strong { display: flex; align-items: center; gap: .4rem; font-size: 1.18rem; letter-spacing: -.035em; }
+.prism-paths strong svg { flex: none; }
+.prism-paths .path-art { width: 100%; grid-area: 1 / 2 / 3 / 3; align-self: center; transform: rotate(-9deg); color: color-mix(in srgb, var(--color-foreground) 85%, transparent); }
+.prism-paths span { color: color-mix(in srgb, var(--color-foreground) 70%, var(--color-background)); font-size: .925rem; line-height: 1.6; text-wrap: balance; }
+.prism-intro a:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .prism-object { transform: perspective(70rem) var(--tilt, rotateX(0deg) rotateY(0deg)); transition: transform .22s ease-out; }
+  .prism-stack img, .prism-paths svg, .prism-actions svg { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+  .prism-actions a:is(:hover,:focus-visible) svg { transform: translateX(4px); }
+  .prism-paths a { transition: background .2s, border-color .2s; }
+  .prism-stack:is(:hover,:focus-visible) img:nth-child(n+3) { transform: translateY(-5%); }
+  .prism-stack:is(:hover,:focus-visible) img:last-child { transform: translateY(-19%) rotate(5deg); }
+  .prism-stack:is(:hover,:focus-visible) img:first-child { transform: translateY(5%); }
+  .prism-paths a:is(:hover,:focus-visible) strong svg { transform: translate(2px,-2px); }
+  .prism-paths a:is(:hover,:focus-visible) .path-art { transform: rotate(0) scale(1.06); }
+}
+@media (min-width: 48.01rem) and (max-width: 62rem) {
+  .prism-paths a { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; align-content: start; }
+  .prism-paths .path-art { grid-area: 1 / 1; width: 4rem; margin-bottom: .3rem; }
+  .prism-stage h1 { font-size: 4.5vw; }
+  .prism-actions a { font-size: .875rem; padding-inline: 1rem; }
+}
+@media (max-width: 48rem) {
+  .prism-intro { padding-block: 2.5rem 1.75rem; }
+  .prism-stage { display: flex; flex-direction: column; text-align: center; }
+  .prism-stage h1 { font-size: clamp(1.85rem, 8.65vw, 3.25rem); margin-block: .9rem 1rem; }
+  .prism-stage p { font-size: .95rem; text-wrap: balance; max-width: 26rem; margin-inline: auto; }
+  .prism-links, .prism-actions { justify-content: center; gap: .65rem; }
+  .prism-links a { font-size: .8rem; }
+  .prism-actions { margin-top: 1.4rem; }
+  .prism-actions a { padding: .6rem .85rem; min-height: 2.8rem; font-size: .875rem; }
+  .prism-stack { width: min(84vw, 21rem); margin-top: .9rem; }
+  .prism-paths { grid-template-columns: 1fr; gap: .65rem; margin-top: .5rem; }
+  .prism-paths a { min-height: 6.5rem; padding: 1rem; gap: .3rem .5rem; grid-template-columns: minmax(0, 1fr) clamp(3.5rem, 16vw, 5rem); }
+  .prism-paths strong { font-size: 1.05rem; }
+  .prism-paths span { font-size: .875rem; text-wrap: pretty; }
+}

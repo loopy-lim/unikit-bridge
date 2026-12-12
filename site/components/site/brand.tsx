@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { cn } from "@unikit-bridge/ui";
 
-export function RustraMark({
+function RustraMark({
   size = 28,
   className,
 }: {
