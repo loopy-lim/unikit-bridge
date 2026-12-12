@@ -1,6 +1,6 @@
 # rustra (unikit-bridge)
 
-> 하나의 Rust 코어에서 Node·Bun·Tauri·React Native용 타입 안전 TypeScript 클라이언트를 생성해요. 호출은 Frame 바이너리 와이어로 통신하고 `rustra diff` 계약 게이트가 breaking 스키마 변경을 CI에서 차단해요. 이름 정리: 제품명 rustra · 저장소 unikit-bridge · npm `@unikit-bridge/rustra`(0.13.0 게시됨) · 크레이트 `unikit-bridge`(crates.io 미게시, 2026-11-16 기준) · CLI bin `rustra` (게시된 0.13.0은 `unikit`) · 설정 `unikit.json`.
+> 하나의 Rust 코어에서 Node·Bun·Tauri·React Native용 타입 안전 TypeScript 클라이언트를 생성해요. 호출은 Frame 바이너리 와이어로 통신하고 `rustra diff` 계약 게이트가 breaking 스키마 변경을 CI에서 차단해요. 이름 정리: 제품명 rustra · 저장소 unikit-bridge · npm `@unikit-bridge/rustra`(0.15.0) · 크레이트 `unikit-bridge`(crates.io 0.13.0) · CLI bin `rustra` (게시된 0.13.0은 `unikit`) · 설정 `unikit.json`.
 
 ## 핵심 규칙
 
@@ -13,7 +13,7 @@
 ## 소비 방법
 
 - 전제: Rust 1.95.0 · Node 22.6+ · Bun 1.4+.
-- `bunx --bun @unikit-bridge/rustra@0.13.0 init my-project --setup` — 스캐폴드·클라이언트 생성·빌드·데모까지 한 번에. Rust는 `unikit-bridge = "0.13.0"` + serde·schemars 0.8(derive). 어댑터 import는 `/node`·`/bun`·`/tauri`·`/react-native` 서브패스.
+- `bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --host node --setup` — 스캐폴드·클라이언트 생성·빌드·데모까지 한 번에. Rust는 `unikit-bridge = "0.13.0"` + serde·schemars 0.8(derive). 어댑터 import는 `/node`·`/bun`·`/tauri`·`/react-native` 서브패스.
 - 네이티브 라이브러리·어댑터·생성물 버전은 함께 갱신해요. 취소·타임아웃·배치 같은 capability 차이는 docs/compatibility-matrix.ko.md, 이벤트·채널은 docs/events-and-channels.ko.md, 전체 문서는 docs/README.ko.md에서.
 
 ## MCP 서버 (AI 에이전트 연동)
