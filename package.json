@@ -97,18 +97,18 @@
     "test:runtime:alloc-stress": "node examples/calculator/scriptc/run-alloc-stress.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.1",
-    "@evilmartians/lefthook": "^2.3.1",
-    "@types/node": "^26.6.11",
+    "@evilmartians/lefthook": "^2.3.3",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.16.0",
-    "prettier": "^3.10.2",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.0",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.75.0",
     "typedoc": "^0.28.0"
   }
 }
