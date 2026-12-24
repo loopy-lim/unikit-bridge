@@ -20,12 +20,5 @@
   "sort": ["source-order"],
   "entryPointStrategy": "resolve",
   "gitRevision": "main",
-  "compilerOptions": {
-    "target": "es2022",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "esModuleInterop": true,
-    "strict": true,
-    "skipLibCheck": true
-  }
+  "tsconfig": "packages/rustra/tsconfig.json"
 }

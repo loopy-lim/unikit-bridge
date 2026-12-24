@@ -8,9 +8,9 @@
 ### Changed
 
 - 개발·CI 툴체인을 최신으로 올린다 — Rust 1.95.0 → **1.100.1**, Node 22 → **26**
-  (Active LTS, CI 기준선), Bun 1.4.0 → **1.5.0**, TypeScript 5.9 → **6.0.3**.
-  TypeScript 6 는 `@types/*` 자동 포함을 제거하므로 `packages/rustra`·예제 tsconfig
-  와 린트·API 표면 수집 프로그램이 `types` 를 명시한다.
+  (Active LTS, CI 기준선), Bun 1.4.0 → **1.5.0**, Rustra 패키지 빌드와 테스트 컴파일은
+  TypeScript 5.9 → **7.1.2**. 예제 소비자와 기존 컴파일러 API를 사용하는 도구는
+  **6.0.3**을 유지한다. TypeDoc은 패키지 tsconfig의 Node·Bun 타입 설정을 공유한다.
 - **MSRV 를 1.88 → 1.92 로 올린다** — optional `tauri` 피처의 핀을 tauri 2.11.6 →
   **2.13.1** 로 올린 결과다(MSRV 상향은 마이너 릴리즈에서만 한다). 2.13.1 도
   `MAX_RAW_DIRECT_EXECUTE_THRESHOLD` 1024 를 유지하므로 bounded IPC 채널의 직접

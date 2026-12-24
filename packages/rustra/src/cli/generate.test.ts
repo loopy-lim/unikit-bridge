@@ -3455,7 +3455,7 @@ void [number,unit];`,
     },
   });
   try {
-    const ts = await import('typescript');
+    const ts = await import('typescript6');
     const program = ts.createProgram([join(dir, 'consumer.ts')], {
       module: ts.ModuleKind.NodeNext,
       moduleResolution: ts.ModuleResolutionKind.NodeNext,

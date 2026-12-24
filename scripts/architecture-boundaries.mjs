@@ -50,6 +50,7 @@ function collectFiles(roots, include) {
   const visit = (directory) => {
     if (!existsSync(directory)) return;
     for (const entry of readdirSync(directory)) {
+      if (entry === 'node_modules') continue;
       const path = join(directory, entry);
       const stats = statSync(path);
       if (stats.isDirectory()) visit(path);

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import ts from 'typescript';
+import ts from 'typescript6';
 import { generateFieldDecodeExpr } from './generate-postcard-decode.js';
 test('nested typed string map decoder typechecks without weakening the DTO', () => {
   const expression = generateFieldDecodeExpr(

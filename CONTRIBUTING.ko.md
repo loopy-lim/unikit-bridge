@@ -262,6 +262,10 @@ bun run test:runtime:tauri   # 위 Tauri 시스템 사전조건 필요
 
 ### TypeScript
 
+`bun run build`는 `packages/rustra`의 TypeScript 7.1을 사용한다. 루트의 `bunx tsc`는
+소비자 예제를 TypeScript 6.0으로 컴파일한다. TypeDoc, ESLint, API 스냅샷은 6.0의
+컴파일러 API를 사용하며 패키지 안의 CLI 테스트는 이를 `typescript6`로 가져온다.
+
 - 어댑터 패키지는 외부 의존성 없이 순수 TypeScript
 - `EngineClient` 인터페이스(`invoke<T>`)만 노출
 - Tauri만 `unikit_dispatch` 래핑, 나머지는 transport 직접 호출

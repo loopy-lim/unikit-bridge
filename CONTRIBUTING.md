@@ -264,6 +264,10 @@ Every change must satisfy the [compatibility contract](docs/compatibility-contra
 
 ### TypeScript
 
+`bun run build` uses TypeScript 7.1 in `packages/rustra`. Root `bunx tsc` runs
+TypeScript 6.0 for consumer examples. TypeDoc, ESLint and the API snapshot use
+that compiler API; CLI tests import it as `typescript6` inside the package.
+
 - Adapter packages are pure TypeScript with no external dependencies
 - Only the `EngineClient` interface (`invoke<T>`) is exposed
 - Only Tauri wraps `unikit_dispatch`; the others call the transport directly

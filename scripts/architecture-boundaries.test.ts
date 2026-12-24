@@ -106,6 +106,10 @@ test('the checker exposes oversized implementation modules as actionable warning
       `${'// large\n'.repeat(201)}\n`,
     );
 
+    const dependency = join(root, 'packages/rustra/node_modules/typescript');
+    mkdirSync(dependency, { recursive: true });
+    writeFileSync(join(dependency, 'compiler.d.ts'), 'export {};\n'.repeat(401));
+
     const report = checkArchitectureBoundaries({ root });
     assert.deepEqual(report.errors, []);
     assert.ok(report.warnings.some((warning) => warning.rule === 'source-module-size'));
