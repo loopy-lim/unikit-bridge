@@ -650,7 +650,7 @@ jobs:
           # cmdline-tools is installed by the action; the legacy tools package is unavailable.
           packages: platform-tools
       - name: Install NDK 27.1.12297006
-        run: sdkmanager "ndk;27.1.12297006" "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "ndk;27.1.12297006" "platforms;android-37.0" "build-tools;37.0.0"
       - name: Export NDK_HOME for build-rust-android.sh
         run: echo "NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006" >> "$GITHUB_ENV"
       # 생성된 RN entrypoint는 @unikit-bridge/react-native package export를 import하고,

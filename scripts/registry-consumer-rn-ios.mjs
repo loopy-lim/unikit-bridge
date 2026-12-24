@@ -75,8 +75,8 @@ const ERROR_SENTINEL = 'registry rn-ios journey error propagation';
 const ECHO_MESSAGE = 'registry-rn-ios';
 const JOURNEY_MARKER = '__UNIKIT_RN_IOS_JOURNEY__';
 const EVIDENCE_WAIT_MS = 180_000;
-const RN_TEMPLATE_VERSION = '0.81.5';
-const COMMUNITY_CLI_VERSION = '20.2.0';
+const RN_TEMPLATE_VERSION = '0.89.1';
+const COMMUNITY_CLI_VERSION = '21.1.2';
 // pod prepare_command(Rust release x2 타깃 + lipo)과 xcodebuild(Release 번들링
 // 포함)는 기본 단계 타임아웃(15분)을 넘을 수 있다 — CI 잡이 75분 상한에서
 // 같은 파이프라인을 돌리는 근거로 여유를 준다.

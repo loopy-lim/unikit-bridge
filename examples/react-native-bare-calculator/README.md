@@ -3,7 +3,7 @@ English | [한국어](./README.ko.md)
 # Bare React Native zero-config fixture
 
 A fixture that verifies TypeScript interpretation of the Unikit generated package and
-iOS/Android autolinking on React Native 0.81 without an Expo dependency.
+iOS/Android autolinking on React Native 0.89.1 without an Expo dependency.
 
 ```bash
 bun install

@@ -64,17 +64,17 @@
     "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
-    "@react-native/eslint-config": "0.88.1",
-    "@types/react": "~19.1.10",
+    "@react-native/eslint-config": "0.88.2",
+    "@types/react": "~19.3.4",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.2.1",
     "nitrogen": "0.37.2",
     "prettier": "^3.10.2",
-    "react": "19.1.0",
-    "react-native": "0.81.5",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
     "react-native-nitro-modules": "0.37.2",
-    "typescript": "^5.8.3"
+    "typescript": "~6.0.3"
   },
   "peerDependencies": {
     "react": "*",
@@ -117,8 +117,8 @@
   },
   "dependencies": {
     "@babel/runtime": "^7.29.2",
-    "expo": "~54.0.34",
-    "react": "19.1.0",
-    "react-native": "0.81.5"
+    "expo": "~58.1.5",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
   }
 }

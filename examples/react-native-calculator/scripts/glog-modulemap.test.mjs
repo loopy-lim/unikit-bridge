@@ -22,7 +22,6 @@ test('pod hook preserves module exports, skips other versions, and requires both
   const original = 'module glog {\n  umbrella header "glog-umbrella.h"\n  export *\n  module * { export * }\n}\n';
   mkdirSync(join(root, 'Target Support Files/glog'), { recursive: true });
   mkdirSync(headers, { recursive: true });
-  writeFileSync(mapPath, original);
   const ruby = `require 'pathname'
 require ARGV[0]
 pod = Struct.new(:name, :root_spec).new('glog', Struct.new(:version).new(ARGV[2]))
@@ -32,6 +31,8 @@ installer = Struct.new(:pod_targets, :sandbox).new([pod], Struct.new(:root).new(
   const run = (version) => spawnSync('ruby', ['-e', ruby,
     fileURLToPath(new URL('./fix-glog-modulemap.rb', import.meta.url)), root, version], { encoding: 'utf8' });
   try {
+    expect(run('0.3.5').status).toBe(0);
+    writeFileSync(mapPath, original);
     expect(run('0.4.0').status).toBe(0);
     expect(readFileSync(mapPath, 'utf8')).toBe(original);
     expect(run('0.3.5').stderr).toContain('Missing glog header');

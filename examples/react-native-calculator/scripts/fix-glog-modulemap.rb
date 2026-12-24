@@ -8,6 +8,8 @@ def unikit_fix_glog_modulemap(installer)
 
   root = installer.sandbox.root
   modulemap = root.join('Target Support Files', 'glog', 'glog.modulemap')
+  return unless modulemap.exist?
+
   contents = modulemap.read
   marker = '  // unikit: namespace-internal glog headers'
   return if contents.include?(marker)

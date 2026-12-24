@@ -131,7 +131,7 @@ cd ios && pod install
 그 뒤 평소처럼 앱을 새로 빌드합니다. Metro reload만으로는 static archive나 JSI
 symbol 변경이 반영되지 않습니다.
 
-저장소의 `examples/react-native-bare-calculator`는 Expo package 없이 RN 0.81에서
+저장소의 `examples/react-native-bare-calculator`는 Expo package 없이 RN 0.89.1에서
 TypeScript와 양 플랫폼 autolinking을 검증하는 fixture입니다.
 
 ## 6. Expo

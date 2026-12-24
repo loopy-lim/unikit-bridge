@@ -1,6 +1,6 @@
 # Bare React Native zero-config fixture
 
-Expo dependency 없이 React Native 0.81에서 Unikit generated package의 TypeScript
+Expo dependency 없이 React Native 0.89.1에서 Unikit generated package의 TypeScript
 해석과 iOS/Android autolinking을 검증하는 fixture입니다.
 
 ```bash

@@ -1160,7 +1160,7 @@ async function runBenchmarks(): Promise<string[]> {
 
 export default function App() {
   const [output, setOutput] = useState<string[]>(['Running benchmarks...']);
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     runBenchmarks()

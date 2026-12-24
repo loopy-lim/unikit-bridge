@@ -142,7 +142,7 @@ Then rebuild the app as usual. A Metro reload alone does not pick up static
 archive or JSI symbol changes.
 
 The `examples/react-native-bare-calculator` fixture in this repository
-validates TypeScript and autolinking on both platforms with RN 0.81, without
+validates TypeScript and autolinking on both platforms with RN 0.89.1, without
 the Expo package.
 
 ## 6. Expo

@@ -20,15 +20,15 @@
   "dependencies": {
     "@unikit-bridge/generated-react-native": "workspace:*",
     "@unikit-bridge/rustra": "file:../../packages/rustra",
-    "react": "19.1.0",
-    "react-native": "0.81.5"
+    "react": "19.3.0",
+    "react-native": "0.89.1"
   },
   "devDependencies": {
-    "@react-native-community/cli": "20.2.0",
-    "@react-native-community/cli-platform-android": "20.2.0",
-    "@react-native-community/cli-platform-ios": "20.2.0",
-    "@types/react": "~19.1.0",
-    "typescript": "~5.9.2"
+    "@react-native-community/cli": "21.1.2",
+    "@react-native-community/cli-platform-android": "21.1.2",
+    "@react-native-community/cli-platform-ios": "21.1.2",
+    "@types/react": "~19.3.4",
+    "typescript": "~6.0.3"
   },
   "overrides": {
     "@unikit-bridge/rustra": "file:../../packages/rustra"

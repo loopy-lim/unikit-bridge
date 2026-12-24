@@ -1,16 +1,58 @@
 #import <React/RCTBridgeModule.h>
-#import <React/RCTBridge+Private.h>
-#import <React/RCTLog.h>
 #import <ReactCommon/CallInvoker.h>
 #import <ReactCommon/RCTTurboModule.h>
 #import <jsi/jsi.h>
+
+#ifndef RCT_NEW_ARCH_ENABLED
+#import <React/RCTBridge+Private.h>
+#endif
 
 #include <cstdlib>
 #include <exception>
 
 #import "UnikitJSIBridge.hpp"
 
+namespace {
+using facebook::jsi::Runtime;
+using facebook::jsi::Value;
+using facebook::react::CallInvoker;
+
+void installUnikit(Runtime &runtime, const std::shared_ptr<CallInvoker> &invoker) {
+  const char *hotCoreDir = std::getenv("UNIKIT_HOT_CORE_DIR");
+  if (hotCoreDir != nullptr && hotCoreDir[0] != '\0') {
+    unikit_bridge::core::configureHotCore(hotCoreDir);
+    unikit_bridge::core::pollHotCoreOnce();
+    unikit_bridge::core::startHotCorePolling();
+  }
+  unikit_bridge::installUnikitJSIWithInvoker(runtime, std::static_pointer_cast<void>(invoker));
+}
+
+#ifdef RCT_NEW_ARCH_ENABLED
+class UnikitTurboModule final : public facebook::react::ObjCTurboModule {
+ public:
+  explicit UnikitTurboModule(const InitParams &params) : ObjCTurboModule(params) {
+    methodMap_["install"] = {0, install};
+  }
+
+ private:
+  static Value install(Runtime &runtime, facebook::react::TurboModule &module,
+                       const Value *, size_t) {
+    const auto &invoker = static_cast<UnikitTurboModule &>(module).jsInvoker_;
+    if (!invoker) {
+      throw facebook::jsi::JSError(runtime, "UnikitJSI requires a JS CallInvoker");
+    }
+    installUnikit(runtime, invoker);
+    return Value(true);
+  }
+};
+#endif
+}
+
+#ifdef RCT_NEW_ARCH_ENABLED
+@interface UnikitBridge : NSObject <RCTBridgeModule, RCTTurboModule>
+#else
 @interface UnikitBridge : NSObject <RCTBridgeModule>
+#endif
 @end
 
 @implementation UnikitBridge
@@ -18,56 +60,40 @@
 RCT_EXPORT_MODULE(UnikitBridge)
 
 - (dispatch_queue_t)methodQueue {
-  // RCTCxxBridge waits for module invalidation on its JS thread before deleting
-  // Hermes. Its RCTJSThread queue runs this module's teardown inline there;
-  // enqueueing through a CallInvoker from a native queue would be too late.
   return RCTJSThread;
 }
 
 - (void)invalidate {
-  // RCTBridge가 Runtime을 폐기하기 전에 JSI Function과 pending async invoke를
-  // 정리한다. 늦게 도착한 Rust callback은 generation guard가 폐기한다.
   unikit_bridge::invalidateUnikitJSI();
 }
 
-// RCTJSThread also marks the module synchronous in RN's legacy interop. A
-// Promise export has a void native return, which that path incorrectly reads
-// as an object. Export an actual object-returning JS-thread method instead;
-// the generated public installer remains async on both iOS and Android.
+#ifdef RCT_NEW_ARCH_ENABLED
+- (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
+    (const facebook::react::ObjCTurboModule::InitParams &)params {
+  return std::make_shared<UnikitTurboModule>(params);
+}
+#else
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
-  RCTBridge *bridge = [RCTBridge currentBridge];
+  RCTCxxBridge *bridge = (RCTCxxBridge *)[RCTBridge currentBridge];
   if (!bridge) {
     @throw [NSException exceptionWithName:@"ERR_NO_BRIDGE"
                                   reason:@"[RCTBridge currentBridge] returned nil"
                                 userInfo:nil];
   }
-
-  RCTCxxBridge *cxxBridge = (RCTCxxBridge *)bridge;
-  auto *runtime = static_cast<facebook::jsi::Runtime *>(cxxBridge.runtime);
+  auto *runtime = static_cast<Runtime *>(bridge.runtime);
   if (!runtime) {
     @throw [NSException exceptionWithName:@"ERR_NO_RUNTIME"
                                   reason:@"UnikitJSI requires the current JS Runtime"
                                 userInfo:nil];
   }
-  std::shared_ptr<facebook::react::CallInvoker> jsCallInvoker =
-      [cxxBridge jsCallInvoker];
-  if (!jsCallInvoker) {
+  auto invoker = [bridge jsCallInvoker];
+  if (!invoker) {
     @throw [NSException exceptionWithName:@"ERR_NO_CALL_INVOKER"
                                   reason:@"UnikitJSI requires a JS CallInvoker"
                                 userInfo:nil];
   }
-
   try {
-    // The synchronous export guarantees this is the owning JS thread. Read
-    // the live runtime only here; event callbacks still use its CallInvoker.
-    const char *hotCoreDir = std::getenv("UNIKIT_HOT_CORE_DIR");
-    if (hotCoreDir != nullptr && hotCoreDir[0] != '\0') {
-      unikit_bridge::core::configureHotCore(hotCoreDir);
-      unikit_bridge::core::pollHotCoreOnce();
-      unikit_bridge::core::startHotCorePolling();
-    }
-    unikit_bridge::installUnikitJSIWithInvoker(
-        *runtime, std::static_pointer_cast<void>(jsCallInvoker));
+    installUnikit(*runtime, invoker);
     return @(YES);
   } catch (const std::exception &error) {
     NSString *message = [NSString stringWithUTF8String:error.what()];
@@ -80,5 +106,6 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
                                 userInfo:nil];
   }
 }
+#endif
 
 @end

@@ -30,7 +30,7 @@ bun run test:compat
 
 - Adapter contract checks: generated commands call injected Tauri and React Native transports without importing host packages.
 - Runtime checks: Node and Bun execute the Rust calculator binary, and the Tauri example builds a real app then launches it long enough for WebView JavaScript to call a Rust command through `window.__TAURI__.core.invoke`. The Tauri command handler calls the shared `unikit` calculator package through `Package::invoke`, not a separate hand-written calculator path.
-- React Native checks: the Expo fixture builds the generated module on iOS and Android, while an Expo-free RN 0.81 fixture typechecks and verifies both autolinking platforms. Device measurements are kept separate from build/link proof.
+- React Native checks: the Expo SDK 58 (RN 0.88.2) fixture builds the generated module on iOS and Android, while an Expo-free RN 0.89.1 fixture typechecks and verifies both autolinking platforms. Device measurements are kept separate from build/link proof.
 
 React Native passed its runtime gate: the native JSI module exists, real-device invocations were verified, and CI builds the Release app. See `docs/benchmarks.md` for the measured fast-path numbers.
 

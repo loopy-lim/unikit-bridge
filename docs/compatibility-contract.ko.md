@@ -32,7 +32,7 @@ bun run test:compat
 
 - 어댑터 계약 검사: 생성된 커맨드가 host 패키지를 import하지 않고 주입된 Tauri 및 React Native transport를 호출한다.
 - 런타임 검사: Node와 Bun이 Rust 계산기 바이너리를 실행하고, Tauri 예제는 실제 앱을 빌드한 뒤 WebView JavaScript가 `window.__TAURI__.core.invoke`로 Rust 커맨드를 호출할 수 있을 만큼 실행한다. Tauri 커맨드 핸들러는 별도의 수작업 계산기 경로가 아니라 공유 `unikit` 계산기 패키지를 `Package::invoke`로 호출한다.
-- React Native 검사: Expo fixture는 iOS와 Android에서 생성 모듈을 빌드하고, Expo 없는 RN 0.81 fixture는 양쪽 autolinking 플랫폼을 타입체크·검증한다. 디바이스 실측은 빌드/링크 증명과 별도로 관리한다.
+- React Native 검사: Expo SDK 58(RN 0.88.2) fixture는 iOS와 Android에서 생성 모듈을 빌드하고, Expo 없는 RN 0.89.1 fixture는 양쪽 autolinking 플랫폼을 타입체크·검증한다. 디바이스 실측은 빌드/링크 증명과 별도로 관리한다.
 
 React Native는 런타임 게이트를 통과했다: 네이티브 JSI 모듈이 존재하고, 실제
 디바이스 호출이 검증되었으며, CI가 Release 앱을 빌드한다. 측정된 fast-path
