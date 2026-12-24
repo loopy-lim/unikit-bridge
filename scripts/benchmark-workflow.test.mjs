@@ -202,7 +202,7 @@ async function withComparisonFixture(run) {
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const args = process.argv.slice(2);
-if (args.includes('--version')) { console.log('cargo 1.95.0 (fixture)'); process.exit(0); }
+if (args.includes('--version')) { console.log('cargo 1.100.1 (fixture)'); process.exit(0); }
 const revision = readFileSync('revision', 'utf8');
 const build = args.includes('--no-run');
 const benches = args.flatMap((arg, index) => arg === '--bench' ? [args[index + 1]] : []);
@@ -357,7 +357,7 @@ test('comparison prebuilds both revisions and all six benches before any measure
       operations.slice(firstMeasurement).flatMap((operation) => operation.benches),
       comparisonBenches,
     );
-    assert.ok(operations.every((operation) => operation.toolchain === '1.95.0'));
+    assert.ok(operations.every((operation) => operation.toolchain === '1.100.1'));
     assert.equal(
       new Set(
         operations

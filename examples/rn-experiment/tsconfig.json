@@ -1,6 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // TS 6 부터 @types/* 자동 포함이 없다 — 5.9 에서 자동으로 들어오던 node 글로벌과
+    // bun 모듈 선언(bun:ffi·import.meta.dir)을 명시해 동일한 프로그램을 유지한다.
+    "types": ["node", "bun"],
     "rootDir": "../..",
     "outDir": "../../dist-ts",
     "tsBuildInfoFile": "../../dist-ts/rn-experiment.tsbuildinfo",

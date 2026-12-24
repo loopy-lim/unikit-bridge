@@ -36,3 +36,6 @@ sig-change = []
 unikit-bridge.workspace = true
 serde.workspace = true
 schemars.workspace = true
+
+# 코어 크레이트의 workspace clippy lint(unwrap/expect deny)는 예제가 상속하지 않는다.
+[lints]

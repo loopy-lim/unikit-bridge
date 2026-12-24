@@ -114,11 +114,11 @@ bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --format jso
 bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --strict
 ```
 
-It checks Rust MSRV 1.88+, Cargo, the configured Cargo manifest and Rust target.
+It checks Rust MSRV 1.92+, Cargo, the configured Cargo manifest and Rust target.
 `cargo.panic_strategy` warns when a `[profile.*]` in a reachable Cargo manifest sets
 `panic = "abort"`, because safety contract S1 can only contain handler panics under
 `panic = "unwind"` (the Cargo default).
-The Node adapter accepts Node.js 18+ or Bun 1.4+; the Bun host requires Bun 1.4+.
+The Node adapter accepts Node.js 22+ or Bun 1.5+; the Bun host requires Bun 1.5+.
 Node/Bun-only configurations skip the separate C++ compiler and CMake checks.
 `cppOutput` requires a C++ compiler, while RN requires both the compiler and CMake.
 Only RN configurations add Xcode/CocoaPods on macOS and, on Android, Java 17,

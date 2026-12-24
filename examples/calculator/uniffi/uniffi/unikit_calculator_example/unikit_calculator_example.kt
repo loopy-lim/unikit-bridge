@@ -99,7 +99,15 @@ internal open class ForeignBytes : Structure() {
     class ByValue : ForeignBytes(), Structure.ByValue
 }
 
-// Converter for `&[u8]` / `[ByRef] bytes` arguments.
+// Converter for `&[u8]` / `[ByRef] bytes` AND `&mut [u8]` / `[ByMutRef] bytes`
+// arguments.
+//
+// Both take the identical zero-copy path: a direct `ByteBuffer`'s native
+// address is handed to Rust as a borrow for the duration of the (synchronous)
+// call. For `&mut [u8]` arguments Rust may WRITE through this pointer, and the
+// writes land directly in the caller's `ByteBuffer` — there is no read-only
+// direct-buffer distinction at the JNA layer, so callers that pass a buffer
+// they expect to stay unmodified must not use a `&mut [u8]` function.
 //
 // Only `lower` is valid — zero-copy byte buffers only flow foreign -> Rust,
 // and only in argument position. `lift`, `read`, `write`, and
@@ -109,6 +117,7 @@ internal open class ForeignBytes : Structure() {
 //
 // The provided `ByteBuffer` MUST be direct — only direct buffers have a
 // stable native address that JNA can expose via `getDirectBufferPointer`.
+// Rust borrows [position, limit); position and limit are not changed.
 // The returned `ForeignBytes.ByValue` is only valid for the duration of
 // the FFI call; the Rust side treats it as a borrow.
 internal object FfiConverterByRefBytes : FfiConverter<java.nio.ByteBuffer, ForeignBytes.ByValue> {
@@ -119,7 +128,8 @@ internal object FfiConverterByRefBytes : FfiConverter<java.nio.ByteBuffer, Forei
         fb.len = remaining
         // Zero-length direct buffers: skip getDirectBufferPointer (platform-variable behavior)
         // and pass null. The Rust side treats (null, 0) as &[].
-        fb.data = if (remaining == 0) null else com.sun.jna.Native.getDirectBufferPointer(value)
+        // getDirectBufferPointer ignores position(), so offset the pointer by it.
+        fb.data = if (remaining == 0) null else com.sun.jna.Native.getDirectBufferPointer(value)?.share(value.position().toLong())
         return fb
     }
 
@@ -261,23 +271,71 @@ interface UniffiRustCallStatusErrorHandler<E> {
     fun lift(error_buf: RustBuffer.ByValue): E;
 }
 
+/**
+ * Reusable native memory for the `RustCallStatus` out-parameter of Kotlin -> Rust calls.
+ *
+ * Every FFI function that can fail takes a pointer to a `RustCallStatus`, which Rust writes to
+ * only when the call fails. Passing a `UniffiRustCallStatus` JNA `Structure` for it means
+ * allocating the Structure (and its nested `RustBuffer` and native `Memory`) on every call, and
+ * JNA copying it to and from native memory by reflection before and after the call. That costs
+ * far more than the call itself. Instead, FFI functions take the status as a plain `Pointer` to
+ * this buffer, and a `Structure` is only built when Rust reports an error.
+ *
+ * Rust expects the caller to have set the status to success before the call, and leaves it alone
+ * when the call succeeds. One buffer per thread is enough, even when a call re-enters Rust from a
+ * callback interface on the same thread, as long as whoever reads a failure also resets the
+ * buffer (`takeFailure`). The buffer is then all zeros at every moment except between Rust
+ * writing a failure and the caller reading it, so an inner call's failure can't become the
+ * result of the call it's nested in, and a successful call reads the zeros Rust left untouched.
+ *
+ * Thread safety: each thread has its own buffer (a `ThreadLocal`), and Rust only writes to the
+ * status during the call, on the calling thread, so a buffer is never shared between threads.
+ *
+ * @suppress
+ */
+internal object UniffiRustCallStatusBuffer {
+    private val size: Int = UniffiRustCallStatus().size()
+
+    // Not `ThreadLocal.withInitial`, which needs Android API level 26.
+    private val buffer = object : ThreadLocal<com.sun.jna.Memory>() {
+        override fun initialValue() = com.sun.jna.Memory(size.toLong()).also { it.clear() }
+    }
+
+    // get() is nullable on some platforms (Android) and not on others (JDK).
+    // `!!` ensures it works in both environments.
+    // `get()` never returns a null value since we implement `initialValue()`.
+    fun get(): Pointer = buffer.get()!!
+
+    /** Copy a failed call's status out for the error handlers and reset the buffer to success. */
+    fun takeFailure(buffer: Pointer): UniffiRustCallStatus {
+        val status = UniffiRustCallStatus()
+        status.pointer.write(0, buffer.getByteArray(0, size), 0, size)
+        status.read()
+        buffer.setByte(0, UNIFFI_CALL_SUCCESS)
+        return status
+    }
+}
+
 // Helpers for calling Rust
 // In practice we usually need to be synchronized to call this safely, so it doesn't
 // synchronize itself
 
 // Call a rust function that returns a Result<>.  Pass in the Error class companion that corresponds to the Err
-private inline fun <U, E: kotlin.Exception> uniffiRustCallWithError(errorHandler: UniffiRustCallStatusErrorHandler<E>, callback: (UniffiRustCallStatus) -> U): U {
-    var status = UniffiRustCallStatus()
+//
+// `callback` receives a pointer to the `RustCallStatus` to pass to the FFI function.
+private inline fun <U, E: kotlin.Exception> uniffiRustCallWithError(errorHandler: UniffiRustCallStatusErrorHandler<E>, callback: (Pointer) -> U): U {
+    val status = UniffiRustCallStatusBuffer.get()
     val return_value = callback(status)
-    uniffiCheckCallStatus(errorHandler, status)
+    // `code` is the first field, a single byte.
+    if (status.getByte(0) != UNIFFI_CALL_SUCCESS) {
+        uniffiHandleCallError(errorHandler, UniffiRustCallStatusBuffer.takeFailure(status))
+    }
     return return_value
 }
 
-// Check UniffiRustCallStatus and throw an error if the call wasn't successful
-private fun<E: kotlin.Exception> uniffiCheckCallStatus(errorHandler: UniffiRustCallStatusErrorHandler<E>, status: UniffiRustCallStatus) {
-    if (status.isSuccess()) {
-        return
-    } else if (status.isError()) {
+// Throw the exception for a failed call's UniffiRustCallStatus
+private fun<E: kotlin.Exception> uniffiHandleCallError(errorHandler: UniffiRustCallStatusErrorHandler<E>, status: UniffiRustCallStatus): Nothing {
+    if (status.isError()) {
         throw errorHandler.lift(status.error_buf)
     } else if (status.isPanic()) {
         // when the rust code sees a panic, it tries to construct a rustbuffer
@@ -289,7 +347,7 @@ private fun<E: kotlin.Exception> uniffiCheckCallStatus(errorHandler: UniffiRustC
             throw InternalException("Rust panic")
         }
     } else {
-        throw InternalException("Unknown rust call status: $status.code")
+        throw InternalException("Unknown rust call status: ${status.code}")
     }
 }
 
@@ -306,7 +364,7 @@ object UniffiNullRustCallStatusErrorHandler: UniffiRustCallStatusErrorHandler<In
 }
 
 // Call a rust function that returns a plain value
-private inline fun <U> uniffiRustCall(callback: (UniffiRustCallStatus) -> U): U {
+private inline fun <U> uniffiRustCall(callback: (Pointer) -> U): U {
     return uniffiRustCallWithError(UniffiNullRustCallStatusErrorHandler, callback)
 }
 
@@ -317,7 +375,7 @@ internal inline fun<T> uniffiTraitInterfaceCall(
 ) {
     try {
         writeReturn(makeCall())
-    } catch(e: kotlin.Exception) {
+    } catch(e: kotlin.Throwable) {
         val err = try { e.stackTraceToString() } catch(_: Throwable) { "" }
         callStatus.code = UNIFFI_CALL_UNEXPECTED_ERROR
         callStatus.error_buf = FfiConverterString.lower(err)
@@ -332,7 +390,7 @@ internal inline fun<T, reified E: Throwable> uniffiTraitInterfaceCallWithError(
 ) {
     try {
         writeReturn(makeCall())
-    } catch(e: kotlin.Exception) {
+    } catch(e: kotlin.Throwable) {
         if (e is E) {
             callStatus.code = UNIFFI_CALL_ERROR
             callStatus.error_buf = lowerError(e)
@@ -672,6 +730,8 @@ internal object IntegrityCheckingUniffiLib {
         uniffiCheckContractApiVersion(this)
         uniffiCheckApiChecksums(this)
     }
+
+    internal fun ensureInitialized() = Unit
     external fun uniffi_unikit_calculator_example_checksum_func_add(
     ): Int
     external fun uniffi_unikit_calculator_example_checksum_func_addnumbers(
@@ -777,109 +837,112 @@ internal object UniffiLib {
 
     init {
         Native.register(UniffiLib::class.java, findLibraryName(componentName = "unikit_calculator_example"))
+        uniffiEnsureInitialized()
         
     }
-    external fun uniffi_unikit_calculator_example_fn_func_add(`arg0`: Int,`arg1`: Int,uniffi_out_err: UniffiRustCallStatus, 
+
+    internal fun ensureInitialized() = Unit
+    external fun uniffi_unikit_calculator_example_fn_func_add(`arg0`: Int,`arg1`: Int,uniffi_out_err: Pointer, 
     ): Int
-    external fun uniffi_unikit_calculator_example_fn_func_addnumbers(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_addnumbers(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_benchadd(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_benchadd(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_benchechobytes(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_benchechobytes(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_benchechopair(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_benchechopair(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_benchechostring(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_benchechostring(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_channeldemo(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_channeldemo(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_channeldemobytes(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_channeldemobytes(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_clamp(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_clamp(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_contracthash(uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_contracthash(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_createitem(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_createitem(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_devicedemo(uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_devicedemo(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_divide(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_divide(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_echogroups(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_echogroups(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_emitdemo(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_emitdemo(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_gauge(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_gauge(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_getschema(uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_getschema(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_greet(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_greet(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_greetperson(`arg0`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_greetperson(`arg0`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_invokejson(`command`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_invokejson(`command`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_iseven(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_iseven(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_kindecho(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_kindecho(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_multiply(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_multiply(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_parityecho(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_parityecho(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_parityfind(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_parityfind(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_parityindexed(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_parityindexed(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_parityresident(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_parityresident(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_paritystore(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_paritystore(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_platformnativeinfo(uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_platformnativeinfo(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_processitem(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_processitem(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_readremembered(uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_readremembered(uniffi_out_err: Pointer, 
     ): Int
-    external fun uniffi_unikit_calculator_example_fn_func_remember(`arg0`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_remember(`arg0`: Int,uniffi_out_err: Pointer, 
     ): Unit
-    external fun uniffi_unikit_calculator_example_fn_func_reset(uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_reset(uniffi_out_err: Pointer, 
     ): Unit
-    external fun uniffi_unikit_calculator_example_fn_func_resourceclose(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_resourceclose(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_resourceopen(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_resourceopen(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_resourceread(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_resourceread(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_resourcewrite(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_resourcewrite(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_safedivide(`arg0`: Double,`arg1`: Double,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_safedivide(`arg0`: Double,`arg1`: Double,uniffi_out_err: Pointer, 
     ): Double
-    external fun uniffi_unikit_calculator_example_fn_func_scoretotal(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_scoretotal(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_securecompute(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_securecompute(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_sizeof(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_sizeof(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_span(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_span(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_sumlist(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_sumlist(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_tagset(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_tagset(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_toupper(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_toupper(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_unikitregistrydemo(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_unikitregistrydemo(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_unikit_calculator_example_fn_func_wideagg(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_unikit_calculator_example_fn_func_wideagg(`input`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun ffi_unikit_calculator_example_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun ffi_unikit_calculator_example_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun ffi_unikit_calculator_example_rustbuffer_free(`buf`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rustbuffer_free(`buf`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
-    external fun ffi_unikit_calculator_example_rustbuffer_reserve(`buf`: RustBuffer.ByValue,`additional`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rustbuffer_reserve(`buf`: RustBuffer.ByValue,`additional`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_unikit_calculator_example_rust_future_poll_u8(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -887,7 +950,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_u8(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_u8(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_u8(`handle`: Long,uniffi_out_err: Pointer, 
     ): Int
     external fun ffi_unikit_calculator_example_rust_future_poll_i8(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -895,7 +958,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_i8(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_i8(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_i8(`handle`: Long,uniffi_out_err: Pointer, 
     ): Byte
     external fun ffi_unikit_calculator_example_rust_future_poll_u16(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -903,7 +966,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_u16(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_u16(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_u16(`handle`: Long,uniffi_out_err: Pointer, 
     ): Int
     external fun ffi_unikit_calculator_example_rust_future_poll_i16(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -911,7 +974,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_i16(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_i16(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_i16(`handle`: Long,uniffi_out_err: Pointer, 
     ): Short
     external fun ffi_unikit_calculator_example_rust_future_poll_u32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -919,7 +982,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_u32(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_u32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_u32(`handle`: Long,uniffi_out_err: Pointer, 
     ): Int
     external fun ffi_unikit_calculator_example_rust_future_poll_i32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -927,7 +990,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_i32(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_i32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_i32(`handle`: Long,uniffi_out_err: Pointer, 
     ): Int
     external fun ffi_unikit_calculator_example_rust_future_poll_u64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -935,7 +998,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_u64(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_u64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_u64(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun ffi_unikit_calculator_example_rust_future_poll_i64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -943,7 +1006,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_i64(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_i64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_i64(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun ffi_unikit_calculator_example_rust_future_poll_f32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -951,7 +1014,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_f32(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_f32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_f32(`handle`: Long,uniffi_out_err: Pointer, 
     ): Float
     external fun ffi_unikit_calculator_example_rust_future_poll_f64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -959,7 +1022,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_f64(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_f64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_f64(`handle`: Long,uniffi_out_err: Pointer, 
     ): Double
     external fun ffi_unikit_calculator_example_rust_future_poll_rust_buffer(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -967,7 +1030,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_rust_buffer(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_rust_buffer(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_rust_buffer(`handle`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_unikit_calculator_example_rust_future_poll_void(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -975,7 +1038,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_unikit_calculator_example_rust_future_free_void(`handle`: Long,
     ): Unit
-    external fun ffi_unikit_calculator_example_rust_future_complete_void(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun ffi_unikit_calculator_example_rust_future_complete_void(`handle`: Long,uniffi_out_err: Pointer, 
     ): Unit
 
         
@@ -983,7 +1046,7 @@ internal object UniffiLib {
 
 private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
     // Get the bindings contract version from our ComponentInterface
-    val bindings_contract_version = 30
+    val bindings_contract_version = 33
     // Get the scaffolding contract version by calling the into the dylib
     val scaffolding_contract_version = lib.ffi_unikit_calculator_example_uniffi_contract_version()
     if (bindings_contract_version != scaffolding_contract_version) {
@@ -992,145 +1055,145 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_add() and 0xFFFF) != 57503) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_add() and 0xFFFF) != 36016) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_addnumbers() and 0xFFFF) != 2945) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_addnumbers() and 0xFFFF) != 11156) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_benchadd() and 0xFFFF) != 39331) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_benchadd() and 0xFFFF) != 37484) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_benchechobytes() and 0xFFFF) != 23529) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_benchechobytes() and 0xFFFF) != 9833) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_benchechopair() and 0xFFFF) != 9376) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_benchechopair() and 0xFFFF) != 50651) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_benchechostring() and 0xFFFF) != 50750) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_benchechostring() and 0xFFFF) != 310) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_channeldemo() and 0xFFFF) != 59699) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_channeldemo() and 0xFFFF) != 13174) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_channeldemobytes() and 0xFFFF) != 20957) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_channeldemobytes() and 0xFFFF) != 44866) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_clamp() and 0xFFFF) != 8618) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_clamp() and 0xFFFF) != 52637) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_contracthash() and 0xFFFF) != 1204) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_contracthash() and 0xFFFF) != 27101) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_createitem() and 0xFFFF) != 21877) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_createitem() and 0xFFFF) != 28498) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_devicedemo() and 0xFFFF) != 52352) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_devicedemo() and 0xFFFF) != 39862) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_divide() and 0xFFFF) != 37200) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_divide() and 0xFFFF) != 53372) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_echogroups() and 0xFFFF) != 60682) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_echogroups() and 0xFFFF) != 28227) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_emitdemo() and 0xFFFF) != 21602) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_emitdemo() and 0xFFFF) != 7522) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_gauge() and 0xFFFF) != 10327) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_gauge() and 0xFFFF) != 45792) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_getschema() and 0xFFFF) != 3136) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_getschema() and 0xFFFF) != 24945) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_greet() and 0xFFFF) != 12078) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_greet() and 0xFFFF) != 28896) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_greetperson() and 0xFFFF) != 45309) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_greetperson() and 0xFFFF) != 19651) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_invokejson() and 0xFFFF) != 37245) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_invokejson() and 0xFFFF) != 27850) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_iseven() and 0xFFFF) != 1696) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_iseven() and 0xFFFF) != 22353) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_kindecho() and 0xFFFF) != 53063) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_kindecho() and 0xFFFF) != 38030) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_multiply() and 0xFFFF) != 62073) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_multiply() and 0xFFFF) != 38683) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_parityecho() and 0xFFFF) != 27427) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_parityecho() and 0xFFFF) != 51955) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_parityfind() and 0xFFFF) != 36801) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_parityfind() and 0xFFFF) != 59110) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_parityindexed() and 0xFFFF) != 28081) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_parityindexed() and 0xFFFF) != 3812) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_parityresident() and 0xFFFF) != 4183) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_parityresident() and 0xFFFF) != 3262) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_paritystore() and 0xFFFF) != 38944) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_paritystore() and 0xFFFF) != 19960) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_platformnativeinfo() and 0xFFFF) != 22106) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_platformnativeinfo() and 0xFFFF) != 6872) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_processitem() and 0xFFFF) != 25449) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_processitem() and 0xFFFF) != 7036) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_readremembered() and 0xFFFF) != 43419) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_readremembered() and 0xFFFF) != 2131) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_remember() and 0xFFFF) != 40783) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_remember() and 0xFFFF) != 22838) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_reset() and 0xFFFF) != 34972) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_reset() and 0xFFFF) != 35409) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_resourceclose() and 0xFFFF) != 4018) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_resourceclose() and 0xFFFF) != 11655) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_resourceopen() and 0xFFFF) != 42964) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_resourceopen() and 0xFFFF) != 33290) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_resourceread() and 0xFFFF) != 35633) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_resourceread() and 0xFFFF) != 22412) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_resourcewrite() and 0xFFFF) != 8033) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_resourcewrite() and 0xFFFF) != 41988) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_safedivide() and 0xFFFF) != 9397) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_safedivide() and 0xFFFF) != 58122) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_scoretotal() and 0xFFFF) != 16984) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_scoretotal() and 0xFFFF) != 54254) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_securecompute() and 0xFFFF) != 48692) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_securecompute() and 0xFFFF) != 244) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_sizeof() and 0xFFFF) != 9541) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_sizeof() and 0xFFFF) != 37431) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_span() and 0xFFFF) != 8337) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_span() and 0xFFFF) != 46273) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_sumlist() and 0xFFFF) != 19102) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_sumlist() and 0xFFFF) != 19206) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_tagset() and 0xFFFF) != 25791) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_tagset() and 0xFFFF) != 55015) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_toupper() and 0xFFFF) != 46815) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_toupper() and 0xFFFF) != 33802) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_unikitregistrydemo() and 0xFFFF) != 18867) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_unikitregistrydemo() and 0xFFFF) != 51699) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_unikit_calculator_example_checksum_func_wideagg() and 0xFFFF) != 19244) {
+    if ((lib.uniffi_unikit_calculator_example_checksum_func_wideagg() and 0xFFFF) != 13528) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1139,10 +1202,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
  * @suppress
  */
 public fun uniffiEnsureInitialized() {
-    IntegrityCheckingUniffiLib
-    // UniffiLib() initialized as objects are used, but we still need to explicitly
-    // reference it so initialization across crates works as expected.
-    UniffiLib
+    // Call arbitrary methods on IntegrityCheckingUniffiLib and UniffiLib to ensure that
+    // their init blocks run. This ensures initialization across crates works as expected.
+    IntegrityCheckingUniffiLib.ensureInitialized()
+    UniffiLib.ensureInitialized()
 }
 
 // Async support

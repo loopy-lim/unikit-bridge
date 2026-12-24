@@ -54,10 +54,10 @@ function optionsWithNdk(configPath: string, ndkHome: string): DoctorOptions {
   return { configPath, strict: false, platform: 'linux', env: { ANDROID_NDK_HOME: ndkHome } };
 }
 
-test('Rust 1.88 satisfies the MSRV and Rust 1.87 fails', () => {
-  assert.deepEqual(parseRustVersion('rustc 1.88.0 (abc)'), [1, 88, 0]);
-  assert.equal(isVersionAtLeast([1, 88, 0], [1, 88, 0]), true);
-  assert.equal(isVersionAtLeast([1, 87, 9], [1, 88, 0]), false);
+test('Rust 1.92 satisfies the MSRV and Rust 1.91 fails', () => {
+  assert.deepEqual(parseRustVersion('rustc 1.92.0 (abc)'), [1, 92, 0]);
+  assert.equal(isVersionAtLeast([1, 92, 0], [1, 92, 0]), true);
+  assert.equal(isVersionAtLeast([1, 91, 9], [1, 92, 0]), false);
   assert.equal(parseRustVersion('unknown'), null);
 });
 
@@ -91,7 +91,7 @@ test('doctor probes identical native commands once per report', () => {
       const calls: string[] = [];
       const runner: DoctorRunner = (command, args) => {
         calls.push([command, ...args].join(' '));
-        return { ok: true, stdout: command === 'rustc' ? 'rustc 1.88.0' : '', stderr: '' };
+        return { ok: true, stdout: command === 'rustc' ? 'rustc 1.92.0' : '', stderr: '' };
       };
       collectDoctorReport(options(path, 'darwin'), runner);
       assert.equal(calls.filter((call) => call === 'xcodebuild -version').length, 1);
@@ -124,7 +124,7 @@ test('async doctor prefetches independent probes concurrently', async () => {
         maximumActive = Math.max(maximumActive, active);
         await Promise.resolve();
         active--;
-        return { ok: true, stdout: command === 'rustc' ? 'rustc 1.88.0' : '', stderr: '' };
+        return { ok: true, stdout: command === 'rustc' ? 'rustc 1.92.0' : '', stderr: '' };
       },
     );
     assert.ok(maximumActive > 1);
@@ -139,9 +139,9 @@ test('Node/Bun-only config does not require RN platform tools', () => {
     const report = collectDoctorReport(
       options(path),
       makeRunner({
-        'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
-        'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
-        'node --version': { ok: true, stdout: 'v20.0.0', stderr: '' },
+        'rustc --version': { ok: true, stdout: 'rustc 1.92.0 (abc)', stderr: '' },
+        'cargo --version': { ok: true, stdout: 'cargo 1.92.0', stderr: '' },
+        'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
         'cargo metadata --format-version 1 --no-deps --manifest-path': {
           ok: false,
           stdout: '',
@@ -166,8 +166,8 @@ function panicStrategyCheck(
   const manifestPath = join(dirname(configPath), 'Cargo.toml');
   if (cargoToml) writeFileSync(manifestPath, cargoToml);
   const results: Record<string, DoctorCommandResult> = {
-    'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
-    'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
+    'rustc --version': { ok: true, stdout: 'rustc 1.92.0 (abc)', stderr: '' },
+    'cargo --version': { ok: true, stdout: 'cargo 1.92.0', stderr: '' },
     'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
   };
   if (workspaceRoot)
@@ -384,7 +384,7 @@ test('doctor reports a host-only configuration as uninspected when cargo is unav
       const report = collectDoctorReport(
         options(path),
         makeRunner({
-          'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
+          'rustc --version': { ok: true, stdout: 'rustc 1.92.0 (abc)', stderr: '' },
           'cargo --version': { ok: false, stdout: '', stderr: 'cargo: command not found' },
           'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
         }),
@@ -413,8 +413,8 @@ test('doctor reports a configured host manifest that does not exist', () => {
       const report = collectDoctorReport(
         options(path),
         makeRunner({
-          'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
-          'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
+          'rustc --version': { ok: true, stdout: 'rustc 1.92.0 (abc)', stderr: '' },
+          'cargo --version': { ok: true, stdout: 'cargo 1.92.0', stderr: '' },
           'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
         }),
       );
@@ -440,8 +440,8 @@ test('doctor fails the manifest check and reports the gap when codegen.rustManif
       const report = collectDoctorReport(
         options(path),
         makeRunner({
-          'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
-          'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
+          'rustc --version': { ok: true, stdout: 'rustc 1.92.0 (abc)', stderr: '' },
+          'cargo --version': { ok: true, stdout: 'cargo 1.92.0', stderr: '' },
           'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
         }),
       );
@@ -478,9 +478,9 @@ test('missing Android NDK reports the pinned version and an actionable fix', () 
       const report = collectDoctorReport(
         options(path),
         makeRunner({
-          'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
-          'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
-          'node --version': { ok: true, stdout: 'v20.0.0', stderr: '' },
+          'rustc --version': { ok: true, stdout: 'rustc 1.92.0 (abc)', stderr: '' },
+          'cargo --version': { ok: true, stdout: 'cargo 1.92.0', stderr: '' },
+          'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
           'xcodebuild -version': { ok: false, stdout: '', stderr: 'not macOS' },
           'pod --version': { ok: false, stdout: '', stderr: 'missing' },
           'java -version': { ok: true, stdout: '', stderr: 'openjdk version "17.0.10"' },
@@ -509,7 +509,7 @@ test('doctor formatters expose stable JSON and readable fixes', () => {
         id: 'rustc.msrv',
         status: 'pass' as const,
         required: true,
-        summary: 'Rust 1.88.0 satisfies MSRV 1.88',
+        summary: 'Rust 1.92.0 satisfies MSRV 1.92',
       },
       {
         id: 'rn.android.ndk',
@@ -565,10 +565,10 @@ const SCHEMA_CONTENT = '{}\n';
 
 function metadataRunner(root: string, packages: Array<Record<string, unknown>>): DoctorRunner {
   return makeRunner({
-    'rustc --version': { ok: true, stdout: 'rustc 1.88.0 (abc)', stderr: '' },
-    'cargo --version': { ok: true, stdout: 'cargo 1.88.0', stderr: '' },
-    'node --version': { ok: true, stdout: 'v20.0.0', stderr: '' },
-    'bun --version': { ok: true, stdout: '1.4.0', stderr: '' },
+    'rustc --version': { ok: true, stdout: 'rustc 1.92.0 (abc)', stderr: '' },
+    'cargo --version': { ok: true, stdout: 'cargo 1.92.0', stderr: '' },
+    'node --version': { ok: true, stdout: 'v22.0.0', stderr: '' },
+    'bun --version': { ok: true, stdout: '1.5.0', stderr: '' },
     'c++ --version': { ok: true, stdout: 'Apple clang version 15.0.0', stderr: '' },
     'cmake --version': { ok: true, stdout: 'cmake version 3.29.0', stderr: '' },
     'pkg-config --version': { ok: true, stdout: 'pkg-config version 1.6.3', stderr: '' },
@@ -655,7 +655,7 @@ function withWorkflowDoctor(
 }
 
 test('Node/Bun-only doctor stays usable without C++ or CMake', () => {
-  withWorkflowDoctor({ node: {}, bun: {} }, { node: 'v20.0.0', bun: '1.4.1' }, (report) => {
+  withWorkflowDoctor({ node: {}, bun: {} }, { node: 'v22.0.0', bun: '1.5.0' }, (report) => {
     assert.equal(doctorExitCode(report, false), 0, formatDoctorText(report));
     for (const id of ['toolchain.cpp', 'toolchain.cmake']) {
       const tool = report.checks.find((item) => item.id === id);
@@ -668,7 +668,7 @@ test('Node/Bun-only doctor stays usable without C++ or CMake', () => {
 test('configured C++ output keeps compiler failure without assuming a CMake build', () => {
   withWorkflowDoctor(
     { node: {}, cppOutput: './cpp' },
-    { node: 'v20.0.0', bun: '1.4.1' },
+    { node: 'v22.0.0', bun: '1.5.0' },
     (report) => {
       assert.equal(doctorExitCode(report, false), 1);
       assert.equal(report.checks.find((item) => item.id === 'toolchain.cpp')?.status, 'fail');
@@ -678,15 +678,15 @@ test('configured C++ output keeps compiler failure without assuming a CMake buil
 });
 
 test('doctor rejects installed JavaScript runtimes below the advertised minimums', () => {
-  withWorkflowDoctor({}, { node: 'v16.20.2', bun: '1.3.9' }, (report) => {
+  withWorkflowDoctor({}, { node: 'v21.7.3', bun: '1.4.9' }, (report) => {
     assert.equal(report.checks.find((item) => item.id === 'js.runtime')?.status, 'fail');
     assert.equal(doctorExitCode(report, false), 1);
-    assert.match(formatDoctorText(report), /Node.js 18\+.*Bun 1\.4\+/);
+    assert.match(formatDoctorText(report), /Node.js 22\+.*Bun 1\.5\+/);
   });
 });
 
 test('the Node adapter remains usable with a compatible Bun fallback', () => {
-  withWorkflowDoctor({ node: {}, bun: {} }, { node: 'v16.20.2', bun: '1.4.1' }, (report) => {
+  withWorkflowDoctor({ node: {}, bun: {} }, { node: 'v21.7.3', bun: '1.5.0' }, (report) => {
     assert.equal(report.checks.find((item) => item.id === 'js.runtime')?.status, 'pass');
     assert.equal(report.matrix?.rows.find((row) => row.target === 'node')?.runtime, 'OK');
     assert.equal(report.matrix?.rows.find((row) => row.target === 'bun')?.runtime, 'OK');
@@ -695,7 +695,7 @@ test('the Node adapter remains usable with a compatible Bun fallback', () => {
 });
 
 test('a compatible Node cannot hide an incompatible configured Bun runtime', () => {
-  withWorkflowDoctor({ node: {}, bun: {} }, { node: 'v20.0.0', bun: '1.3.9' }, (report) => {
+  withWorkflowDoctor({ node: {}, bun: {} }, { node: 'v22.0.0', bun: '1.4.9' }, (report) => {
     assert.equal(report.checks.find((item) => item.id === 'js.runtime')?.status, 'pass');
     assert.equal(report.matrix?.rows.find((row) => row.target === 'node')?.runtime, 'OK');
     assert.equal(report.matrix?.rows.find((row) => row.target === 'bun')?.runtime, 'FAIL');
@@ -963,7 +963,7 @@ test('async doctor prefetches per-section cargo metadata probes', async () => {
         ok: true,
         stdout:
           command === 'rustc'
-            ? 'rustc 1.88.0'
+            ? 'rustc 1.92.0'
             : command === 'cargo' && args[0] === 'metadata'
               ? JSON.stringify({
                   target_directory: root,
@@ -1130,7 +1130,7 @@ test('async doctor prefetches divergent section manifests without false prefetch
             stderr: '',
           };
         }
-        return { ok: true, stdout: command === 'rustc' ? 'rustc 1.88.0' : '', stderr: '' };
+        return { ok: true, stdout: command === 'rustc' ? 'rustc 1.92.0' : '', stderr: '' };
       },
     );
     // (a) alt 매니페스트에 대한 cargo metadata 프리페치가 실제로 요청됐다.
@@ -1550,7 +1550,7 @@ function registryAsyncRunner(root: string, cargoOk = true): DoctorAsyncRunner {
     if (command === 'cargo' && args[0] === '--version')
       return {
         ok: cargoOk,
-        stdout: cargoOk ? 'cargo 1.88.0' : '',
+        stdout: cargoOk ? 'cargo 1.92.0' : '',
         stderr: cargoOk ? '' : 'missing',
       };
     if (command === 'cargo' && args[0] === 'metadata')
@@ -1575,11 +1575,11 @@ function registryAsyncRunner(root: string, cargoOk = true): DoctorAsyncRunner {
       };
     const stdout =
       command === 'rustc'
-        ? 'rustc 1.88.0'
+        ? 'rustc 1.92.0'
         : command === 'node'
-          ? 'v20.0.0'
+          ? 'v22.0.0'
           : command === 'bun'
-            ? '1.4.1'
+            ? '1.5.0'
             : '';
     return { ok: true, stdout, stderr: '' };
   };

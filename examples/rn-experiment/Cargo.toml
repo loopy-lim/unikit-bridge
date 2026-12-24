@@ -24,3 +24,6 @@ uuid.workspace = true
 # 코드젠 바이너리 — src/bin/generate.rs 를 cargo 자동 발견으로 "generate" 이름에
 # 둔다. CLI codegen 의 바이너리 선택 정책(cargo.ts selectCodegenBinary)이
 # preferredName "generate" 을 먼저 찾는 calculator/crud 예제 관례와 동일.
+
+# 코어 크레이트의 workspace clippy lint(unwrap/expect deny)는 예제가 상속하지 않는다.
+[lints]

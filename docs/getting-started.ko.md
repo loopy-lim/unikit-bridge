@@ -23,9 +23,9 @@
 
 | 도구                         | 버전         | 필요한 경우                                                                                          |
 | ---------------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
-| Rust 툴체인                  | 1.88+ (MSRV) | 앱별 Rust 빌드. 저장소 개발은 Rust 1.95.0 사용                                                       |
-| Bun                          | 1.4+         | 아래 명령과 스캐폴드 데모. Bun 어댑터에는 Bun 필요                                                   |
-| Node.js                      | 18+          | Node 어댑터의 대체 런타임. Bun으로도 실행 가능. 저장소 스크립트는 Node 22.6+ 필요                    |
+| Rust 툴체인                  | 1.92+ (MSRV) | 앱별 Rust 빌드. 저장소 개발은 Rust 1.100.1 사용                                                      |
+| Bun                          | 1.5+         | 아래 명령과 스캐폴드 데모. Bun 어댑터에는 Bun 필요                                                   |
+| Node.js                      | 22+          | Node 어댑터의 대체 런타임. Bun으로도 실행 가능. CI는 Node 26 로 실행하고 Node 22 최소 버전을 검증    |
 | Cargo + 네이티브 링커        | 호스트별     | Rust 빌드에는 플랫폼 링커 필요. Node/Bun만 설정한 doctor는 별도 C++ 컴파일러나 CMake를 요구하지 않음 |
 | C++ 컴파일러 / CMake         | 출력별       | C++ 출력에는 컴파일러, RN에는 둘 다 필요                                                             |
 | Xcode / CocoaPods            | iOS 전용     | React Native iOS ([RN 설정 가이드](extending/react-native-setup.ko.md) 참고)                         |
@@ -39,7 +39,7 @@
 
 ### 가장 빠른 시작 — `rustra init --setup`
 
-Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령을 실행한다.
+Rust와 Bun 1.5 이상이 설치되어 있으면 다음 명령을 실행한다.
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
@@ -1028,7 +1028,7 @@ Nitro/Unikit/FFI 순환 측정, paired 95% CI, 생성 helper/native 경로 진�
 iOS와 Android build에 포함된다. Xcode/Podspec/Gradle에 파일을 수동 추가하지 않는다.
 자세한 설정은 [React Native 셋업 가이드](extending/react-native-setup.md) 참고.
 
-저장소의 React Native calculator 예시는 `bun run doctor`로 Bun 1.4, Rust schema와
+저장소의 React Native calculator 예시는 `bun run doctor`로 Bun 1.5, Rust schema와
 TypeScript/native codec 동기화, Expo/Pod 연결, Rust iOS target, static archive 최신성,
 필수 `extern "C"` 심볼, 설치된 Release receipt를 읽기 전용으로 검사한다. 실패마다
 `bun run codegen`, `cd ios && pod install`, `bun run rust:ios`, Release 재빌드 중 어느

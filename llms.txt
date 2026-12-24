@@ -12,7 +12,7 @@
 
 ## 소비 방법
 
-- 전제: Rust 1.95.0 · Node 22.6+ · Bun 1.4+.
+- 전제: Rust 1.100.1 · Node 26 (최소 지원 22) · Bun 1.5+.
 - `bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --host node --setup` — 스캐폴드·클라이언트 생성·빌드·데모까지 한 번에. Rust는 `unikit-bridge = "0.13.0"` + serde·schemars 0.8(derive). 어댑터 import는 `/node`·`/bun`·`/tauri`·`/react-native` 서브패스.
 - 네이티브 라이브러리·어댑터·생성물 버전은 함께 갱신해요. 취소·타임아웃·배치 같은 capability 차이는 docs/compatibility-matrix.ko.md, 이벤트·채널은 docs/events-and-channels.ko.md, 전체 문서는 docs/README.ko.md에서.
 

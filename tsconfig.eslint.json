@@ -15,6 +15,9 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "noEmit": true,
+    // TS 6 부터 @types/* 자동 포함이 없다 — 린트 프로그램이 node 글로벌과
+    // bun:ffi 모듈을 type-aware 규칙으로 해석하는 데 필요한 것만 명시한다.
+    "types": ["node", "bun"],
     "declaration": false,
     "declarationMap": false,
     "outDir": null,

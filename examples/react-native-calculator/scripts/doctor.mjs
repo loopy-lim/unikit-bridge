@@ -28,7 +28,7 @@ export {
   formatDoctorReport,
 } from './doctor-checks.mjs';
 
-export const MINIMUM_BUN_VERSION = '1.4.0';
+export const MINIMUM_BUN_VERSION = '1.5.0';
 export const DEFAULT_BUNDLE_ID = 'com.alt-shifted.react-native-calculator';
 
 const DEFAULT_APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,7 +58,7 @@ export function parseArguments(argv) {
 
 function dependencyCheck({ packageJson, typesVersion, expoInstalled }) {
   const valid =
-    expoInstalled && typesVersion === '0.13.0' && packageJson.packageManager === 'bun@1.4.0';
+    expoInstalled && typesVersion === '0.13.0' && packageJson.packageManager === 'bun@1.5.0';
   return valid
     ? pass('Bun', 'bun.dependencies', 'Bun dependencies and @unikit-bridge/rustra are installed')
     : fail(
@@ -66,7 +66,7 @@ function dependencyCheck({ packageJson, typesVersion, expoInstalled }) {
         'bun.dependencies',
         'Dependency installation or pinned versions are inconsistent',
         `expo=${expoInstalled ? 'installed' : 'missing'}, @unikit-bridge/rustra=${typesVersion ?? 'missing'}, packageManager=${packageJson.packageManager ?? 'missing'}`,
-        'Keep `packageManager` at `bun@1.4.0`, depend on `@unikit-bridge/rustra`, and run `bun install`.',
+        'Keep `packageManager` at `bun@1.5.0`, depend on `@unikit-bridge/rustra`, and run `bun install`.',
       );
 }
 

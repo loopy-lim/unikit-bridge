@@ -20,7 +20,7 @@ Three sibling journeys extend the same contract beyond the Node/Bun command line
 
 These journeys need the same tools as the base gate plus, for the Tauri leg, nothing beyond macOS; for the RN/Android leg, the Android SDK/NDK, cargo-ndk and a connected device; for the RN/iOS leg, macOS with Xcode, CocoaPods and an iOS simulator runtime (BLOCKED elsewhere); each writes its own receipt and logs under the output directory.
 
-The second check requires Node 22, Bun 1.4, Rust 1.88 or newer, a native linker, and registry access. It writes only the new temporary consumer, its own caches and the requested output directory. Run it from this checkout; the consumer itself must have no local Unikit dependency. The npm installer and Cargo may download dependencies, so allow time for an empty cache.
+The second check requires Node 22, Bun 1.5, Rust 1.92 or newer, a native linker, and registry access. It writes only the new temporary consumer, its own caches and the requested output directory. Run it from this checkout; the consumer itself must have no local Unikit dependency. The npm installer and Cargo may download dependencies, so allow time for an empty cache.
 
 ```bash
 bun run test:registry-consumer

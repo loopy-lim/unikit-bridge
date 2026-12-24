@@ -14,6 +14,10 @@ the `main` branch protection actually requires.
   joined as PR-time jobs and `gate` gained an actionlint v1.7.12 step — and the
   new `tsan.yml` (release + weekly) is added below. Branch-protection facts still
   date to 2026-09-20 (`gate` as the single required context).
+- Updated **2026-12-24** (stack upgrade): `ci.yml` gains the `node-minimum` job —
+  the minimum supported Node runtime contract (`engines.node >= 22`) — so `gate`
+  aggregates 19 jobs (`ci.yml` has 20). Branch-protection facts still date to
+  2026-09-20 (`gate` as the single required context).
 - Costs are qualitative (Fast / Medium / Slow) except where measured:
   warm-cache `cargo check --workspace` ≈ 8.4 s and `bun run test:fast` ≈ 15 s
   were measured on 2026-09-20.
@@ -174,7 +178,7 @@ chained into any umbrella.
 
 ## Layer 3 — GitHub Actions
 
-### `ci.yml` — 19 jobs
+### `ci.yml` — 20 jobs
 
 Triggers: push and PRs to `main`, plus a weekly Monday cron that runs only
 `rust-audit` (every other job skips via `github.event_name != 'schedule'`,
@@ -187,7 +191,8 @@ ref; main pushes never cancel.
 | `rust-audit`     | No actionable RUSTSEC advisories (`scripts/audit-rust.sh`; only the documented Tauri 2/GTK3 exceptions pass)                                                                                                                                     | **required** (`rust-audit`)                                                              | `bash scripts/audit-rust.sh` (needs `cargo-audit`)                                                  |
 | `rust-deny`      | License/ban/source policy (`deny.toml` via cargo-deny)                                                                                                                                                                                           | not required                                                                             | `cargo deny check`                                                                                  |
 | `rust` (matrix)  | rustfmt + clippy + `cargo test --workspace` (+ `--release`, hot-core) on Linux; core crates on macOS/Windows; release cdylib builds                                                                                                              | **required ×3** (`rust (ubuntu-latest)`, `rust (macos-latest)`, `rust (windows-latest)`) | `cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test --workspace` |
-| `rust-msrv`      | MSRV 1.88 contract: core crates check + lib tests on Rust 1.88                                                                                                                                                                                   | not required                                                                             | `rustup run 1.88 cargo check -p unikit-bridge -p unikit-bridge-macros`                              |
+| `rust-msrv`      | MSRV 1.92 contract: core crates check + lib tests on Rust 1.92                                                                                                                                                                                   | not required                                                                             | `rustup run 1.92 cargo check -p unikit-bridge -p unikit-bridge-macros`                              |
+| `node-minimum`   | Minimum supported Node runtime contract: `test:ts:node` plus the Node runtime smokes on Node 22 (`engines.node >= 22`); CI baseline is Node 26                                                                                                   | not required                                                                             | `bun run test:ts:node` (CI pins Node 22)                                                            |
 | `rust-wasm32`    | `unikit` compiles for `wasm32-unknown-unknown`                                                                                                                                                                                                   | not required                                                                             | `cargo check -p unikit-bridge --target wasm32-unknown-unknown`                                      |
 | `napi`           | napi debug addon builds and the Node napi app runs (previously untested transport path)                                                                                                                                                          | not required                                                                             | `bun run test:runtime:node-napi`                                                                    |
 | `ts-checks`      | Static TS gates: umbrella smoke (`test:fast`) + build, lint, format, react-doctor, `audit:prod`, tsc, api-surface/codegen/bindings freshness, architecture, docs, onboarding gates                                                               | via `gate` (ex-`typescript`)                                                             | `bun run test:local` (checks subset)                                                                |
@@ -201,7 +206,7 @@ ref; main pushes never cancel.
 | `miri`           | Reusable call of `miri.yml` at PR time: UB in unsafe/pure-logic paths (lib, frame_wire, field_order_drift); skips on docs-only PRs                                                                                                               | via `gate` (2026-11-01)                                                                  | `bash scripts/run-safety-check.sh lib cargo miri test -p unikit-bridge --lib` (nightly)             |
 | `sanitizer`      | Reusable call of `sanitizer.yml` at PR time: ASan+LSan Rust legs plus the `cpp-codec` job; skips on docs-only PRs                                                                                                                                | via `gate` (2026-11-01)                                                                  | see the [`sanitizer.yml` row](#other-workflows) below                                               |
 | `fuzz`           | Reusable call of `fuzz.yml` at PR time: the four libFuzzer campaigns + seed replay; skips on docs-only PRs                                                                                                                                       | via `gate` (2026-11-01)                                                                  | see the [`fuzz.yml` row](#other-workflows) below                                                    |
-| `gate`           | Aggregate: all 17 jobs above must be exactly `success` (and it actionlints every workflow first); `skipped` fails (anti silent-green) **except** the seven path-filter-skippable jobs (four mobile + `miri`/`sanitizer`/`fuzz`) on docs-only PRs | **not required** (verified 2026-09-20)                                                   | `node --experimental-strip-types --test scripts/ci-gate.test.ts`                                    |
+| `gate`           | Aggregate: all 19 jobs above must be exactly `success` (and it actionlints every workflow first); `skipped` fails (anti silent-green) **except** the seven path-filter-skippable jobs (four mobile + `miri`/`sanitizer`/`fuzz`) on docs-only PRs | **not required** (verified 2026-09-20)                                                   | `node --experimental-strip-types --test scripts/ci-gate.test.ts`                                    |
 
 Notes:
 
@@ -227,6 +232,12 @@ Notes:
   `check-release.yml` parity; the pin avoids silent reds from tag drift).
   `tsan.yml` is deliberately **not** part of the PR aggregation — it is release
   - weekly only (nightly `-Z build-std` cost).
+- **2026-12-24:** `gate`'s `needs` grew from 18 to 19 aggregated jobs —
+  `node-minimum` joined (`scripts/ci-gate.sh`: 18 → 19 `job=result` arguments,
+  20 `ci.yml` jobs total). It runs the Node-adapter TypeScript tests and runtime
+  smokes on Node 22, the runtime `packages/rustra` declares via
+  `engines.node >= 22`, while the CI baseline moved to Node 26 (Active LTS). The
+  required context itself is unchanged — still exactly `gate`.
 
 ### Other workflows
 

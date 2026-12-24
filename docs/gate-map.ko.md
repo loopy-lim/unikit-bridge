@@ -12,6 +12,10 @@
   `gate`에 actionlint v1.7.12 스텝이 생겼으며, 신설 `tsan.yml`(릴리스 + 주간)을
   아래에 추가했다. 브랜치 보호 관련 사실은 여전히 2026-09-20 기준(`gate` 단일
   필수 컨텍스트)이다.
+- **2026-12-24** 갱신(스택 업그레이드): `ci.yml`에 최소 지원 Node 런타임
+  (`engines.node >= 22`) 계약 검증 잡인 `node-minimum`이 생겨 `gate` 집합이 19잡으로
+  늘었다(`ci.yml` 전체 20잡). 브랜치 보호 관련 사실은 여전히 2026-09-20 기준(`gate`
+  단일 필수 컨텍스트)이다.
 - 비용은 정성 등급(빠름/중간/느림)이며, 실측값이 있는 곳만 수치를 표기한다:
   웜 캐시 `cargo check --workspace` ≈ 8.4초, `bun run test:fast` ≈ 15초
   (2026-09-20 실측).
@@ -123,7 +127,7 @@
 
 ## 계층 3 — GitHub Actions
 
-### `ci.yml` — 19개 잡
+### `ci.yml` — 20개 잡
 
 트리거: `main`으로의 push와 PR, 그리고 주간 월요일 cron(이때 `rust-audit`만
 실행 — 다른 잡은 전부 `github.event_name != 'schedule'`으로 스킵, `gate`
@@ -136,7 +140,8 @@
 | `rust-audit`      | 실행 가능한 RUSTSEC 권고 없음(`scripts/audit-rust.sh`; 문서화된 Tauri 2/GTK3 예외만 허용)                                                                                                                             | **필수** (`rust-audit`)                                                              | `bash scripts/audit-rust.sh` (`cargo-audit` 필요)                                                   |
 | `rust-deny`       | 라이선스/밴/출처 정책(`deny.toml`, cargo-deny)                                                                                                                                                                        | 필수 아님                                                                            | `cargo deny check`                                                                                  |
 | `rust` (매트릭스) | rustfmt + clippy + `cargo test --workspace`(+ `--release`, hot-core)는 Linux, 코어 크레이트는 macOS/Windows, 릴리스 cdylib 빌드                                                                                       | **필수 ×3** (`rust (ubuntu-latest)`, `rust (macos-latest)`, `rust (windows-latest)`) | `cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test --workspace` |
-| `rust-msrv`       | MSRV 1.88 계약: 코어 크레이트를 Rust 1.88에서 check + lib 테스트                                                                                                                                                      | 필수 아님                                                                            | `rustup run 1.88 cargo check -p unikit-bridge -p unikit-bridge-macros`                              |
+| `rust-msrv`       | MSRV 1.92 계약: 코어 크레이트를 Rust 1.92에서 check + lib 테스트                                                                                                                                                      | 필수 아님                                                                            | `rustup run 1.92 cargo check -p unikit-bridge -p unikit-bridge-macros`                              |
+| `node-minimum`    | 최소 지원 Node 런타임 계약: Node 22에서 `test:ts:node` + Node 런타임 스모크(`engines.node >= 22`; CI 기준선은 Node 26)                                                                                                | 필수 아님                                                                            | `bun run test:ts:node` (CI가 Node 22 핀)                                                            |
 | `rust-wasm32`     | `unikit`가 `wasm32-unknown-unknown`으로 컴파일됨                                                                                                                                                                      | 필수 아님                                                                            | `cargo check -p unikit-bridge --target wasm32-unknown-unknown`                                      |
 | `napi`            | napi 디버그 애드온 빌드 + Node napi 앱 실행(무검증이던 transport 경로)                                                                                                                                                | 필수 아님                                                                            | `bun run test:runtime:node-napi`                                                                    |
 | `ts-checks`       | 정적 TS 게이트: 빌드, 린트, 포맷, react-doctor(100/100), `audit:prod`, tsc, api-surface + codegen-fresh + bindings-fresh + architecture + docs + onboarding 게이트                                                    | `gate` 경유 (구 `typescript`)                                                        | `bun run test:local` (검사 부분)                                                                    |
@@ -150,7 +155,7 @@
 | `miri`            | PR 시점 `miri.yml` 재사용 호출: unsafe/순수 로직 경로 UB(lib, frame_wire, field_order_drift); docs 전용 PR에서는 스킵                                                                                                 | `gate` 경유 (2026-11-01)                                                             | `bash scripts/run-safety-check.sh lib cargo miri test -p unikit-bridge --lib` (nightly)             |
 | `sanitizer`       | PR 시점 `sanitizer.yml` 재사용 호출: ASan+LSan Rust 구간 + `cpp-codec` 잡; docs 전용 PR에서는 스킵                                                                                                                    | `gate` 경유 (2026-11-01)                                                             | 아래 [기타 워크플로](#기타-워크플로)의 `sanitizer.yml` 행 참고                                      |
 | `fuzz`            | PR 시점 `fuzz.yml` 재사용 호출: libFuzzer 4개 캠페인 + seed 재생; docs 전용 PR에서는 스킵                                                                                                                             | `gate` 경유 (2026-11-01)                                                             | 아래 [기타 워크플로](#기타-워크플로)의 `fuzz.yml` 행 참고                                           |
-| `gate`            | 집계: 위 17개 잡이 전부 정확히 `success`여야 하고(집계 전 워크플로 전수 actionlint), `skipped`는 실패(무음 green 방지) — 단, 경로 필터 스킵 허용 7잡(모바일 4 + `miri`/`sanitizer`/`fuzz`)의 docs 전용 PR 스킵만 예외 | **필수 아님** (2026-09-20 검증)                                                      | `node --experimental-strip-types --test scripts/ci-gate.test.ts`                                    |
+| `gate`            | 집계: 위 19개 잡이 전부 정확히 `success`여야 하고(집계 전 워크플로 전수 actionlint), `skipped`는 실패(무음 green 방지) — 단, 경로 필터 스킵 허용 7잡(모바일 4 + `miri`/`sanitizer`/`fuzz`)의 docs 전용 PR 스킵만 예외 | **필수 아님** (2026-09-20 검증)                                                      | `node --experimental-strip-types --test scripts/ci-gate.test.ts`                                    |
 
 참고:
 
@@ -251,6 +256,11 @@ shim 빌드로 ASan+LSan+UBSan(`UNIKIT_CPP_SANITIZERS=address,undefined`) 아래
   `job=result` 인자, `ci.yml` 전체 19잡). 이로써 안전망은 `ci.yml` changes 필터가 잡는 모든
   코드 경로 변화(crates·packages·examples·scripts·워크플로·lockfile)의 PR 시점
   머지 블로커가 됐고, `gate`에 actionlint v1.7.12 스텝이 생겼다. 필수 컨텍스트 자체는 변함없다 — 여전히 정확히 `gate` 하나다.
+- **2026-12-24:** `gate`의 `needs`가 18 → 19 집계 잡으로 늘었다 — `node-minimum`이
+  합류했다(`scripts/ci-gate.sh`: 18 → 19 `job=result` 인자, `ci.yml` 전체 20잡).
+  `packages/rustra`가 `engines.node >= 22`로 선언한 최소 런타임 Node 22에서 Node
+  어댑터 TS 테스트와 런타임 스모크를 돌린다(CI 기준선은 Node 26 Active LTS).
+  필수 컨텍스트 자체는 변함없다 — 여전히 정확히 `gate` 하나다.
 
 한 단계 재검증:
 

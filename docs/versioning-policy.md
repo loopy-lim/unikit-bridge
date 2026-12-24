@@ -92,10 +92,12 @@ above; any later change then follows the deprecation procedure.
 
 ## MSRV policy
 
-The workspace MSRV is Rust 1.88: the root `Cargo.toml` sets
-`rust-version = "1.88"` and member crates inherit it via
-`rust-version.workspace = true`. The pin reflects edition 2024 (1.85) plus
-let-chains (1.88, used in `unikit-bridge-macros`).
+The workspace MSRV is Rust 1.92: the root `Cargo.toml` sets
+`rust-version = "1.92"` and member crates inherit it via
+`rust-version.workspace = true`. The pin reflects edition 2024 (1.85), the
+let-chains used in `unikit-bridge-macros` (1.88), and the optional `tauri`
+feature, whose pinned Tauri 2.13 release requires Rust 1.92. The `rust-msrv` CI
+job verifies the core crates on Rust 1.92.0.
 
 MSRV bumps happen only in minor releases, never in patch releases. A bump is a
 minor-release change even though it touches no API, because it can break

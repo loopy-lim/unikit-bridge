@@ -7,6 +7,9 @@ import {
   type DoctorOptions,
   type DoctorRunner,
 } from './doctor-types.js';
+
+const msrvLabel = UNIKIT_MSRV.join('.');
+const msrvMinor = UNIKIT_MSRV.slice(0, 2).join('.');
 import { check, commandCheck, conditionalCheck, REGISTRY_CHECK_ID } from './doctor-support.js';
 import { collectJavaScriptRuntimeChecks } from './doctor-runtime-checks.js';
 
@@ -43,10 +46,12 @@ export function collectBaseChecks(
       'rustc.msrv',
       true,
       Boolean(rustc.ok && version && isVersionAtLeast(version, UNIKIT_MSRV)),
-      version ? `Rust ${version.join('.')} satisfies MSRV 1.88` : 'Rust satisfies MSRV 1.88',
-      `Rust 1.88 or newer is required${version ? ` (found ${version.join('.')})` : ''}`,
+      version
+        ? `Rust ${version.join('.')} satisfies MSRV ${msrvLabel}`
+        : `Rust satisfies MSRV ${msrvLabel}`,
+      `Rust ${msrvMinor} or newer is required${version ? ` (found ${version.join('.')})` : ''}`,
       rustc.stderr || rustc.error,
-      ['rustup toolchain install 1.88.0', 'rustup default 1.88.0'],
+      [`rustup toolchain install ${msrvLabel}`, `rustup default ${msrvLabel}`],
     ),
   );
   const cargo = runner('cargo', ['--version']);

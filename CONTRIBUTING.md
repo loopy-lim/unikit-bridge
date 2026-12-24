@@ -12,16 +12,18 @@ This guide describes how to contribute to unikit.
 
 The user-facing prerequisites table in
 [getting started](docs/getting-started.md#prerequisites) is the single source of
-truth (Rust 1.88+ MSRV, Bun 1.4+, Node.js 22.x, plus the per-host native
+truth (Rust 1.92+ MSRV, Bun 1.5+, Node.js 22.x or newer, plus the per-host native
 toolchains). Only repo-development specifics are added here:
 
-- Rust 1.88+ — the workspace MSRV (`rust-version` in the root `Cargo.toml`,
-  edition 2024, resolver 3)
-- Bun 1.4.0 — the exact version pinned by the root `package.json`
+- Rust 1.92+ — the workspace MSRV (`rust-version` in the root `Cargo.toml`,
+  edition 2024, resolver 3); the `rust-msrv` CI job verifies it on Rust 1.92.0,
+  while repository development pins Rust 1.100.1 (`rust-toolchain.toml`)
+- Bun 1.5.0 — the exact version pinned by the root `package.json`
   `packageManager` field and installed by CI
-- Node.js — published packages declare `engines.node >= 18` as the minimum
-  supported runtime, while CI runs Node 22 (`setup-node` in
-  `.github/workflows/ci.yml`); use 22.x locally to match CI
+- Node.js — published packages declare `engines.node >= 22` as the minimum
+  supported runtime; CI runs Node 26 (Active LTS) and the `node-minimum` job
+  verifies Node 22 (`setup-node` in `.github/workflows/ci.yml`); use 26.x
+  locally to match CI
 
 ### System prerequisites for local gates
 
@@ -208,13 +210,13 @@ bun run test:runtime:tauri   # needs the Tauri system prerequisites above
 
 ### Test File Locations
 
-| File                                                | Role                         |
-| --------------------------------------------------- | ---------------------------- |
+| File                                                       | Role                         |
+| ---------------------------------------------------------- | ---------------------------- |
 | `crates/unikit-bridge/tests/public_authoring_api_tests.rs` | Rust public API tests (48)   |
-| `examples/calculator/tests/example_contract.rs`     | End-to-end contract test (1) |
-| `examples/calculator/ts/generated-client.test.ts`   | TS client behavior (2)       |
-| `examples/calculator/ts/adapter-compat.test.ts`     | 4-adapter compatibility (5)  |
-| `examples/calculator/ts/runtime-contract.test.ts`   | Runtime contract (2)         |
+| `examples/calculator/tests/example_contract.rs`            | End-to-end contract test (1) |
+| `examples/calculator/ts/generated-client.test.ts`          | TS client behavior (2)       |
+| `examples/calculator/ts/adapter-compat.test.ts`            | 4-adapter compatibility (5)  |
+| `examples/calculator/ts/runtime-contract.test.ts`          | Runtime contract (2)         |
 
 ### Docs Sync Gate
 

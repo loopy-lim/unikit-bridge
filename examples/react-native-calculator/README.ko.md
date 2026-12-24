@@ -7,7 +7,7 @@ Nitro Modules와 Swift FFI 비교 경로에도 연결하는 성능·런타임 fi
 
 ## 실행
 
-모든 앱 작업은 Bun 1.4로 실행합니다.
+모든 앱 작업은 Bun 1.5로 실행합니다.
 
 ```bash
 bun install

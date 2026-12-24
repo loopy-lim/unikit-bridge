@@ -134,6 +134,9 @@ export function collectTypeScript(root) {
     declarationMap: false,
     removeComments: true,
     jsx: ts.JsxEmit.ReactJSX,
+    // TS 6 부터 @types/* 자동 포함이 없다 — 패키지 tsconfig(packages/rustra)와
+    // 같은 글로벌을 명시해야 작업공간 소스의 의미 진단이 닫히지 않는다.
+    types: ['node', 'bun'],
     rootDir: root,
     outDir: join(root, '.api-surface-memory'),
   };

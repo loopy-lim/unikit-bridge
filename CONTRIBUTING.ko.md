@@ -9,16 +9,18 @@ unikit에 기여하는 방법을 정리한다.
 ### 요구사항
 
 사용자용 전제 조건은 [시작하기](docs/getting-started.ko.md#전제-조건)의 표가 단일
-원천이다(Rust 1.88+ MSRV, Bun 1.4+, Node.js 22.x, 호스트별 네이티브 툴체인).
+원천이다(Rust 1.92+ MSRV, Bun 1.5+, Node.js 22.x 이상, 호스트별 네이티브 툴체인).
 여기에는 저장소 개발 관련 사항만 덧붙인다:
 
-- Rust 1.88+ — workspace MSRV(루트 `Cargo.toml`의 `rust-version`, edition 2024,
-  resolver 3)
-- Bun 1.4.0 — 루트 `package.json`의 `packageManager` 필드가 고정하고 CI가
+- Rust 1.92+ — workspace MSRV(루트 `Cargo.toml`의 `rust-version`, edition 2024,
+  resolver 3). `rust-msrv` CI 잡이 Rust 1.92.0에서 검증하고, 저장소 개발은
+  Rust 1.100.1을 핀한다(`rust-toolchain.toml`)
+- Bun 1.5.0 — 루트 `package.json`의 `packageManager` 필드가 고정하고 CI가
   설치하는 정확한 버전
-- Node.js — 배포 패키지는 최소 지원 런타임으로 `engines.node >= 18`을 선언하지만,
-  CI는 Node 22를 사용한다(`.github/workflows/ci.yml`의 `setup-node`). CI와
-  맞추려면 로컬에서도 22.x를 사용한다
+- Node.js — 배포 패키지는 최소 지원 런타임으로 `engines.node >= 22`를 선언한다.
+  CI는 Node 26(Active LTS)에서 실행하고 `node-minimum` 잡이 Node 22를 검증한다
+  (`.github/workflows/ci.yml`의 `setup-node`). CI와 맞추려면 로컬에서도 26.x를
+  사용한다
 
 ### 로컬 게이트의 시스템 사전조건
 
@@ -206,13 +208,13 @@ bun run test:runtime:tauri   # 위 Tauri 시스템 사전조건 필요
 
 ### 테스트 파일 위치
 
-| 파일                                                | 역할                        |
-| --------------------------------------------------- | --------------------------- |
+| 파일                                                       | 역할                        |
+| ---------------------------------------------------------- | --------------------------- |
 | `crates/unikit-bridge/tests/public_authoring_api_tests.rs` | Rust 공개 API 테스트 (48개) |
-| `examples/calculator/tests/example_contract.rs`     | 종단 간 계약 테스트 (1개)   |
-| `examples/calculator/ts/generated-client.test.ts`   | TS 클라이언트 동작 (2개)    |
-| `examples/calculator/ts/adapter-compat.test.ts`     | 4개 어댑터 호환성 (5개)     |
-| `examples/calculator/ts/runtime-contract.test.ts`   | 런타임 계약 (2개)           |
+| `examples/calculator/tests/example_contract.rs`            | 종단 간 계약 테스트 (1개)   |
+| `examples/calculator/ts/generated-client.test.ts`          | TS 클라이언트 동작 (2개)    |
+| `examples/calculator/ts/adapter-compat.test.ts`            | 4개 어댑터 호환성 (5개)     |
+| `examples/calculator/ts/runtime-contract.test.ts`          | 런타임 계약 (2개)           |
 
 ### 문서 동기화 게이트
 

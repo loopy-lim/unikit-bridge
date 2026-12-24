@@ -14,7 +14,7 @@ cargo clippy --locked --manifest-path scripts/api-surface-rust/Cargo.toml --targ
 ```
 
 The gate requires the installed workspace TypeScript dependency and Cargo/Rust (edition
-2024 and let-chains; Rust 1.88+). Its private, unpublished Rust parser has an independent
+2024 and let-chains; Rust 1.92+). Its private, unpublished Rust parser has an independent
 workspace and committed lockfile. Each collection runs Cargo with `--locked`, storing
 build artifacts under the repository's ignored `target/api-surface-rust` directory.
 The first run needs the parser dependencies available in the Cargo cache or registry.

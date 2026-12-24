@@ -17,3 +17,6 @@ serde_json = { workspace = true }
 
 [build-dependencies]
 napi-build = "2"
+
+# 코어 크레이트의 workspace clippy lint(unwrap/expect deny)는 예제가 상속하지 않는다.
+[lints]

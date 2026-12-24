@@ -2,7 +2,7 @@
 set -u
 
 # CI 필수 잡 집계 gate — .github/workflows/ci.yml 의 `gate` 잡이 호출한다.
-# 스크립트는 <job>=<result> 인자 18개를 받아 전부 정확히 "success"일 때만 0으로
+# 스크립트는 <job>=<result> 인자 19개를 받아 전부 정확히 "success"일 때만 0으로
 # 종료한다. 유일한 예외는 7잡(모바일 4잡 rn-android/rn-ios/uniffi-android/
 # uniffi-ios + 안전망 3잡 miri/sanitizer/fuzz — nitro 파리티 안전성 강화
 # 2026-11-01)의 "skipped" 다: 경로 필터 기인일 때만 통과로 인정한다 —
@@ -23,7 +23,7 @@ usage() {
 ci-gate.sh — CI 필수 잡 집계 gate
 
 사용법:
-  ci-gate.sh <job>=<result> ...   (필수 18개 인자)
+  ci-gate.sh <job>=<result> ...   (필수 19개 인자)
 
 <result> 값은 GitHub Actions needs.<job_id>.result 값 중 하나여야 한다:
   success | failure | cancelled | skipped
@@ -43,6 +43,7 @@ expected_jobs=(
   changes
   rust
   rust-msrv
+  node-minimum
   rust-wasm32
   rust-audit
   rust-deny
@@ -60,7 +61,7 @@ expected_jobs=(
   fuzz
 )
 
-expected_count=18
+expected_count=19
 
 # 경로 필터 skip 이 허용되는 잡 — ci.yml 의 모바일 4잡 + 안전망 3잡(miri/
 # sanitizer/fuzz, reusable workflow 호출)과 정확히 일치해야 한다.
@@ -84,7 +85,7 @@ is_filter_skip() {
 }
 
 if [ "$#" -ne "$expected_count" ]; then
-  echo "ci-gate.sh: exactly 18 job=result arguments required, got $#" >&2
+  echo "ci-gate.sh: exactly 19 job=result arguments required, got $#" >&2
   usage
   exit 2
 fi
@@ -121,7 +122,7 @@ for arg in "$@"; do
     exit 2
   fi
 
-  # 중복 금지 — 18개 인자가 중복을 포함하면 어떤 필수 잡이 검사되지 않은 채
+  # 중복 금지 — 19개 인자가 중복을 포함하면 어떤 필수 잡이 검사되지 않은 채
   # PASS 로 빠진다(전부 success 여도 계약 위반이다).
   case $seen_jobs in
     *" $job "*)
@@ -142,7 +143,7 @@ for arg in "$@"; do
   fi
 done
 
-# 누락 금지 — 인자 개수가 18개여도 중복 없이 잡이 빠지는 조합은 없지만, 스크립트
+# 누락 금지 — 인자 개수가 19개여도 중복 없이 잡이 빠지는 조합은 없지만, 스크립트
 # 계약을 자체 완결적으로 유지하기 위해 커버리지를 다시 단언한다.
 for j in "${expected_jobs[@]}"; do
   case $seen_jobs in
@@ -155,7 +156,7 @@ for j in "${expected_jobs[@]}"; do
 done
 
 if [ -z "$violations" ]; then
-  echo "gate: PASS — 모든 필수 잡 success (18/18)"
+  echo "gate: PASS — 모든 필수 잡 success (19/19)"
   for arg in "$@"; do
     job=${arg%%=*}
     result=${arg#*=}

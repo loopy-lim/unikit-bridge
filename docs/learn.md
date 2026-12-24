@@ -6,7 +6,7 @@ Run `echo` to send a message from TypeScript to Rust and get it back. Then chang
 
 ## Create a project
 
-You need Rust 1.88 or later, a native linker, Bun 1.4 or later, and Node.js 18 or later. Bun scaffolds this project; the **Node adapter** connects it to Rust. [Using another host? Start with its setup guide.](README.md#choose-your-path)
+You need Rust 1.92 or later, a native linker, Bun 1.5 or later, and Node.js 22 or later. Bun scaffolds this project; the **Node adapter** connects it to Rust. [Using another host? Start with its setup guide.](README.md#choose-your-path)
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup

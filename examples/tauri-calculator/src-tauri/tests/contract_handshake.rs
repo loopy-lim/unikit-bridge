@@ -31,10 +31,11 @@ fn contract_request(expected: Option<&str>) -> InvokeRequest {
     }
 }
 
+type Registration = fn(Package, tauri::Builder<MockRuntime>) -> tauri::Builder<MockRuntime>;
+
 #[test]
 fn registered_native_contract_matches_generated_client_hash() {
-    let registrations: [fn(Package, tauri::Builder<MockRuntime>) -> tauri::Builder<MockRuntime>;
-        3] = [
+    let registrations: [Registration; 3] = [
         tauri_support::register,
         tauri_support::register_with_events,
         tauri_support::register_profiled,

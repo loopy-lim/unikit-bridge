@@ -1,7 +1,7 @@
 import { execFile, spawnSync } from 'node:child_process';
 import { cliFormat, parseCliArgs } from './cli-arg-parser.js';
 
-export const UNIKIT_MSRV: [number, number, number] = [1, 88, 0];
+export const UNIKIT_MSRV: [number, number, number] = [1, 92, 0];
 export const ANDROID_NDK_VERSION = '27.1.12297006';
 export const DEFAULT_ANDROID_TARGETS = ['aarch64-linux-android', 'x86_64-linux-android'];
 

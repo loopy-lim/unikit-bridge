@@ -117,11 +117,11 @@ bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --format jso
 bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json --strict
 ```
 
-Rust MSRV 1.88+, Cargo, 설정된 Cargo manifest와 Rust target을 확인합니다.
+Rust MSRV 1.92+, Cargo, 설정된 Cargo manifest와 Rust target을 확인합니다.
 `cargo.panic_strategy`는 도달 가능한 Cargo manifest의 `[profile.*]`가 `panic = "abort"`를
 설정하면 경고합니다 — 안전성 계약 S1의 핸들러 패닉 봉쇄는 `panic = "unwind"`(Cargo
 기본값)에서만 성립합니다.
-Node 어댑터에는 Node.js 18+ 또는 Bun 1.4+, Bun 호스트에는 Bun 1.4+가 필요합니다.
+Node 어댑터에는 Node.js 22+ 또는 Bun 1.5+, Bun 호스트에는 Bun 1.5+가 필요합니다.
 Node/Bun만 설정하면 별도 C++ 컴파일러와 CMake 검사는 건너뜁니다. `cppOutput`은
 C++ 컴파일러를, RN은 컴파일러와 CMake를 모두 요구합니다. RN 설정이 있을 때만
 macOS의 Xcode/CocoaPods와 Android의 Java 17, `ANDROID_NDK_HOME` 또는 SDK의 NDK

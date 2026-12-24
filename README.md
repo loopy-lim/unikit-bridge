@@ -102,7 +102,7 @@ hosts, not that the others have no codegen.
 
 ## 5-Minute Quickstart
 
-With Rust and Bun 1.4+ installed, create a project and run its first call:
+With Rust and Bun 1.5+ installed, create a project and run its first call:
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
@@ -243,5 +243,5 @@ paths for Tauri, React Native, and Node/Bun users.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Repo development prerequisites and
-workspace commands (Rust 1.95.0, Node 22.6+, Bun 1.4+) are documented there and
+workspace commands (Rust 1.100.1, Node 26, Bun 1.5+) are documented there and
 in the [getting-started prerequisites](docs/getting-started.md#prerequisites).

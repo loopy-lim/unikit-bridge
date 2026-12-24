@@ -2,7 +2,7 @@
   "name": "unikit-bridge",
   "version": "0.4.0",
   "private": true,
-  "packageManager": "bun@1.4.0",
+  "packageManager": "bun@1.5.0",
   "license": "MIT",
   "type": "module",
   "workspaces": [
@@ -47,7 +47,7 @@
     "test:docs": "node --experimental-strip-types --test scripts/docs-gate.test.ts scripts/check-release-docs.test.ts && node scripts/docs-gate.mjs && node scripts/check-release-docs.mjs",
     "verify:package:react-native": "node scripts/check-react-native-package.mjs",
     "verify:consumer:react-native": "bun scripts/check-packed-react-native-consumer.mjs",
-    "test:release-tools": "node --experimental-strip-types --test scripts/ci-mobile-smoke.test.mjs scripts/ci-ios-smoke.test.mjs scripts/ci-ios-crash-summary.test.mjs scripts/check-release-coherence.test.ts scripts/check-packed-react-native-consumer.test.ts scripts/api-surface.test.ts scripts/version-packages.test.ts scripts/check-release-gates.test.mjs scripts/audit-release-registry.test.mjs scripts/run-safety-check.test.mjs scripts/check-test-list-parity.test.ts scripts/deprecate-legacy-packages.test.mjs",
+    "test:release-tools": "node --experimental-strip-types --test scripts/ci-mobile-smoke.test.mjs scripts/ci-ios-smoke.test.mjs scripts/ci-ios-crash-summary.test.mjs scripts/check-release-coherence.test.ts scripts/ci-gate.test.ts scripts/check-packed-react-native-consumer.test.ts scripts/api-surface.test.ts scripts/version-packages.test.ts scripts/check-release-gates.test.mjs scripts/audit-release-registry.test.mjs scripts/run-safety-check.test.mjs scripts/check-test-list-parity.test.ts scripts/deprecate-legacy-packages.test.mjs",
     "test:complex-codec-bench": "bun test scripts/complex-codec-bench.test.ts scripts/track-b-bench.test.ts",
     "bench:complex": "bun scripts/complex-codec-bench.mjs",
     "bench:track-b": "bun scripts/track-b-bench.mjs",
@@ -97,18 +97,18 @@
     "test:runtime:alloc-stress": "node examples/calculator/scriptc/run-alloc-stress.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.1",
-    "@evilmartians/lefthook": "^2.3.1",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@evilmartians/lefthook": "^2.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.16.0",
-    "prettier": "^3.10.2",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^5.9.0",
-    "typescript-eslint": "^8.74.0",
-    "typedoc": "^0.28.0"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "typedoc": "^0.28.20"
   }
 }

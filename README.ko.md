@@ -97,7 +97,7 @@ unikit의 선택: **RPC 표면 전체(정의→코드젠→와이어→검증)�
 
 ## 5분 퀵스타트
 
-Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령으로 프로젝트 생성부터 첫 호출까지 실행한다:
+Rust와 Bun 1.5 이상이 설치되어 있으면 다음 명령으로 프로젝트 생성부터 첫 호출까지 실행한다:
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
@@ -237,5 +237,5 @@ Node/Bun 사용자별 읽기 경로를 제공한다.
 ## 기여
 
 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고한다. 저장소 개발 전제 조건과 워크스페이스
-명령(Rust 1.95.0, Node 22.6+, Bun 1.4+)은 같은 문서와
+명령(Rust 1.100.1, Node 26, Bun 1.5+)은 같은 문서와
 [시작하기 전제 조건](docs/getting-started.ko.md#전제-조건)에 정리되어 있다.

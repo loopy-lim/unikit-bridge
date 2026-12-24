@@ -9,7 +9,7 @@ Expo APIs and uses the same autolinking modules as the bare RN fixture.
 
 ## Run
 
-All app tasks run on Bun 1.4.
+All app tasks run on Bun 1.5.
 
 ```bash
 bun install

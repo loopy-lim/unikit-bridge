@@ -14,10 +14,12 @@ const ciYmlPath = join(dirname(fileURLToPath(import.meta.url)), '..', '.github/w
 
 // .github/workflows/ci.yml gate 잡의 needs 순서와 정확히 일치해야 한다.
 // ts-checks/ts-tests/ts-runtime 은 구 typescript 메가잡 분할(2026-09-20)이다.
+// node-minimum 은 최소 지원 Node 런타임 계약 검증 잡(2026-12-24)이다.
 const MANDATORY_JOBS = [
   'changes',
   'rust',
   'rust-msrv',
+  'node-minimum',
   'rust-wasm32',
   'rust-audit',
   'rust-deny',
@@ -202,7 +204,7 @@ void test('an unknown result value fails loudly instead of passing silently', ()
 void test('wrong argument count is a hard error, not a pass', () => {
   const r = spawnSync('bash', [gatePath, 'rust=success'], { encoding: 'utf8' });
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /exactly 18/);
+  assert.match(r.stderr, /exactly 19/);
 });
 
 void test('malformed argument (no = separator) is a hard error', () => {
@@ -260,21 +262,23 @@ void test('workflow gate needs list matches MANDATORY_JOBS in name and order', (
 void test('path-filtered mobile and safety jobs in ci.yml match FILTER_SKIPPABLE_JOBS', () => {
   // ci.yml 의 모바일 4잡 + 안전망 3잡(reusable workflow 호출)이 changes 에 의존하고
   // 경로 필터 if 조건을 갖는지 — 스크립트의 skip 허용 목록과 워크플로가 갈라지면
-  // 즉시 드러낸다.
+  // 즉시 드러낸다. `changes` 에 대한 needs 자체는 경로 필터가 아니다 — `rust` 잡은
+  // macOS 러너 선택(needs.changes.outputs.mac_runner) 때문에 changes 를 필요로 하지만
+  // 경로 필터 if 조건은 없다. 따라서 if 조건으로 거른다.
   // YAML 파서 반환을 gate 계약 구조로 고정한다(파서가 any 를 돌려준다).
   const doc = parse(readFileSync(ciYmlPath, 'utf8')) as {
     jobs: Record<string, { needs?: string[]; if?: string }>;
   };
+  const pathFilter = /needs\.changes\.outputs\.code == 'true'/;
   const filterGatedJobs = Object.keys(doc.jobs).filter(
-    (name) => !['changes', 'gate'].includes(name) && doc.jobs[name].needs?.includes('changes'),
+    (name) =>
+      !['changes', 'gate'].includes(name) &&
+      doc.jobs[name].needs?.includes('changes') &&
+      pathFilter.test(doc.jobs[name].if ?? ''),
   );
   assert.deepEqual(filterGatedJobs.sort(), [...FILTER_SKIPPABLE_JOBS].sort());
   for (const job of FILTER_SKIPPABLE_JOBS) {
     const cond: string = doc.jobs[job].if;
-    assert.match(
-      cond,
-      /needs\.changes\.outputs\.code == 'true'/,
-      `${job} must gate on the changes.code output`,
-    );
+    assert.match(cond, pathFilter, `${job} must gate on the changes.code output`);
   }
 });

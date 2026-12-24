@@ -27,15 +27,15 @@ This is the fast path; the detailed sections below remain the complete reference
 
 ## Prerequisites
 
-| Tool                         | Version      | When needed                                                                                                       |
-| ---------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Rust toolchain               | 1.88+ (MSRV) | App-specific Rust builds; repository development uses Rust 1.95.0                                                 |
-| Bun                          | 1.4+         | The commands and scaffold demo below; the Bun adapter requires Bun                                                |
-| Node.js                      | 18+          | An alternative runtime for the Node adapter; Bun can also run it. Repository scripts require Node 22.6+           |
-| Cargo + native linker        | Per host     | Rust builds need the platform linker; Node/Bun-only doctor checks do not require a separate C++ compiler or CMake |
-| C++ compiler / CMake         | Per output   | C++ output needs a compiler; RN needs both                                                                        |
-| Xcode / CocoaPods            | iOS only     | React Native iOS (see the [RN setup guide](extending/react-native-setup.md))                                      |
-| Android SDK/NDK 27+, Java 17 | Android only | React Native Android                                                                                              |
+| Tool                         | Version      | When needed                                                                                                        |
+| ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Rust toolchain               | 1.92+ (MSRV) | App-specific Rust builds; repository development uses Rust 1.100.1                                                 |
+| Bun                          | 1.5+         | The commands and scaffold demo below; the Bun adapter requires Bun                                                 |
+| Node.js                      | 22+          | An alternative runtime for the Node adapter; Bun can also run it. CI runs Node 26 and verifies the Node 22 minimum |
+| Cargo + native linker        | Per host     | Rust builds need the platform linker; Node/Bun-only doctor checks do not require a separate C++ compiler or CMake  |
+| C++ compiler / CMake         | Per output   | C++ output needs a compiler; RN needs both                                                                         |
+| Xcode / CocoaPods            | iOS only     | React Native iOS (see the [RN setup guide](extending/react-native-setup.md))                                       |
+| Android SDK/NDK 27+, Java 17 | Android only | React Native Android                                                                                               |
 
 `rustra doctor` checks every row that applies to your configuration — see the
 [development hurdles guide](development-hurdles.md).
@@ -46,7 +46,7 @@ This is the fast path; the detailed sections below remain the complete reference
 
 ### The Fastest Start — `rustra init --setup`
 
-With Rust and Bun 1.4+ installed, run:
+With Rust and Bun 1.5+ installed, run:
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
@@ -1048,7 +1048,7 @@ Android builds. You never add the files to Xcode/Podspec/Gradle by hand. For det
 the [React Native setup guide](extending/react-native-setup.md).
 
 The repository's React Native calculator example runs `bun run doctor` to inspect,
-read-only, Bun 1.4, Rust schema and TypeScript/native codec synchronization, Expo/Pod
+read-only, Bun 1.5, Rust schema and TypeScript/native codec synchronization, Expo/Pod
 wiring, Rust iOS targets, static archive freshness, the required `extern "C"` symbols,
 and the installed Release receipt. For each failure it tells you concretely which layer
 to repair — `bun run codegen`, `cd ios && pod install`, `bun run rust:ios`, or a Release

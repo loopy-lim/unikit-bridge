@@ -1,7 +1,7 @@
 {
   "name": "@unikit-bridge/example-calculator",
   "private": true,
-  "packageManager": "bun@1.4.0",
+  "packageManager": "bun@1.5.0",
   "type": "module",
   "scripts": {
     "codegen": "node ../../packages/rustra/dist/cli/index.js codegen --config unikit.json",

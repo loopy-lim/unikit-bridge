@@ -35,8 +35,9 @@ postcard.workspace = true
 # 로컬 optional 의존으로 둔다(호스트 측 dlopen 프리미티브).
 libloading = { version = "0.9", optional = true }
 # The bounded IPC channel uses the verified direct-delivery threshold in this
-# version. Review that boundary before accepting a different Tauri release.
-tauri = { version = "=2.11.6", optional = true }
+# version (2.13.1 keeps `MAX_RAW_DIRECT_EXECUTE_THRESHOLD` at 1024 bytes). Review
+# that boundary before accepting a different Tauri release.
+tauri = { version = "=2.13.1", optional = true }
 
 [dev-dependencies]
 tempfile = "3"

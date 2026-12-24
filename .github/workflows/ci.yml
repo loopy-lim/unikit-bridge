@@ -90,9 +90,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
       - name: Install cargo-audit
-        run: cargo install cargo-audit --version 0.22.2 --locked
+        run: cargo install cargo-audit --version 0.23.0 --locked
       - name: Audit Rust dependencies
         run: bash scripts/audit-rust.sh
 
@@ -116,7 +116,7 @@ jobs:
     runs-on: ${{ matrix.os == 'macos-latest' && needs.changes.outputs.mac_runner || matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
@@ -168,17 +168,18 @@ jobs:
             target/release/unikit_calculator_example.dll
           if-no-files-found: ignore
 
-  # MSRV(1.88) 계약 검증 — Cargo.toml rust-version 선언이 실제로 빌드되는지.
-  # 1.95.0 상위 툴체인만 쓰면 MSRV를 깨는 의존성/코드가 머지돼도 CI가 green이다.
-  # (1.87 에는 let-chains stabilized 가 없다 — unikit-bridge-macros 가 1.88 이상을 요구.)
+  # MSRV(1.92) 계약 검증 — Cargo.toml rust-version 선언이 실제로 빌드되는지.
+  # 1.100.1 상위 툴체인만 쓰면 MSRV를 깨는 의존성/코드가 머지돼도 CI가 green이다.
+  # (1.92 는 tauri 2.13 의 최소 요구 버전이다 — unikit-bridge-macros 의 let-chains
+  # (1.88) 요구는 그 아래에 포함된다.)
   rust-msrv:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     env:
-      RUSTUP_TOOLCHAIN: 1.88.0
+      RUSTUP_TOOLCHAIN: 1.92.0
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: dtolnay/rust-toolchain@1.92.0
       - name: Record MSRV toolchain
         run: |
           rustc -Vv
@@ -193,6 +194,34 @@ jobs:
       - name: Test core crate on MSRV
         run: cargo test -p unikit-bridge --lib
 
+  # 최소 지원 Node 런타임 계약 검증 — packages/rustra 의 engines.node(>=22)
+  # 선언이 실제로 Node 어댑터·CLI 를 구동하는지. CI 기준선은 Node 26(Active
+  # LTS) 이라 26 만 돌리면 22 전용 회귀(새 표준 API 채택 등)가 머지돼도
+  # green이다. MSRV 잡과 같은 계약 검증이다.
+  node-minimum:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.100.1
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Build workspace packages
+        run: bun run build
+      - name: TypeScript tests on minimum Node (test:ts:node)
+        run: bun run test:ts:node
+      - name: Runtime smoke on minimum Node (test:runtime:node)
+        run: bun run test:runtime:node
+      - name: CRUD runtime smoke on minimum Node (test:runtime:crud)
+        run: bun run test:runtime:crud
+
   # wasm32-unknown-unknown 컴파일 check — wasm dev target(dev.target: "wasm",
   # wasm.engine: "wasm3") 을 위한 선수 게이트. 컴파일만 단언하고 테스트 실행은
   # 아키텍처 제약으로 범위 밖이다. hard gate 유지 — 실패 시 이 diff 이전 기준선인지
@@ -203,7 +232,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
@@ -217,13 +246,13 @@ jobs:
     needs: rust
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
+          bun-version: 1.5.0
       # rust-cache 를 쓰지 않는다 — 캐시 복원된 target/ 에서 cargo 가 "Finished
       # (up to date)" 로 링크 산출 복사를 스킵하면 .node 가 누락된다(캐시는
       # .node 최종 산출을 저장하지 않는다). 잡이 1분대라 캐시 이득이 작다.
@@ -278,17 +307,17 @@ jobs:
       - uses: actions/checkout@v7
       # api-surface parser 의 fmt/clippy 와 codegen-fresh 의 cargo run 이 Rust
       # 툴체인을 요구한다 (rust 잡과 별도 캐시 재사용).
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - name: Install bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
+          bun-version: 1.5.0
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Build @unikit-bridge/types first
@@ -413,15 +442,15 @@ jobs:
       - uses: actions/checkout@v7
       # test:ts:bun 과 packages/bun dylib 테스트가 unikit-calculator-example
       # 바이너리를 요구해 Rust 툴체인이 필요하다 (rust 잡과 별도 캐시 재사용).
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - name: Install bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
+          bun-version: 1.5.0
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Build @unikit-bridge/types first
@@ -430,7 +459,7 @@ jobs:
         # 예제 테스트/앱이 @unikit-bridge/* 를 package name 으로 import 하고 exports 가
         # dist 를 가리키므로 테스트 전에 workspace 를 빌드한다.
         run: bun run build
-      - name: Test TypeScript (Bun 1.4)
+      - name: Test TypeScript (Bun 1.5)
         run: bun run test:ts:bun
       - name: Test TypeScript on Node (test:ts:node)
         # 구 test:compat 우산의 ts:node 구간을 명시 스텝으로 승격 — tsc emit 후
@@ -511,7 +540,7 @@ jobs:
       - uses: actions/checkout@v7
       # test:runtime:* 이 unikit-calculator-example release 바이너리를 빌드하므로
       # Rust 툴체인이 필요하다 (rust 잡과 별도 캐시 재사용).
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
       - uses: Swatinem/rust-cache@v2
       # test:runtime:tauri 가 tauri-calculator release 빌드를 돌린다 — gtk/webkit
       # 시스템 의존이 필요하다 (rust 잡과 동일 목록). TS 계열 3잡 중 이 apt 스텝을
@@ -522,11 +551,11 @@ jobs:
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - name: Install bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
+          bun-version: 1.5.0
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Build @unikit-bridge/types first
@@ -557,14 +586,11 @@ jobs:
         run: bun run test:runtime:bun
       - name: Runtime smoke on Tauri (test:runtime:tauri)
         run: bun run test:runtime:tauri
-      # scriptc 는 Node >=24 를 요구한다(engines) — 잡 기본 node 22 는 건드리지
-      # 않기 위해 런타임 스모크 뒤에 node 26 을 PATH 앞에 두고 핀 버전을 전역
-      # 설치한다. 버전 리터럴의 단일 출처는 run.sh 의 SCRIPTC_VERSION 이며
-      # (check-test-list-parity 가 양쪽 일치를 검증), run.sh preflight 도 설치된
-      # 버전을 재단정한다(불일치 시 exit 2 + 설치 안내).
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
+      # scriptc 는 Node >=24 를 요구한다(engines) — 잡 기준선인 node 26 이 이미
+      # 만족하므로 런타임 스모크 뒤에 핀 버전을 전역 설치한다. 버전 리터럴의
+      # 단일 출처는 run.sh 의 SCRIPTC_VERSION 이며(check-test-list-parity 가
+      # 양쪽 일치를 검증), run.sh preflight 도 설치된 버전을 재단정한다
+      # (불일치 시 exit 2 + 설치 안내).
       - name: Install scriptc (pinned)
         run: npm install -g scriptc@0.2.1
       - name: Runtime smoke via scriptc native FFI (test:runtime:scriptc)
@@ -606,11 +632,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
-      - uses: dtolnay/rust-toolchain@1.95.0
+          bun-version: 1.5.0
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           targets: aarch64-linux-android, x86_64-linux-android
       - name: Install cargo-ndk
@@ -710,15 +736,15 @@ jobs:
       EXPO_PUBLIC_UNIKIT_CI_TRACE: '1'
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           targets: aarch64-apple-ios-sim, x86_64-apple-ios
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
+          bun-version: 1.5.0
       # Android와 동일하게 생성 entrypoint가 참조하는 workspace package dist를
       # 먼저 만들어 file: 의존성 설치 결과를 소비자 tarball과 맞춘다.
       - name: Install root deps and build workspace packages
@@ -797,7 +823,7 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           targets: aarch64-linux-android, x86_64-linux-android
       - name: Install cargo-ndk
@@ -873,7 +899,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           targets: aarch64-apple-ios-sim
       # 스크립트가 staticlib 빌드 → swiftc 링크(-Xcc -fmodule-map-file 로 FFI
@@ -906,10 +932,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
+          bun-version: 1.5.0
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Build all packages
@@ -1047,6 +1073,7 @@ jobs:
         changes,
         rust,
         rust-msrv,
+        node-minimum,
         rust-wasm32,
         rust-audit,
         rust-deny,
@@ -1088,6 +1115,7 @@ jobs:
           GATE_CHANGES_CODE: ${{ needs.changes.outputs.code }}
           GATE_RUST: ${{ needs.rust.result }}
           GATE_RUST_MSRV: ${{ needs.rust-msrv.result }}
+          GATE_NODE_MINIMUM: ${{ needs.node-minimum.result }}
           GATE_RUST_WASM32: ${{ needs.rust-wasm32.result }}
           GATE_RUST_AUDIT: ${{ needs.rust-audit.result }}
           GATE_RUST_DENY: ${{ needs.rust-deny.result }}
@@ -1111,6 +1139,7 @@ jobs:
             "changes=$GATE_CHANGES" \
             "rust=$GATE_RUST" \
             "rust-msrv=$GATE_RUST_MSRV" \
+            "node-minimum=$GATE_NODE_MINIMUM" \
             "rust-wasm32=$GATE_RUST_WASM32" \
             "rust-audit=$GATE_RUST_AUDIT" \
             "rust-deny=$GATE_RUST_DENY" \

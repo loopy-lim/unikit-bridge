@@ -60,7 +60,7 @@ function runCargo(repository, target, args, logPath, env) {
     });
     const child = spawn('cargo', args, {
       cwd: repository,
-      env: { ...env, CARGO_TARGET_DIR: target, RUSTUP_TOOLCHAIN: '1.95.0' },
+      env: { ...env, CARGO_TARGET_DIR: target, RUSTUP_TOOLCHAIN: '1.100.1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let spawnError;
@@ -115,7 +115,7 @@ export async function prepareComparison(repository, request, env = process.env) 
     schemaVersion: 1,
     comparisonSha: request.comparison,
     candidateSha: request.candidate,
-    rustToolchain: '1.95.0',
+    rustToolchain: '1.100.1',
     benches,
     stage: 'checkout',
     baselineInstalled: false,

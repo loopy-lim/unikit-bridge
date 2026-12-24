@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.comparison_ref != '' && 60 || 30 }}
     env:
-      RUSTUP_TOOLCHAIN: 1.95.0
+      RUSTUP_TOOLCHAIN: 1.100.1
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
     # main 커밋에 벤치 리포트 댓글을 게시하기 위해 write 필요
     permissions:
@@ -48,11 +48,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: dtolnay/rust-toolchain@1.100.1
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
+          bun-version: 1.5.0
       - name: Validate benchmark comparison request
         env:
           COMPARISON_REF: ${{ inputs.comparison_ref || '' }}

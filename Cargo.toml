@@ -37,20 +37,26 @@ license = "MIT"
 version = "0.13.0"
 description = "Rust → TypeScript bridge framework with auto-generated type-safe clients"
 repository = "https://github.com/loopy-lim/unikit-bridge"
-homepage = "https://github.com/loopy-lim/unikit-bridge"
+homepage = "https://rustra.ll3.kr"
 documentation = "https://docs.rs/unikit-bridge"
 keywords = ["typescript", "bridge", "codegen", "ffi", "react-native"]
 categories = ["api-bindings", "development-tools::ffi"]
-# edition 2024 (1.85) + let-chains (1.88, unikit-bridge-macros 에서 사용) 요구 최소 — MSRV 계약화
-rust-version = "1.88"
+# edition 2024 (1.85) + let-chains (1.88, unikit-bridge-macros 에서 사용) 위에,
+# optional tauri 피처가 쓰는 tauri 2.13 의 최소 요구(1.92)까지 — MSRV 계약화.
+# 상향은 마이너 릴리즈에서만 한다(docs/versioning-policy.md).
+rust-version = "1.92"
 
 [workspace.dependencies]
 unikit-bridge-macros = { version = "0.13.0", path = "crates/unikit-bridge-macros" }
 unikit-bridge = { version = "0.13.0", path = "crates/unikit-bridge" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+# 버전 상한(0.8 유지): schemars 1.x 는 출력이 Draft-07 → 2020-12(`$defs`·
+# `prefixItems`·정수형 minimum)로 바뀌어 complex 코덱 IR·TS codegen·계약 해시 입력이
+# 함께 바뀐다 — 1.2.3 에서 코덱 테스트가 깨지는 것을 2026-12-24 에 확인했다. 전환은
+# 공개 스키마 방언 변경이므로 별도 작업으로 다룬다.
 schemars = { version = "0.8", features = ["derive", "preserve_order"] }
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
 # rn-experiment 예제 — RN 번들링 실험용 gzip 버퍼 커맨드(flate2)와 uuid v7.
 # default(rust_backend) 그대로 — miniz_oxide 순수 Rust 백엔드로 모바일 타깃 안전.
@@ -58,8 +64,8 @@ flate2 = "1"
 uuid = { version = "1", features = ["v7"] }
 postcard = { version = "1", default-features = false, features = ["alloc"] }
 # UniFFI 미러 코드젠(Track B1-2) — 예제 calculator 의 uniffi 피처 전용.
-# 버전 핀: 0.32.1 (proc-macro + library 모드 bindgen 동작 검증 스파이크 기준).
-uniffi = "=0.32.1"
+# 버전 핀: 0.33.0 (proc-macro + library 모드 bindgen 동작 검증 스파이크 기준).
+uniffi = "=0.33.0"
 
 # 안전 기둥 — 패닉 폴백(unwrap/expect)을 빌드 시점에 차단한다. 경계 코드에서
 # 불가피한 곳만 #[allow] + 근거 주석으로 남긴다(위경계 신뢰 기반 강화).

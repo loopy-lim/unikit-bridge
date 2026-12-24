@@ -23,8 +23,8 @@ export function collectJavaScriptRuntimeChecks(
 ): DoctorCheck[] {
   const node = runner('node', ['--version']);
   const bun = runner('bun', ['--version']);
-  const nodeSupported = supported(node, [18, 0, 0]);
-  const bunSupported = supported(bun, [1, 4, 0]);
+  const nodeSupported = supported(node, [22, 0, 0]);
+  const bunSupported = supported(bun, [1, 5, 0]);
   const detail = (name: string, result: DoctorCommandResult) =>
     `${name}: ${result.stdout.trim() || result.stderr.trim() || result.error || 'unavailable'}`;
   const checks = [
@@ -32,10 +32,10 @@ export function collectJavaScriptRuntimeChecks(
       'js.runtime',
       true,
       nodeSupported || bunSupported,
-      nodeSupported ? 'Node.js 18+ is available' : 'Bun 1.4+ is available',
-      'Node.js 18+ or Bun 1.4+ is required',
+      nodeSupported ? 'Node.js 22+ is available' : 'Bun 1.5+ is available',
+      'Node.js 22+ or Bun 1.5+ is required',
       `${detail('Node.js', node)}; ${detail('Bun', bun)}`,
-      ['Install Node.js 18+ or Bun 1.4+'],
+      ['Install Node.js 22+ or Bun 1.5+'],
     ),
   ];
   if (config?.node)
@@ -45,11 +45,11 @@ export function collectJavaScriptRuntimeChecks(
         true,
         nodeSupported || bunSupported,
         nodeSupported
-          ? 'Node.js 18+ is available for the Node adapter'
-          : 'Bun 1.4+ is available for the Node adapter',
-        'The configured Node adapter requires Node.js 18+ or Bun 1.4+',
+          ? 'Node.js 22+ is available for the Node adapter'
+          : 'Bun 1.5+ is available for the Node adapter',
+        'The configured Node adapter requires Node.js 22+ or Bun 1.5+',
         `${detail('Node.js', node)}; ${detail('Bun', bun)}`,
-        ['Install Node.js 18+ or Bun 1.4+ and ensure the runtime is on PATH'],
+        ['Install Node.js 22+ or Bun 1.5+ and ensure the runtime is on PATH'],
       ),
     );
   if (config?.bun)
@@ -58,10 +58,10 @@ export function collectJavaScriptRuntimeChecks(
         'bun.runtime',
         true,
         bunSupported,
-        'Bun 1.4+ is available for the Bun host',
-        'The configured Bun host requires Bun 1.4+',
+        'Bun 1.5+ is available for the Bun host',
+        'The configured Bun host requires Bun 1.5+',
         detail('Bun', bun),
-        ['Install Bun 1.4+ and ensure bun is on PATH'],
+        ['Install Bun 1.5+ and ensure bun is on PATH'],
       ),
     );
   return checks;

@@ -1,6 +1,6 @@
 //! Keep IPC callbacks on Tauri's direct, WebView-bound path. Large Tauri Channel
 //! messages otherwise use an app-wide fetch queue. Every packet here is <=968
-//! bytes, below Tauri 2.11's 1024-byte raw-message threshold.
+//! bytes, below Tauri 2.13's 1024-byte raw-message threshold.
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},

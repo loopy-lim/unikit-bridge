@@ -2,6 +2,9 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
+    // TS 6 부터 @types/* 자동 포함이 없다 — 글로벌(node: Buffer/process)과
+    // bun:ffi 모듈 선언에 필요한 것만 명시한다.
+    "types": ["node", "bun"],
     "outDir": "./dist",
     "rootDir": "./src"
   },

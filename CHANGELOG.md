@@ -5,6 +5,39 @@
 
 ## Unreleased
 
+### Changed
+
+- 개발·CI 툴체인을 최신으로 올린다 — Rust 1.95.0 → **1.100.1**, Node 22 → **26**
+  (Active LTS, CI 기준선), Bun 1.4.0 → **1.5.0**, TypeScript 5.9 → **6.0.3**.
+  TypeScript 6 는 `@types/*` 자동 포함을 제거하므로 `packages/rustra`·예제 tsconfig
+  와 린트·API 표면 수집 프로그램이 `types` 를 명시한다.
+- **MSRV 를 1.88 → 1.92 로 올린다** — optional `tauri` 피처의 핀을 tauri 2.11.6 →
+  **2.13.1** 로 올린 결과다(MSRV 상향은 마이너 릴리즈에서만 한다). 2.13.1 도
+  `MAX_RAW_DIRECT_EXECUTE_THRESHOLD` 1024 를 유지하므로 bounded IPC 채널의 직접
+  전달 경로는 그대로다. `rustra doctor` 의 최소 버전 안내도 1.92 를 따른다.
+- `@unikit-bridge/rustra` 의 `engines.node` 를 `>=18` → **`>=22`** 로 올린다
+  (Node 18·20 은 EOL). 새 `node-minimum` CI 잡이 Node 22 에서 Node 어댑터 TS
+  테스트와 런타임 스모크를 검증한다.
+- Rust 의존성 — sha2 0.10 → **0.11**, uniffi 0.32.1 → **0.33.0**, napi 3.16 → 3.18,
+  uuid 1.26 → 1.30, tauri-build 2.6 → 2.8 과 범위 내 최신. `scripts/api-surface-rust`
+  의 syn 2 → **3**. schemars 는 0.8 을 유지한다(1.x 전환은 공개 스키마 방언이
+  바뀌는 별도 작업).
+- Tauri 2.13 상향으로 GTK3 0.18·rust-unic·`proc-macro-error`·chrono 상류
+  어드바이저리 예외 18건을 폐기한다. `scripts/audit-rust.sh` 의 예외는
+  basic-toml(RUSTSEC-2026-0374) 하나다.
+- Cargo 1.100 의 매니페스트 lint 에 맞춘다 — 코어 크레이트의 `homepage` 을 저장소
+  URL 과 중복되지 않는 `https://rustra.ll3.kr` 로 두고, 예제 크레이트는 빈
+  `[lints]` 로 workspace lint 를 상속하지 않는다는 의도를 고정한다.
+- CI 액션 — `actions/checkout@v4` → v7, SHA 핀 최신화(`actions/setup-node` v7.2.0,
+  `changesets/action` v2.2.0, `ruby/setup-ruby` v1.349.0, `dtolnay/rust-toolchain`
+  1.100.1), cargo-audit 0.22.2 → 0.23.0.
+
+### Fixed
+
+- `scripts/ci-gate.test.ts` 의 경로 필터 잡 단언이 `rust` 잡(macOS 러너 선택 때문에
+  `needs: changes` 를 가진다)을 오탐해 실패하던 것을 고치고, 이 계약 테스트를
+  `test:release-tools` 에 연결해 CI 에서 실제로 돈다.
+
 ## 0.12.0 (2026-10-03)
 
 ### Added

@@ -41,10 +41,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.0
+          bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: bun run build
       # packages/bun 의 dlopen 테스트 5건이 release cdylib 을 하드 요구한다 —

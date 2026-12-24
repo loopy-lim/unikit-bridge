@@ -85,10 +85,11 @@ npm 라인을 따라간다). 대체재는 호스트별 어댑터 경계다 — �
 
 ## MSRV 정책
 
-워크스페이스 MSRV는 Rust 1.88이다: 루트 `Cargo.toml`이
-`rust-version = "1.88"`을 설정하고 멤버 crate는 `rust-version.workspace = true`로
-상속받는다. 이 고정은 edition 2024(1.85)에 let-chains(1.88, `unikit-bridge-macros`에서
-사용)을 더한 요구치다.
+워크스페이스 MSRV는 Rust 1.92이다: 루트 `Cargo.toml`이
+`rust-version = "1.92"`을 설정하고 멤버 crate는 `rust-version.workspace = true`로
+상속받는다. 이 고정은 edition 2024(1.85), `unikit-bridge-macros`가 쓰는
+let-chains(1.88), 그리고 핀한 Tauri 2.13 릴리즈가 Rust 1.92를 요구하는 optional
+`tauri` 피처를 반영한 요구치다. `rust-msrv` CI 잡이 Rust 1.92.0에서 코어 crate를 검증한다.
 
 MSRV bump는 마이너 릴리즈에서만 하고, 패치 릴리즈에서는 하지 않는다. API를
 건드리지 않더라도 소비자 툴체인을 깰 수 있으므로 bump는 마이너 릴리즈의

@@ -214,7 +214,7 @@ test('core setup does not require mobile CMake or C++ tools before explicit nati
         commands.push(command);
         return {
           ok: ['rustc', 'cargo', 'bun'].includes(command),
-          stdout: command === 'rustc' ? 'rustc 1.98.0' : command === 'bun' ? '1.4.1' : '1.0.0',
+          stdout: command === 'rustc' ? 'rustc 1.98.0' : command === 'bun' ? '1.5.0' : '1.0.0',
           stderr: '',
         };
       },

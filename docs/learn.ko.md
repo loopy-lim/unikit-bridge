@@ -6,7 +6,7 @@ TypeScript에서 보낸 문장을 Rust가 받아 그대로 돌려주는 `echo`�
 
 ## 프로젝트 만들기
 
-Rust 1.88 이상과 네이티브 링커, Bun 1.4 이상, Node.js 18 이상을 준비하세요. 이 예제는 Bun으로 프로젝트를 만들고 **Node 어댑터**로 Rust를 호출합니다. [다른 호스트를 사용한다면 설정 가이드부터 확인하세요.](README.ko.md#목적별-시작-경로)
+Rust 1.92 이상과 네이티브 링커, Bun 1.5 이상, Node.js 22 이상을 준비하세요. 이 예제는 Bun으로 프로젝트를 만들고 **Node 어댑터**로 Rust를 호출합니다. [다른 호스트를 사용한다면 설정 가이드부터 확인하세요.](README.ko.md#목적별-시작-경로)
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup

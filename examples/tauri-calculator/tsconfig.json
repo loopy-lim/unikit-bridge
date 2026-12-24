@@ -1,6 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    // TS 6 부터 @types/* 자동 포함이 없다 — 끌어오는 tauri 어댑터 테스트의 node:test
+    // 글로벌을 명시한다.
+    "types": ["node"],
     "rootDir": "../..",
     "outDir": "dist"
   },
