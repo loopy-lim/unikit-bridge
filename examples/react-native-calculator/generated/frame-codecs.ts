@@ -1524,8 +1524,13 @@ export const parityEchoCodec: FrameCodec<ParityTree, ParityTree> = {
         {
           const _arr = args.nodes[_i]!.children;
           parts.push(_pcEncodeVarint(_arr.length));
-          for (let _i = 0; _i < _arr.length; _i++) {
-            parts.push(_pcEncodeF64(_arr[_i]!));
+          if (_arr.length) {
+            const _data = new Uint8Array(_arr.length * 8);
+            const _view = new DataView(_data.buffer);
+            for (let _i = 0; _i < _arr.length; _i++) {
+              _view.setFloat64(_i * 8, _arr[_i]!, true);
+            }
+            parts.push(_data);
           }
         }
       }
@@ -1668,8 +1673,13 @@ export const parityFindCodec: FrameCodec<ParityFindInput, ParitySearch> = {
         {
           const _arr = args.tree.nodes[_i]!.children;
           parts.push(_pcEncodeVarint(_arr.length));
-          for (let _i = 0; _i < _arr.length; _i++) {
-            parts.push(_pcEncodeF64(_arr[_i]!));
+          if (_arr.length) {
+            const _data = new Uint8Array(_arr.length * 8);
+            const _view = new DataView(_data.buffer);
+            for (let _i = 0; _i < _arr.length; _i++) {
+              _view.setFloat64(_i * 8, _arr[_i]!, true);
+            }
+            parts.push(_data);
           }
         }
       }
@@ -1936,8 +1946,13 @@ export const parityStoreCodec: FrameCodec<ParityTree, ParityStored> = {
         {
           const _arr = args.nodes[_i]!.children;
           parts.push(_pcEncodeVarint(_arr.length));
-          for (let _i = 0; _i < _arr.length; _i++) {
-            parts.push(_pcEncodeF64(_arr[_i]!));
+          if (_arr.length) {
+            const _data = new Uint8Array(_arr.length * 8);
+            const _view = new DataView(_data.buffer);
+            for (let _i = 0; _i < _arr.length; _i++) {
+              _view.setFloat64(_i * 8, _arr[_i]!, true);
+            }
+            parts.push(_data);
           }
         }
       }

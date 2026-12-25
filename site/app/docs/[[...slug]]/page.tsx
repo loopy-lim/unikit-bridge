@@ -1,10 +1,27 @@
 import { SiteBrand } from "@/components/site/brand";
 import { ThemeToggle } from "@/components/site/site-theme";
 import { navigation, paths, render, url } from "../content";
-import { Search, ArticleTools } from "../tools";
-import { Echo, Flow } from "../examples";
-import "highlight.js/styles/github-dark.css";
+import { Search, ArticleTools, ExpandSections } from "../tools";
+import { Echo, Flow, ErrorLookup } from "../examples";
+import { GuideMap } from "../guide-map";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Cable,
+  Library,
+  Wrench,
+  ChartNoAxesColumn,
+  ChevronRight,
+  ListTree,
+  PanelLeft,
+} from "lucide-react";
+import { DiagramSymbols } from "../diagram-icons";
+import "../diagrams.css";
 import "../docs.css";
+import "../lab.css";
+
+const icons = [BookOpen, Cable, Library, Wrench, ChartNoAxesColumn];
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -40,7 +57,7 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function Docs(props: Props) {
-  const { ko, path, sections, lead, body } = await current(props);
+  const { ko, path, sections, lead, body, grouped, codes } = await current(props);
   const groups = navigation(ko);
   const pages = groups.flatMap((group) => group.pages);
   const active = url(path, ko);
@@ -48,20 +65,27 @@ export default async function Docs(props: Props) {
   const chapter = groups.find((group) => group.pages.some((page) => page.href === active));
   const menu = (
     <nav aria-label={ko ? "문서" : "Documentation"}>
-      {groups.map((group) => (
-        <section key={group.label}>
-          <strong>{group.label}</strong>
-          {group.pages.map((page) => (
-            <a
-              key={page.href}
-              href={page.href}
-              aria-current={page.href === active ? "page" : undefined}
-            >
-              {page.title}
-            </a>
-          ))}
-        </section>
-      ))}
+      {groups.map((group, i) => {
+        const Icon = icons[i] ?? BookOpen;
+        return (
+          <details className="docs-group" key={group.label} open={group === chapter}>
+            <summary>
+              <Icon aria-hidden size={17} />
+              {group.label}
+              <ChevronRight aria-hidden size={15} />
+            </summary>
+            {group.pages.map((page) => (
+              <a
+                key={page.href}
+                href={page.href}
+                aria-current={page.href === active ? "page" : undefined}
+              >
+                {page.title}
+              </a>
+            ))}
+          </details>
+        );
+      })}
     </nav>
   );
   const toc = (
@@ -90,24 +114,39 @@ export default async function Docs(props: Props) {
       <div className="docs-grid">
         <aside>{menu}</aside>
         <main>
-          <div className="docs-mobile">
-            <details>
-              <summary>{ko ? "문서 목록" : "Browse docs"}</summary>
+          <div className="docs-toolbar">
+            <div className="chapter">{chapter?.label}</div>
+            <details className="mobile-menu" name="navigation">
+              <summary>
+                <PanelLeft size={16} aria-hidden />
+                {ko ? "문서 목록" : "Browse docs"}
+              </summary>
               {menu}
             </details>
-            <details>
-              <summary>{ko ? "이 페이지에서" : "On this page"}</summary>
-              {toc}
-            </details>
+            {sections.length > 0 && (
+              <details name="navigation">
+                <summary>
+                  <ListTree size={16} aria-hidden />
+                  {ko ? "목차" : "Contents"}
+                </summary>
+                {toc}
+              </details>
+            )}
+            {grouped && <ExpandSections ko={ko} />}
           </div>
+          <DiagramSymbols />
           <article>
-            <div className="chapter">{chapter?.label}</div>
             <div dangerouslySetInnerHTML={{ __html: lead }} />
             {path === "learn" && <Echo ko={ko} />}
+            {codes.length > 0 && <ErrorLookup ko={ko} codes={codes} />}
+            <GuideMap ko={ko} path={path} sections={sections} />
             {(path === "architecture" || path === "events-and-channels") && (
               <Flow ko={ko} path={path} />
             )}
-            <div dangerouslySetInnerHTML={{ __html: body }} />
+            <div
+              className={path === "learn" ? "lessons" : "chapters"}
+              dangerouslySetInnerHTML={{ __html: body }}
+            />
           </article>
           <ArticleTools ko={ko} />
           <footer>
@@ -116,7 +155,17 @@ export default async function Docs(props: Props) {
                 pages[i] && (
                   <a key={i} href={pages[i].href} rel={i < index ? "prev" : "next"}>
                     <small>
-                      {i < index ? (ko ? "← 이전" : "← Previous") : ko ? "다음 →" : "Next →"}
+                      {i < index ? (
+                        <>
+                          <ArrowLeft size={15} aria-hidden />
+                          {ko ? "이전" : "Previous"}
+                        </>
+                      ) : (
+                        <>
+                          {ko ? "다음" : "Next"}
+                          <ArrowRight size={15} aria-hidden />
+                        </>
+                      )}
                     </small>
                     {pages[i].title}
                   </a>
@@ -124,10 +173,6 @@ export default async function Docs(props: Props) {
             )}
           </footer>
         </main>
-        <aside>
-          <strong>{ko ? "이 페이지에서" : "On this page"}</strong>
-          {toc}
-        </aside>
       </div>
     </div>
   );

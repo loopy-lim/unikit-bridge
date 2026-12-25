@@ -26,13 +26,25 @@ fn main() -> unikit_bridge::Result<()> {
                 "request too large",
             ));
         }
-        let request: Value =
+        let mut request: Value =
             serde_json::from_slice(&bytes).map_err(unikit_bridge::UnikitError::invalid_args)?;
+        let args = request.get_mut("args").map(Value::take).unwrap_or_default();
         let command = request["command"].as_str().unwrap_or("");
         let result = if command == "__unikit_contract" {
             Ok(json!(package.generate_typescript()?.contract_hash))
         } else {
-            package.invoke_json(command, request.get("args").cloned().unwrap_or(Value::Null))
+            match (command, args) {
+                ("__batch", Value::Array(entries)) if entries.len() <= 1024 => entries
+                    .into_iter()
+                    .map(|mut entry| {
+                        let args = entry.get_mut("args").map(Value::take).unwrap_or_default();
+                        package.invoke_json(entry["command"].as_str().unwrap_or(""), args)
+                    })
+                    .collect::<unikit_bridge::Result<Vec<_>>>()
+                    .map(Value::Array),
+                ("__batch", _) => Err(unikit_bridge::UnikitError::invalid_args("invalid batch")),
+                (_, args) => package.invoke_json(command, args),
+            }
         };
         let response = match result {
             Ok(value) => json!({"id":request["id"],"ok":true,"result":value}),

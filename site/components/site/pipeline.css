@@ -1,0 +1,57 @@
+.site-body ol.pipeline {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin-block: var(--space-5);
+  container-type: inline-size;
+}
+.site-body .pipeline li {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  margin: 0;
+}
+.site-body .pipeline :is(a, span) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  font-size: var(--label-size);
+  font-weight: 600;
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--control-radius);
+  line-height: 1.4;
+  text-decoration: none;
+  color: var(--ink);
+}
+.pipeline :is(a, span) svg {
+  background: var(--tint);
+  color: var(--blue);
+  padding: var(--space-3);
+  border-radius: 50%;
+  box-sizing: content-box;
+}
+.site-body .pipeline a:hover {
+  background: var(--wash);
+  color: var(--blue);
+}
+.pipeline-edge {
+  position: absolute;
+  top: calc(var(--space-3) + 14.5px);
+  left: -8px;
+  color: var(--quiet);
+  pointer-events: none;
+}
+@container (max-width: 355px) {
+  .site-body .pipeline :is(a, span) {
+    font-size: 0.75rem;
+    padding-inline: var(--space-1);
+  }
+  .pipeline :is(a, span) svg {
+    padding: var(--space-2);
+  }
+  .pipeline-edge {
+    top: calc(var(--space-3) + 10.5px);
+  }
+}
