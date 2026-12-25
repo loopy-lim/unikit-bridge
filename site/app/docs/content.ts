@@ -4,8 +4,7 @@ import MarkdownIt from 'markdown-it';
 import GithubSlugger from 'github-slugger';
 import hljs from 'highlight.js';
 import { platforms } from '../../components/site/hosts';
-import { icon } from './diagram-icons';
-import { diagram } from './diagrams';
+import { diagram, icon } from './diagrams';
 
 const groups = [
   [

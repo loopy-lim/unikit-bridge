@@ -21,6 +21,8 @@ import "../diagrams.css";
 import "../docs.css";
 import "../lab.css";
 
+const icons = [BookOpen, Cable, Library, Wrench, ChartNoAxesColumn];
+
 export const dynamicParams = false;
 export function generateStaticParams() {
   const routes = new Set(paths.flatMap((path) => [url(path, true), url(path, false)]));
@@ -61,7 +63,6 @@ export default async function Docs(props: Props) {
   const active = url(path, ko);
   const index = pages.findIndex((page) => page.href === active);
   const chapter = groups.find((group) => group.pages.some((page) => page.href === active));
-  const icons = [BookOpen, Cable, Library, Wrench, ChartNoAxesColumn];
   const menu = (
     <nav aria-label={ko ? "문서" : "Documentation"}>
       {groups.map((group, i) => {
