@@ -29,7 +29,7 @@ This is the fast path; the detailed sections below remain the complete reference
 
 | Tool                         | Version      | When needed                                                                                                       |
 | ---------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Rust toolchain               | 1.88+ (MSRV) | App-specific Rust builds; repository development uses Rust 1.95.0                                                 |
+| Rust toolchain               | 1.88+ (MSRV) | Core: Rust 1.88+. The optional `tauri` feature requires Rust 1.90+. Repository development uses Rust 1.95.0.      |
 | Bun                          | 1.4+         | The commands and scaffold demo below; the Bun adapter requires Bun                                                |
 | Node.js                      | 18+          | An alternative runtime for the Node adapter; Bun can also run it. Repository scripts require Node 22.6+           |
 | Cargo + native linker        | Per host     | Rust builds need the platform linker; Node/Bun-only doctor checks do not require a separate C++ compiler or CMake |
