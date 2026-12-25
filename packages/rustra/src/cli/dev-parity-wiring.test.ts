@@ -1347,9 +1347,9 @@ test(
         // 트리거 — 빌드는 이제 성공하지만 계약이 드리프트됐다 → 첫 발행 전 거부.
         delete process.env.FAKE_DYLIB_FAIL;
         process.env.FAKE_SCHEMA_FILE = join(root, 'schema-integer.json');
-        await triggerUntil(
+        writeFileSync(join(project, 'src', 'lib.rs'), 'fn changed() {}\n');
+        await observeUntil(
           () => errors,
-          () => writeFileSync(join(project, 'src', 'lib.rs'), 'fn changed() {}\n'),
           () =>
             errors.some(
               (line) => line.includes('[dev] reload rejected —') && line.includes('drift'),
