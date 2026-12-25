@@ -47,10 +47,17 @@ jobs:
       code: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
       mac_runner: >-
         ${{ steps.direct.outputs.label || steps.auto.outputs.label || steps.route.outputs.label ||
-            (github.repository_owner_id == '45393030' && github.actor_id == '45393030' &&
-             github.triggering_actor == 'loopy-lim' && github.event.sender.id == 45393030 &&
-             (github.event_name == 'push' || (github.event.pull_request.user.id == 45393030 &&
-              github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft)) &&
+            (github.repository_id == '1237657445' && github.repository_owner_id == '45393030' &&
+             ((github.event_name == 'push' && github.actor_id == '45393030' && github.event.sender.id == 45393030 &&
+               github.triggering_actor == 'loopy-lim') ||
+              (github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id &&
+               !github.event.pull_request.draft &&
+               (github.event.pull_request.user.id == 45393030 ||
+                (github.event.pull_request.user.type == 'Bot' &&
+                 (github.event.pull_request.user.id == 49699333 || github.event.pull_request.user.id == 41898282))) &&
+               (github.actor_id == '45393030' || github.actor_id == github.event.pull_request.user.id) &&
+               github.event.sender.id == github.actor_id &&
+               (github.triggering_actor == 'loopy-lim' || github.triggering_actor == github.actor))) &&
              'git-tester-macos') || 'macos-latest' }}
       direct_mac: ${{ steps.direct.outputs.label || steps.auto.outputs.label }}
       mac_attempt: ${{ github.run_attempt }}
@@ -204,7 +211,7 @@ jobs:
     runs-on: >-
       ${{ matrix.os == 'macos-latest' &&
           (needs.changes.outputs.mac_runner == 'git-tester-macos' &&
-           (github.triggering_actor == 'loopy-lim' &&
+           ((github.triggering_actor == 'loopy-lim' || github.triggering_actor == github.actor) &&
             fromJSON(format('["git-tester-macos","mac-{0}-{1}-rust"]', github.run_id, github.run_attempt)) || 'macos-latest') ||
            needs.changes.outputs.mac_runner) || matrix.os }}
     steps:
@@ -818,7 +825,7 @@ jobs:
     runs-on: >-
       ${{ needs.changes.outputs.direct_mac && format('{0}-rn-ios', needs.changes.outputs.direct_mac) ||
           needs.changes.outputs.mac_runner == 'git-tester-macos' &&
-          (github.triggering_actor == 'loopy-lim' &&
+          ((github.triggering_actor == 'loopy-lim' || github.triggering_actor == github.actor) &&
            fromJSON(format('["git-tester-macos","mac-{0}-{1}-rn-ios"]', github.run_id, github.run_attempt)) || 'macos-latest') ||
           needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
@@ -1032,7 +1039,7 @@ jobs:
     runs-on: >-
       ${{ needs.changes.outputs.direct_mac && format('{0}-uniffi-ios', needs.changes.outputs.direct_mac) ||
           needs.changes.outputs.mac_runner == 'git-tester-macos' &&
-          (github.triggering_actor == 'loopy-lim' &&
+          ((github.triggering_actor == 'loopy-lim' || github.triggering_actor == github.actor) &&
            fromJSON(format('["git-tester-macos","mac-{0}-{1}-uniffi-ios"]', github.run_id, github.run_attempt)) || 'macos-latest') ||
           needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
