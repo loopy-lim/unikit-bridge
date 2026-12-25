@@ -2,18 +2,22 @@ English | [한국어](learn.ko.md)
 
 # Call your first Rust command
 
-Run `echo` to send a message from TypeScript to Rust and get it back. Then change just the Rust code to see where the result comes from.
+`echo` returns the message you send from TypeScript. What changes when Rust adds a prefix?
 
 ## Create a project
 
-You need Rust 1.88 or later, a native linker, Bun 1.4 or later, and Node.js 18 or later. Bun scaffolds this project; the **Node adapter** connects it to Rust. [Using another host? Start with its setup guide.](README.md#choose-your-path)
+| Build Rust                 | Create the project | Call the command |
+| -------------------------- | ------------------ | ---------------- |
+| Rust 1.88+ · native linker | Bun 1.4+           | Node.js 18+      |
+
+[Set up another host](README.md#choose-your-path)
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
 cd my-project
 ```
 
-The first command installs dependencies, generates a client, builds Rust, and runs a demo. Look for this line in the log:
+After `--setup` installs dependencies, builds the project and runs the demo, look for this line:
 
 ```text
 hello from TypeScript

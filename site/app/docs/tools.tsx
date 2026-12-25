@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { navigation } from "./content";
+import { Command, FoldVertical, Search as SearchIcon, UnfoldVertical, X } from "lucide-react";
 
 type Pages = ReturnType<typeof navigation>[number]["pages"];
 
@@ -62,7 +63,11 @@ export function Search({ ko }: { ko: boolean }) {
   return (
     <>
       <button ref={trigger} className="docs-search" onClick={open}>
-        {ko ? "검색" : "Search"} <kbd>⌘ / Ctrl K</kbd>
+        <SearchIcon aria-hidden size={16} />
+        {ko ? "검색" : "Search"}{" "}
+        <kbd>
+          <Command aria-label="Command" size={12} /> / Ctrl K
+        </kbd>
       </button>
       <dialog ref={dialog} aria-label={label}>
         <form
@@ -88,7 +93,7 @@ export function Search({ ko }: { ko: boolean }) {
             onClick={() => dialog.current?.close()}
             aria-label={ko ? "닫기" : "Close"}
           >
-            ✕
+            <X size={18} aria-hidden />
           </button>
         </form>
         <nav aria-live="polite">
@@ -114,13 +119,43 @@ export function Search({ ko }: { ko: boolean }) {
   );
 }
 
+export function ExpandSections({ ko }: { ko: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    const parts = Array.from(
+      document.querySelectorAll<HTMLDetailsElement>("article details.doc-part"),
+    );
+    const sync = () => setExpanded(parts.every((part) => part.open));
+    sync();
+    parts.forEach((part) => part.addEventListener("toggle", sync));
+    return () => parts.forEach((part) => part.removeEventListener("toggle", sync));
+  }, []);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        document
+          .querySelectorAll<HTMLDetailsElement>("article details.doc-part")
+          .forEach((part) => {
+            part.open = !expanded;
+          });
+      }}
+    >
+      {expanded ? <FoldVertical size={16} aria-hidden /> : <UnfoldVertical size={16} aria-hidden />}
+      {expanded ? (ko ? "모두 접기" : "Collapse all") : ko ? "모두 펼치기" : "Expand all"}
+    </button>
+  );
+}
+
 export function ArticleTools({ ko }: { ko: boolean }) {
   useEffect(() => {
     const headings = Array.from(document.querySelectorAll(".docs article :is(h2,h3)[id]"));
     const links = document.querySelectorAll<HTMLAnchorElement>(".docs-toc a");
     let current: string | undefined;
     function update() {
-      const id = headings.findLast((h) => h.getBoundingClientRect().top <= 110)?.id;
+      const id = headings.findLast(
+        (h) => h.getClientRects().length && h.getBoundingClientRect().top <= 135,
+      )?.id;
       if (id === current) return;
       current = id;
       links.forEach((link) => {
@@ -128,7 +163,49 @@ export function ArticleTools({ ko }: { ko: boolean }) {
         else link.removeAttribute("aria-current");
       });
     }
+    function reveal(hash: string) {
+      if (!hash) return;
+      let id: string;
+      try {
+        id = decodeURIComponent(hash.slice(1));
+      } catch {
+        return;
+      }
+      const target = document.getElementById(id);
+      if (!target?.closest("article")) return;
+      for (
+        let part = target.closest("details");
+        part;
+        part = part.parentElement?.closest("details") ?? null
+      ) {
+        part.open = true;
+      }
+      target.scrollIntoView({ block: "start" });
+    }
+    function followHash() {
+      reveal(location.hash);
+    }
+    function followLink(event: MouseEvent) {
+      if (
+        !(event.target instanceof Element) ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link = event.target.closest("a");
+      document
+        .querySelectorAll<HTMLDetailsElement>(".docs-toolbar > details[open]")
+        .forEach((menu) => {
+          if (link || !menu.contains(event.target as Node)) menu.open = false;
+        });
+      if (link && link.href === location.href) reveal(link.hash);
+    }
+    followHash();
     update();
+    document.addEventListener("click", followLink);
+    window.addEventListener("hashchange", followHash);
     window.addEventListener("scroll", update, { passive: true });
     const menu = document.querySelector<HTMLElement>(".docs aside:first-child");
     const active = menu?.querySelector<HTMLElement>("[aria-current=page]");
@@ -153,6 +230,8 @@ export function ArticleTools({ ko }: { ko: boolean }) {
       return button;
     });
     return () => {
+      document.removeEventListener("click", followLink);
+      window.removeEventListener("hashchange", followHash);
       window.removeEventListener("scroll", update);
       buttons.forEach((button) => button.remove());
     };
