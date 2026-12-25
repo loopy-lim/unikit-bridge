@@ -4,6 +4,12 @@ English | [한국어](./README.ko.md)
 
 unikit is a bridge framework that automatically generates a host-neutral TypeScript client once you define a Rust package.
 
+## Learn
+
+1. [Call your first Rust command](learn.md) — send a message, change Rust, and check the result.
+2. [Build a calculator](getting-started.md#2-minimal-example-calculator) — define your own input and output types.
+3. [Send events and use channels](events-and-channels.md) — report progress before an operation finishes.
+
 ## Choose your path
 
 - **Building with Tauri:** start with the [10-minute quickstart](getting-started.md#10-minute-summary), then follow [Tauri setup](extending/tauri-setup.md).

@@ -58,7 +58,7 @@ Every performance number below is quoted from verified in-repo receipts (see
 - Node N-API Frame hot path: **793,185 ops/s** (~2,188× the 363/s one-shot path)
 - React Native: parity with a Nitro HybridObject within **±5%** (iOS simulator)
 
-New here? [Getting started](docs/getting-started.md) has you make your first
+New here? [Call your first Rust command](docs/learn.md) walks you through your first
 Rust→TypeScript call in one command.
 
 ## How It Works

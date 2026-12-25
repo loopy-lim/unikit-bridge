@@ -43,6 +43,38 @@ function transport(value = 'live') {
   };
 }
 
+void test('disposal during batch normalization prevents wire dispatch', async () => {
+  clean();
+  const t = {
+    ...transport(),
+    invokeBatch() {
+      this.calls++;
+      return ['live'];
+    },
+  };
+  const b = createNodeBootstrap({ createTransport: () => t });
+  try {
+    const engine = await b.ready();
+    assert.deepEqual(await engine.invokeBatch([{ command: 'ping' }]), ['live']);
+    await assert.rejects(
+      engine.invokeBatch([
+        {
+          command: 'ping',
+          get args() {
+            b.dispose();
+            return {};
+          },
+        },
+      ]),
+      /disposed/,
+    );
+    assert.equal(t.calls, 1);
+    assert.equal(t.closes, 1);
+  } finally {
+    b.dispose();
+  }
+});
+
 void test('disposal releases an unconsumed registration and protects replacements', async () => {
   clean();
   const first = createNodeBootstrap({ createTransport: () => transport() });

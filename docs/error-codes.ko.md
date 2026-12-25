@@ -2,16 +2,13 @@
 
 # 에러 코드
 
-`UnikitErrorCode` 레지스트리의 완전한 레퍼런스 — `@unikit-bridge/types`
-(`packages/types/src/errors.ts`)와 Rust 런타임(`crates/unikit-bridge/src/error.rs`)이 와이어에
-올릴 수 있는 모든 에러 코드. 다른 문서는 의도적으로 부분 집합만 담는다
-(`docs/rust-api-guide.md`는 Rust 팩토리 코드만, `docs/architecture.md`는 `registry.*`만).
-이 문서가 전체 테이블이며 각 코드의 실제 발급 주처를 기록한다.
+먼저 `error.code` 값을 [코드 테이블](#코드-테이블)에서 찾으세요. 같은 메시지라도 호출을 거부한 곳이 Rust인지 호스트 어댑터인지에 따라 해결 방법이 다릅니다.
 
-현재 개수: `UnikitErrorCode` 에 **31개 코드**. 이 중 9개는 `error.rs` 에 전용 팩토리가
-있고, 7개는 다른 Rust 파일에서 발급되거나(또는 양측 공용 폴백)이며, 15개는
-JS/어댑터 측 전용이다. 모든 코드의 주처를 아래 표에 표시한다 — 한쪽 전용 코드가
-조용히 숨겨지는 일은 없다.
+- `command.invalid_args`: 호출 인자와 생성된 타입이 일치하는지 확인하세요.
+- `contract.mismatch`: 클라이언트와 네이티브 라이브러리가 같은 스키마로 빌드됐는지 확인하세요.
+- `transport.timeout`: 응답을 기다리다 시간이 지났습니다. [재시도](#retryable)하기 전에 같은 작업을 두 번 실행해도 안전한지 확인하세요.
+
+전체 31개 코드는 [TypeScript 레지스트리](../packages/rustra/src/types/errors.ts)와 [Rust 오류 정의](../crates/unikit-bridge/src/error.rs)를 기준으로 정리했습니다.
 
 ## 에러가 JS에 도달하는 경로
 
@@ -100,7 +97,7 @@ JS/어댑터 측 전용이다. 모든 코드의 주처를 아래 표에 표시�
 
 ## 동기화 게이트와 알려진 갭
 
-`packages/types/src/error-codes-sync.test.ts` 가 양측을 정직하게 묶는다: `error.rs`
+`packages/rustra/src/types/error-codes-sync.test.ts`는 두 구현을 비교합니다. `error.rs`
 팩토리 코드는 모두 `UnikitErrorCode` 에 있어야 하고(누락 시 코드 목록과 함께 실패),
 TS 코드는 `error.rs` 팩토리 코드이거나 테스트의 스코프 밖 선언에 사유와 함께
 등록되어야 하며, 낡은 선언도 양방향으로 실패한다.

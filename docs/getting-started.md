@@ -2,6 +2,8 @@ English | [한국어](./getting-started.ko.md)
 
 # Getting Started with unikit
 
+New to unikit? [Call your first Rust command](learn.md). Already have a project? Jump to [choosing an adapter](#4-adapter-selection-guide), [integrating TypeScript](#6-integrating-the-generated-typescript-into-a-project), or [handling errors](#7-error-handling).
+
 For ordinary functions with multiple arguments and plain returns, see [function registration](./function-registration.md).
 
 > **Release versions:** this guide targets Rust crates **0.13.0** and npm package
@@ -10,13 +12,7 @@ For ordinary functions with multiple arguments and plain returns, see [function 
 > [package consolidation](migrations/package-consolidation.md) and
 > [0.11→0.12](migrations/0.11-to-0.12.md).
 
-unikit is a bridge framework that automatically generates a TypeScript client — working on Node, Bun, Tauri, and React Native alike — once you define a Rust package.
-
-This guide aims to get a developer new to unikit building their first package and generating a TypeScript client within 10 minutes.
-
-> Terminology: **unikit** is the project and CLI name; the Rust crate is
-> **`unikit-bridge`**. TypeScript ships as **`@unikit-bridge/rustra`**
-> with subpath exports (`/node`, `/types`, …).
+**Names to know:** `unikit-bridge` is the Rust crate. `rustra` is the CLI. TypeScript imports use subpaths of `@unikit-bridge/rustra`, such as `/node` and `/types`.
 
 ## 10-Minute Summary
 
@@ -33,7 +29,7 @@ This is the fast path; the detailed sections below remain the complete reference
 
 | Tool                         | Version      | When needed                                                                                                       |
 | ---------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Rust toolchain               | 1.88+ (MSRV) | App-specific Rust builds; repository development uses Rust 1.95.0                                                 |
+| Rust toolchain               | 1.88+ (MSRV) | Core: Rust 1.88+. The optional `tauri` feature requires Rust 1.90+. Repository development uses Rust 1.95.0.      |
 | Bun                          | 1.4+         | The commands and scaffold demo below; the Bun adapter requires Bun                                                |
 | Node.js                      | 18+          | An alternative runtime for the Node adapter; Bun can also run it. Repository scripts require Node 22.6+           |
 | Cargo + native linker        | Per host     | Rust builds need the platform linker; Node/Bun-only doctor checks do not require a separate C++ compiler or CMake |

@@ -6,10 +6,12 @@ on:
   push:
     branches: [main]
     paths:
+      - "docs/**"
       - "site/**"
       - ".github/workflows/site.yml"
   pull_request:
     paths:
+      - "docs/**"
       - "site/**"
       - ".github/workflows/site.yml"
   workflow_dispatch:
@@ -35,6 +37,10 @@ jobs:
       - name: Install dependencies
         working-directory: site
         run: bun install --frozen-lockfile
+
+      - name: Verify documentation routes and links
+        working-directory: site
+        run: bun test app/docs/content.test.ts
 
       - name: Typecheck
         working-directory: site

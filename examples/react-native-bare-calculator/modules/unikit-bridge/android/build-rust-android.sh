@@ -31,6 +31,7 @@ if [ ! -f "${ANDROID_NDK_HOME:-}/source.properties" ]; then
   export ANDROID_NDK_HOME
 fi
 
+cd "$(dirname "$MANIFEST_PATH")"
 for TARGET in $ABIS; do
   "$CARGO_BIN" ndk -t "$TARGET" build --manifest-path "$MANIFEST_PATH" \
     -p "$PACKAGE" --lib $REL_FLAG --target-dir "$TARGET_DIR"

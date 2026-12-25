@@ -2,12 +2,12 @@
 
 # 일반 Rust 함수 등록
 
-Rust 0.11 릴리스 라인에 포함된 API입니다. 생성·실행 시
-[호환성 표](compatibility-matrix.ko.md)에 맞춰 CLI·런타임 버전을 선택합니다.
-로컬 수정의 패키지·native 빌드 검증은 별도로 수행해야 합니다.
+이미 `add(a, b)` 같은 Rust 함수가 있다면 구조체로 감싸지 않고 그대로 등록할 수 있습니다. 반환값을 보고 등록 방법을 고르세요.
 
-`PackageBuilder::function`은 인자 0~12개를 받는 안전한 동기 Rust 함수나 클로저를
-등록합니다. Unikit 매크로, 입력·출력 래퍼 구조체, `Result` 반환을 요구하지 않습니다.
+- **값을 바로 반환**하면 `.function()`을 사용하세요. 아래 `add`와 `reset`이 해당합니다.
+- **`Result`를 반환**하면 `.try_function()`을 사용하세요. 아래 `read`는 실패할 때 앱에서 알아볼 수 있는 `read.missing` 코드를 보냅니다.
+
+두 방식 모두 인자 0~12개의 안전한 동기 함수나 클로저를 받습니다. Rust 0.11부터 지원하며 [CLI와 런타임 버전](compatibility-matrix.ko.md)을 맞춰야 합니다.
 
 ```rust
 use unikit_bridge::{Package, UnikitError};

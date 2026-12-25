@@ -12,13 +12,18 @@ import {
   clearTrees,
 } from './generated/commands.js';
 import { GENERATED_CONTRACT_HASH } from './generated/contract.js';
-import type { Node } from './generated/types.js';
+import type { Found, Node } from './generated/types.js';
+import { withResident } from '@unikit-bridge/rustra/types';
 
 const executable = process.env.UNIKIT_RESIDENT_BINARY;
 if (!executable)
   throw new Error('Run test:app:resident-tree to build and select the native executable');
 const transport = createNodeLoopTransport({ command: executable });
-configure(createNodeEngine(transport));
+const engine = createNodeEngine({
+  invoke: (command, args) => transport.invoke(command, args),
+  invokeBatch: (entries) => transport.invoke('__batch', entries) as Promise<unknown[]>,
+});
+configure(engine);
 const tree: Node = {
   id: 0,
   value: 0,
@@ -43,9 +48,35 @@ try {
       assert.equal(found.value, 1024);
     }
   }
+  const batch = await withResident(
+    () => loadTree({ tree }),
+    (handle) =>
+      engine.invokeBatch<Found>(
+        [1024, 0, 17].map((target) => ({
+          command: findNode.commandId,
+          args: { handle, target },
+        })),
+      ),
+    releaseTree,
+  );
+  assert.deepEqual(
+    batch.map((item) => item.value),
+    [1024, 0, 17],
+  );
   const old = handle;
   handle = await updateNode({ handle, target: 1024, value: -7 });
   await assert.rejects(findNode({ handle: old, target: 1024 }), /stale/i);
+  await assert.rejects(
+    engine.invokeBatch([
+      { command: findNode.commandId, args: { handle: old, target: 1024 } },
+      { command: clearTrees.commandId, args: {} },
+    ]),
+    /stale/i,
+  );
+  await assert.rejects(
+    engine.invokeBatch(Array.from({ length: 1025 }, () => ({ command: clearTrees.commandId }))),
+    /invalid batch/i,
+  );
   assert.equal((await findNode({ handle, target: 1024 })).value, -7);
   await releaseTree(handle);
   await assert.rejects(findNode({ handle, target: 1024 }), /stale/i);

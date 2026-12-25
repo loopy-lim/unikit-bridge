@@ -17,29 +17,32 @@ if [[ ! "$attempts" =~ ^[1-9][0-9]*$ || ! "$delay" =~ ^[0-9]+$ ]]; then
 fi
 test -d "$app" || { echo "::error::app product is missing: $app" >&2; exit 1; }
 
-sim_id="$(xcrun simctl list devices available -j | node -e '
+simctl=(xcrun simctl)
+if [[ -n ${UNIKIT_CI_SIM_SET:-} ]]; then simctl+=(--set "$UNIKIT_CI_SIM_SET"); fi
+sim_id="$("${simctl[@]}" list devices available -j | node -e '
 let input = "";
 process.stdin.on("data", chunk => input += chunk);
 process.stdin.on("end", () => {
+  const requested = process.env.UNIKIT_CI_SIM_UDID;
   const devices = Object.values(JSON.parse(input).devices).flat()
-    .filter(device => device.isAvailable && device.name.startsWith("iPhone"));
+    .filter(device => device.isAvailable && (requested ? device.udid === requested : device.name.startsWith("iPhone")));
   const device = devices.find(device => device.state === "Booted") ?? devices[0];
   if (!device) process.exit(1);
   console.log(device.udid);
 });
 ')"
 echo "smoke: booting simulator $sim_id"
-xcrun simctl boot "$sim_id" 2>/dev/null || true
-xcrun simctl bootstatus "$sim_id" -b
+"${simctl[@]}" boot "$sim_id" 2>/dev/null || true
+"${simctl[@]}" bootstatus "$sim_id" -b
 echo "smoke: installing $bundle_id"
-xcrun simctl install "$sim_id" "$app"
+"${simctl[@]}" install "$sim_id" "$app"
 started_at="@$(date +%s)"
 native_sim_dir="/tmp/unikit-ios-native-${started_at#@}-$$"
 native_sim_stdout_path="$native_sim_dir/unikit-ios-native.stdout.log"
 native_sim_stderr_path="$native_sim_dir/unikit-ios-native.stderr.log"
 native_host_dir=""
 native_launch_args=(--terminate-running-process)
-if native_sim_data_dir="$(xcrun simctl getenv "$sim_id" SIMULATOR_SHARED_RESOURCES_DIRECTORY 2>/dev/null)" \
+if native_sim_data_dir="$("${simctl[@]}" getenv "$sim_id" SIMULATOR_SHARED_RESOURCES_DIRECTORY 2>/dev/null)" \
   && [[ -d "$native_sim_data_dir" ]]; then
   native_host_dir="$native_sim_data_dir$native_sim_dir"
   if mkdir -p "$native_host_dir" 2>/dev/null; then
@@ -55,14 +58,14 @@ cleanup_native_logs() {
 }
 trap cleanup_native_logs EXIT
 echo "smoke: launching $bundle_id"
-launch_output="$(xcrun simctl launch "${native_launch_args[@]}" "$sim_id" "$bundle_id")"
+launch_output="$("${simctl[@]}" launch "${native_launch_args[@]}" "$sim_id" "$bundle_id")"
 echo "$launch_output"
 app_pid="${launch_output##*: }"
 if [[ ! "$app_pid" =~ ^[1-9][0-9]*$ ]]; then
   echo "::error::simctl launch did not return a valid app PID" >&2
   exit 1
 fi
-trap 'xcrun simctl terminate "$sim_id" "$bundle_id" 2>/dev/null || true; cleanup_native_logs' EXIT
+trap '"${simctl[@]}" terminate "$sim_id" "$bundle_id" 2>/dev/null || true; cleanup_native_logs' EXIT
 
 copy_native_log() {
   if ! cp "$1" "$2" 2>/dev/null; then
@@ -108,7 +111,7 @@ failure_diagnostics() {
 # RCTDefaultLogFunction writes os_log, which --console-pty does not capture.
 # Scope the persisted log query to this launch's PID and timestamp.
 for ((i = 0; i < attempts; i++)); do
-  xcrun simctl spawn "$sim_id" log show --style compact --info --debug \
+  "${simctl[@]}" spawn "$sim_id" log show --style compact --info --debug \
     --start "$started_at" \
     --predicate "(processIdentifier == $app_pid) AND subsystem == \"com.facebook.react.log\" AND category == \"javascript\" AND eventMessage CONTAINS \"__UNIKIT_SMOKE_\"" \
     > "$log_path"

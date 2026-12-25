@@ -1,4 +1,4 @@
-# React Native Setup Guide
+# React Native 설정 가이드
 
 Unikit는 Expo development build와 bare React Native에 같은 generated native
 package를 사용합니다. 앱의 Podfile, Gradle settings, `MainApplication`, CMake를

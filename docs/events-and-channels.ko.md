@@ -2,8 +2,7 @@
 
 # 이벤트와 채널
 
-Rust에서 JS로 데이터를 미는 두 경로 — **이벤트**(하나의 이름, 여러 구독자,
-fire-and-forget)와 **채널**(호출 귀속 유니캐스트 응답)— 를 한 페이지에 정리한다.
+데이터를 누가 받아야 하나요? 여러 화면이 같은 소식을 받아야 한다면 **이벤트**를, 특정 요청을 보낸 곳에만 중간 결과를 돌려주려면 **채널**을 사용하세요. 최종 결과 하나면 일반 명령의 반환값으로 충분합니다.
 
 - 동작하는 이벤트 예제: [`examples/streaming`](../examples/streaming/)
 - 채널 데모 명령(`channelDemo`): [`examples/calculator`](../examples/calculator/)
@@ -11,8 +10,7 @@ fire-and-forget)와 **채널**(호출 귀속 유니캐스트 응답)— 를 한 
 
 ## 1. 이벤트 — Rust 선언
 
-빌더에서 `.event::<T>(name)`으로 각 이벤트의 페이로드 타입을 선언하고, `Package`를
-든 어디서든 `pkg.emit(name, payload)`로 발행한다:
+빌더의 `.event::<T>(name)`으로 이벤트 이름과 데이터 타입을 선언하세요. `Package`가 있는 곳에서 `pkg.emit(name, payload)`를 호출하면 구독자에게 전달됩니다.
 
 ```rust
 use unikit_bridge::prelude::*;

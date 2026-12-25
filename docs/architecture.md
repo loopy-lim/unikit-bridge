@@ -2,9 +2,14 @@ English | [한국어](./architecture.ko.md)
 
 # unikit-bridge Architecture
 
+How does TypeScript know which arguments a Rust function takes? How does the call reach Rust? Those questions belong to different stages.
+
 ## Overview
 
-unikit is a bridge framework that automatically generates a host-neutral TypeScript client once you define a Rust package. You write command functions on the Rust side and register them with a `Package`; the Rust probe publishes `schema.json` (`write_schema_to_dir`), and `rustra codegen` renders the TypeScript type definitions and command helper functions from that single file. The generated TypeScript code depends on no runtime (Node.js, Bun, Tauri, React Native); each host adapter receives an injected transport and wraps it behind the `EngineClient` interface.
+1. **Generation:** Register Rust functions in a `Package`. The Rust probe writes `schema.json` with `write_schema_to_dir`. Then `rustra codegen` reads the schema and creates TypeScript types and functions.
+2. **Execution:** The generated function hands the command to `EngineClient`. The Node, Bun, Tauri, or React Native adapter carries it to Rust over the host's transport.
+
+If your editor shows old types after a field change, check generation first. If the types are correct but calls fail on just one host, check that adapter's configuration.
 
 ---
 

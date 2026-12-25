@@ -2,15 +2,11 @@ English | [한국어](./rust-api-guide.ko.md)
 
 # unikit-bridge Rust API Guide
 
+To expose a new command, define its input and output types, mark the function as a command, then register it on a package. If the function already exists, you can [register it without macros](function-registration.md).
+
 ## 1. Overview
 
-unikit-bridge is a bridge framework that automatically generates a TypeScript client — working from Node / Bun / Tauri / React Native alike — once you define commands in Rust.
-
-```text
-Rust #[command] definition → automatic TypeScript client generation → execution via each platform adapter
-```
-
-There are three core components:
+These three macros expose a Rust command to TypeScript:
 
 | Component                 | Role                                                                        |
 | ------------------------- | --------------------------------------------------------------------------- |

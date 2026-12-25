@@ -2,17 +2,13 @@
 
 # Error Codes
 
-The complete reference for the `UnikitErrorCode` registry — every error code that
-`@unikit-bridge/types` (`packages/types/src/errors.ts`) and the Rust runtime
-(`crates/unikit-bridge/src/error.rs`) can put on the wire. Other documents keep partial
-subsets on purpose (`docs/rust-api-guide.md` lists the Rust-factory codes only,
-`docs/architecture.md` covers `registry.*`); this page is the full table and records
-where each code actually comes from.
+Look up `error.code` in the [code table](#code-table). The same message can require different fixes depending on whether Rust or the host adapter rejected the call.
 
-Counts today: **31 codes** in `UnikitErrorCode`. 9 have a dedicated factory in
-`error.rs`; 7 more are Rust-emitted from other files (or are shared fallbacks); 15
-exist only on the JS/adapter side. The provenance of every code is marked below —
-nothing is silently one-sided.
+- `command.invalid_args`: compare the arguments with the generated types.
+- `contract.mismatch`: check that the client and native library were built from the same schema.
+- `transport.timeout`: the caller stopped waiting. Before [retrying](#retryability), check that running the operation twice is safe.
+
+The table covers all 31 codes in the [TypeScript registry](../packages/rustra/src/types/errors.ts) and [Rust error definitions](../crates/unikit-bridge/src/error.rs).
 
 ## How an error reaches JS
 
@@ -105,7 +101,7 @@ nothing is silently one-sided.
 
 ## Sync gate and known gaps
 
-`packages/types/src/error-codes-sync.test.ts` keeps the two sides honest: every
+`packages/rustra/src/types/error-codes-sync.test.ts` keeps the two sides honest: every
 `error.rs` factory code must exist in `UnikitErrorCode` (failures list the missing
 codes), every TS code must be either an `error.rs` factory code or explicitly declared
 in the test's out-of-scope manifest with a reason, and stale manifest entries fail in
