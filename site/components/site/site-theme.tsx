@@ -2,14 +2,13 @@
 
 import { UnikitThemeProvider, Button, useUnikitTheme } from "@unikit-bridge/ui";
 import type { ReactNode } from "react";
+import { Moon, Sun } from "lucide-react";
 
 const COLOR_SCHEME_STORAGE_KEY = "rustra-color-scheme";
 
 export function SiteThemeProvider({ children }: { children: ReactNode }) {
   return (
-    <UnikitThemeProvider storageKey={COLOR_SCHEME_STORAGE_KEY}>
-      {children}
-    </UnikitThemeProvider>
+    <UnikitThemeProvider storageKey={COLOR_SCHEME_STORAGE_KEY}>{children}</UnikitThemeProvider>
   );
 }
 
@@ -23,7 +22,7 @@ export function ThemeToggle({ ko = true }: { ko?: boolean }) {
       accessibilityLabel={ko ? "색 테마 전환" : "Toggle color scheme"}
       className="site-focusable"
     >
-      {colorScheme === "light" ? (ko ? "다크" : "Dark") : (ko ? "라이트" : "Light")}
+      {colorScheme === "light" ? <Moon aria-hidden size={16} /> : <Sun aria-hidden size={16} />}
     </Button>
   );
 }
