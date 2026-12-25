@@ -45,7 +45,13 @@ jobs:
       # || 폴백: pull_request 이면 filter 출력(true/false), 그 외 이벤트는
       # filter 스텝이 skip 되어 빈 값이므로 force 스텝의 "true" 가 쓰인다.
       code: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
-      mac_runner: ${{ steps.direct.outputs.label || steps.auto.outputs.label || steps.route.outputs.label || 'macos-latest' }}
+      mac_runner: >-
+        ${{ steps.direct.outputs.label || steps.auto.outputs.label || steps.route.outputs.label ||
+            (github.repository_owner_id == '45393030' && github.actor_id == '45393030' &&
+             github.triggering_actor == 'loopy-lim' && github.event.sender.id == 45393030 &&
+             (github.event_name == 'push' || (github.event.pull_request.user.id == 45393030 &&
+              github.event.pull_request.head.repo.id == github.event.repository.id && !github.event.pull_request.draft)) &&
+             'git-tester-macos') || 'macos-latest' }}
       direct_mac: ${{ steps.direct.outputs.label || steps.auto.outputs.label }}
       mac_attempt: ${{ github.run_attempt }}
     steps:
@@ -79,7 +85,9 @@ jobs:
         id: direct
         if: >-
           github.event_name == 'pull_request' && github.run_attempt == '1' &&
-          github.triggering_actor == 'loopy-lim' && github.repository == 'loopy-lim/unikit-bridge' &&
+          github.repository == 'loopy-lim/unikit-bridge' &&
+          github.repository_owner_id == '45393030' && github.actor_id == '45393030' &&
+          github.triggering_actor == 'loopy-lim' && github.event.sender.id == 45393030 &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.user.login == github.repository_owner && !github.event.pull_request.draft &&
           vars.RUSTRA_DIRECT_MAC != ''
@@ -193,7 +201,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     needs: changes
-    runs-on: ${{ matrix.os == 'macos-latest' && needs.changes.outputs.mac_runner || matrix.os }}
+    runs-on: >-
+      ${{ matrix.os == 'macos-latest' &&
+          (needs.changes.outputs.mac_runner == 'git-tester-macos' &&
+           (github.triggering_actor == 'loopy-lim' &&
+            fromJSON(format('["git-tester-macos","mac-{0}-{1}-rust"]', github.run_id, github.run_attempt)) || 'macos-latest') ||
+           needs.changes.outputs.mac_runner) || matrix.os }}
     steps:
       - name: Confirm private Rust result
         if: matrix.os == 'macos-latest' && runner.os != 'macOS'
@@ -802,7 +815,12 @@ jobs:
     if: &ios-eligible >-
       (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') &&
       (!needs.changes.outputs.direct_mac || (github.triggering_actor == 'loopy-lim' && github.run_attempt == needs.changes.outputs.mac_attempt))
-    runs-on: ${{ needs.changes.outputs.direct_mac && format('{0}-rn-ios', needs.changes.outputs.direct_mac) || needs.changes.outputs.mac_runner }}
+    runs-on: >-
+      ${{ needs.changes.outputs.direct_mac && format('{0}-rn-ios', needs.changes.outputs.direct_mac) ||
+          needs.changes.outputs.mac_runner == 'git-tester-macos' &&
+          (github.triggering_actor == 'loopy-lim' &&
+           fromJSON(format('["git-tester-macos","mac-{0}-{1}-rn-ios"]', github.run_id, github.run_attempt)) || 'macos-latest') ||
+          needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 75
     env:
@@ -879,11 +897,30 @@ jobs:
           tail -n 20 "$RUNNER_TEMP/unikit-xcodebuild.log"
       # React Native Release 마커는 stdout/stderr가 아닌 iOS 통합 로그에 기록된다.
       # 실행한 앱의 PID와 시작 시각으로 범위를 제한해 이전 실행의 마커를 배제한다.
+      - &create-queue-simulator
+        name: Create isolated simulator for the Mac queue
+        if: runner.environment == 'self-hosted' && needs.changes.outputs.mac_runner == 'git-tester-macos'
+        id: queue_sim
+        run: |
+          devices="$RUNNER_TEMP/devices"
+          mkdir -p "$devices"
+          udid=$(xcrun simctl --set "$devices" create "unikit-$GITHUB_JOB" com.apple.CoreSimulator.SimDeviceType.iPhone-17)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          echo "UNIKIT_CI_SIM_SET=$devices" >> "$GITHUB_ENV"
+          echo "UNIKIT_CI_SIM_UDID=$udid" >> "$GITHUB_ENV"
       - name: Simulator runtime smoke (install, launch, assert engine marker)
         if: runner.os == 'macOS'
         timeout-minutes: 15
         shell: bash
         run: bash scripts/ci-ios-runtime-smoke.sh
+      - &delete-queue-simulator
+        name: Delete isolated simulator
+        if: always() && steps.queue_sim.outputs.udid != ''
+        env:
+          DEVICE: ${{ steps.queue_sim.outputs.udid }}
+        run: |
+          xcrun simctl --set "$RUNNER_TEMP/devices" shutdown "$DEVICE" || true
+          xcrun simctl --set "$RUNNER_TEMP/devices" delete "$DEVICE"
       # 실패 로그 보존 — xcodebuild 로그는 기본 보존(90일) 후 사라지므로 artifact로
       # 남긴다. pod install 실패는 xcodebuild 로그가 아예 생성되지 않는 고장이므로
       # pod 로그도 함께 보존한다. 런타임 스모크 실패 진단용 콘솔 캡처도 함께
@@ -992,7 +1029,12 @@ jobs:
   # 구동하고 stdout 이 그대로 회수된다). 마커 계약은 uniffi-android 와 동일.
   uniffi-ios:
     if: *ios-eligible
-    runs-on: ${{ needs.changes.outputs.direct_mac && format('{0}-uniffi-ios', needs.changes.outputs.direct_mac) || needs.changes.outputs.mac_runner }}
+    runs-on: >-
+      ${{ needs.changes.outputs.direct_mac && format('{0}-uniffi-ios', needs.changes.outputs.direct_mac) ||
+          needs.changes.outputs.mac_runner == 'git-tester-macos' &&
+          (github.triggering_actor == 'loopy-lim' &&
+           fromJSON(format('["git-tester-macos","mac-{0}-{1}-uniffi-ios"]', github.run_id, github.run_attempt)) || 'macos-latest') ||
+          needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 60
     steps:
@@ -1016,10 +1058,12 @@ jobs:
           test -n "$UNIKIT_CI_SIM_SET" && test -n "$UNIKIT_CI_SIM_UDID"
       # 스크립트가 staticlib 빌드 → swiftc 링크(-Xcc -fmodule-map-file 로 FFI
       # 모듈 등록) → 시뮬레이터 부팅 → simctl spawn → 마커 단언까지 수행한다.
+      - *create-queue-simulator
       - name: Build + spawn smoke on iOS simulator (uniffi marker assert)
         if: runner.os == 'macOS'
         shell: bash
         run: set -o pipefail && bash examples/uniffi-ios-smoke/build-and-run.sh 2>&1 | tee "$RUNNER_TEMP/unikit-uniffi-ios-smoke.log"
+      - *delete-queue-simulator
 
       # 실패 로그 보존 — 스모크 캡처(stdout)와 swiftc 에러 로그. 성공 시
       # 업로드하지 않는다(if: failure()).
