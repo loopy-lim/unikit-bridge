@@ -98,8 +98,6 @@ test('bun channel bridge: non-JSON payload falls back to the raw string', async 
 });
 
 test('bun channel bridge: throws TransportUnavailable when no library resolves', async () => {
-  // bun:test 의 expect() 반환 타입이 thenable 로 선언되지 않아 await-thenable 이 오탐한다.
-  // eslint-disable-next-line @typescript-eslint/await-thenable -- rejects 단정에는 await 가 필요하다
   await expect(createBunChannelBridge({ library: '/nonexistent/libunikit.dylib' })).rejects.toThrow(
     'channel',
   );
@@ -268,7 +266,6 @@ test('bun bytes channel bridge: one handle serves exactly one path (JSON xor byt
 });
 
 test('bun bytes channel bridge: throws TransportUnavailable when no library resolves', async () => {
-  // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test expect() 타입 선언 한계 (위와 동일)
   await expect(
     createBunChannelBytesBridge({ library: '/nonexistent/libunikit.dylib' }),
   ).rejects.toThrow('channel');
