@@ -45,11 +45,14 @@ export function liveMerge(repo, run, sha, merge, get) {
 }
 
 export function reviewPass(repo, number, sha, review, get) {
-  if (!/^[1-9]\d{0,15}$/.test(review)) return false;
+  if (!/^[1-9]\d{0,15}$/.test(review) || !/^[a-f0-9]{40}$/.test(sha)) return false;
   const comment = get(`issues/comments/${review}`);
-  return comment.issue_url === `https://api.github.com/repos/${repo}/issues/${number}` && comment.user?.id === 45393030 &&
-    comment.created_at === comment.updated_at && comment.body.includes(`<!-- sdd:queue-review:${sha} -->`) &&
-    comment.body.split('\n', 1)[0] === `## 자동 코드 리뷰 · PASS · ${sha.slice(0, 8)}`;
+  if (comment.issue_url !== `https://api.github.com/repos/${repo}/issues/${number}` || comment.user?.id !== 45393030 ||
+      !comment.created_at || comment.created_at !== comment.updated_at || typeof comment.body !== 'string') return false;
+  const lines = comment.body.trimEnd().split(/\r?\n/);
+  const prefix = /^## 자동 코드 리뷰 · PASS · ([a-f0-9]{7,8})$/.exec(lines[0])?.[1];
+  return !!prefix && sha.startsWith(prefix) && lines.at(-1) === `<!-- sdd:queue-review:${sha} -->` &&
+    comment.body.indexOf('<!-- sdd:queue-review:') === comment.body.lastIndexOf('<!-- sdd:queue-review:');
 }
 
 export function privateResult(repo, run, sha, merge, get, publicKey) {
@@ -75,6 +78,10 @@ export function validReceipt(repo, run, merge, description, publicKey, get) {
 
 export function route(repo, run, sha, get) {
   if (!currentRun(repo, run, sha, get)) return '';
+  return capacityRoute(run, get);
+}
+
+function capacityRoute(run, get) {
   const jobs = get(`actions/runs/${run.id}/attempts/1/jobs?per_page=100`);
   const supported = jobs.jobs.some(job => job.name === 'changes' && job.steps?.some(step => step.name === 'Verify macOS capacity fallback (v3)'));
   if (!supported || jobs.total_count !== jobs.jobs.length || !capacityOnly(jobs.jobs, job => get(`check-runs/${job}/annotations?per_page=100`))) return '';
@@ -84,10 +91,10 @@ export function route(repo, run, sha, get) {
 function main() {
   const { GITHUB_REPOSITORY: repo, RUN_ID: id, HEAD_SHA: sha, MAC_VM_ENABLED: enabled } = process.env;
   const privateMac = process.env.PRIVATE_MAC_ENABLED === 'true';
-  if (enabled !== 'true' && !privateMac) return;
+  const command = process.argv[2];
+  if (enabled !== 'true' && !privateMac && command !== 'verify-auto') return;
   const api = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 8 << 20 });
   const get = path => JSON.parse(api(`repos/${repo}/${path}`));
-  const command = process.argv[2];
   if (command === 'pending') {
     if (enabled !== 'true') return;
     const runs = get('actions/workflows/ci.yml/runs?per_page=100').workflow_runs;
@@ -108,10 +115,20 @@ function main() {
   }
   if (!/^\d+$/.test(id) || !/^[0-9a-f]{40}$/.test(sha)) throw Error('Invalid run identity');
   const run = get(`actions/runs/${id}`);
-  if (String(run.id) !== id) return;
+  if (String(run.id) !== id) throw Error('Unexpected run ID');
+  if (command === 'verify-auto') {
+    if (run.workflow_id !== 276540154 || run.run_attempt !== 2 || run.triggering_actor?.id !== 45393030 ||
+        !liveMerge(repo, run, sha, process.env.GITHUB_SHA, get) || !capacityRoute(run, get) ||
+        !reviewPass(repo, run.pull_requests[0].number, sha, process.env.AUTO_REVIEW, get)) {
+      throw Error('Invalid automatic Mac assignment');
+    }
+    console.log('verified');
+    return;
+  }
   if (run.event === 'pull_request') {
     if (command !== 'route' || run.run_attempt !== 2 || !privateMac) return;
-    if (!route(repo, run, sha, get)) return;
+    if (!currentRun(repo, run, sha, get)) throw Error('Stale or blocked private Mac run');
+    if (!capacityRoute(run, get)) return;
     if (!privateResult(repo, run, sha, process.env.GITHUB_SHA, get, process.env.PRIVATE_MAC_PUBLIC_KEY)) throw Error('Missing or stale private Mac verification');
     console.log('ubuntu-latest');
     return;

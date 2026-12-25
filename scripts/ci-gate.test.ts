@@ -266,7 +266,11 @@ void test('path-filtered mobile and safety jobs in ci.yml match FILTER_SKIPPABLE
     jobs: Record<string, { needs?: string[]; if?: string }>;
   };
   assert.equal(doc.jobs.rust.needs, 'changes');
-  assert.equal(doc.jobs.rust.if, "github.event_name != 'schedule'");
+  const macGuard = "(!needs.changes.outputs.direct_mac || (github.triggering_actor == 'loopy-lim' && github.run_attempt == needs.changes.outputs.mac_attempt))";
+  assert.equal(doc.jobs.rust.if, `github.event_name != 'schedule' && ${macGuard}`);
+  for (const job of ['rn-ios', 'uniffi-ios']) {
+    assert.equal(doc.jobs[job].if, `(github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') && ${macGuard}`);
+  }
   const filterGatedJobs = Object.keys(doc.jobs).filter(
     (name) => !['changes', 'gate', 'rust'].includes(name) && doc.jobs[name].needs?.includes('changes'),
   );
