@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, mkdtempSync, rmSync, existsSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {tick} from './auto-mac.mjs';
 
@@ -66,6 +67,50 @@ test('one bounded retry and no duplicate dispatch for an eligible PR or current 
     assert.equal(f.scan(), 'idle');
     assert.deepEqual(f.writes, ['POST actions/variables', 'POST actions/runs/925/rerun', `DELETE actions/variables/${assignment}`]);
   }
+});
+
+test('a seven-digit PASS covers iOS and docs-only Rust capacity failures exactly once', () => {
+  for (const docs of [false, true]) {
+    const f = fixture();
+    f.comment.body = f.comment.body.replace('aaaaaaaa\n', 'aaaaaaa\n');
+    if (docs) {
+      f.jobs[0].steps.push({name: 'Confirm docs-only path filter', conclusion: 'success'});
+      f.jobs[1].name = 'rust (macos-latest)';
+      f.jobs.push(...['rn-ios', 'miri', 'sanitizer', 'fuzz', 'napi'].map(name => ({name, conclusion: 'skipped'})));
+      f.api['actions/runs/925/attempts/1/jobs?per_page=100'].total_count = f.jobs.length;
+    } else f.jobs[1].name = 'uniffi-ios';
+    assert.equal(f.scan(), 'requested 925');
+    assert.equal(f.scan(), 'pending 925');
+    assert.equal(f.writes.filter(path => path.endsWith('/rerun')).length, 1);
+  }
+});
+
+test('the trusted verifier rechecks the review, actor and live merge after dispatch', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'verify-auto-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  writeFileSync(join(dir, 'gh'), `#!/usr/bin/env node
+const data = require('./responses.json');
+console.log(JSON.stringify(data[process.argv[3].slice('repos/${repo}/'.length)]));
+`, {mode: 0o700});
+  const verify = change => {
+    const f = fixture();
+    f.run.run_attempt = 2;
+    f.run.status = 'in_progress';
+    f.run.triggering_actor = {id: 45393030};
+    change(f);
+    writeFileSync(join(dir, 'responses.json'), JSON.stringify(f.api));
+    return spawnSync(process.execPath, [fileURLToPath(new URL('./macos-capacity.mjs', import.meta.url)), 'verify-auto'], {
+      encoding: 'utf8', env: {PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: repo, HEAD_SHA: head, GITHUB_SHA: merge, RUN_ID: '925', AUTO_REVIEW: '52'},
+    });
+  };
+  const valid = verify(() => {});
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(valid.stdout.trim(), 'verified');
+  for (const change of [
+    f => { f.pr.labels.push({name: 'hold'}); }, f => { f.pr.merge_commit_sha = head; },
+    f => { f.run.triggering_actor.id = 1; }, f => { f.run.run_attempt = 3; },
+    f => { f.comment.updated_at = 'edited'; }, f => { f.jobs[1].runner_name = 'hosted'; },
+  ]) assert.match(verify(change).stderr, /Invalid automatic Mac assignment/);
 });
 
 test('reject stale, unreviewed, forked, unsupported and non-capacity runs before any write', () => {
@@ -137,15 +182,15 @@ test('actual workflow shell binds label selection to exact event, attempt, run, 
   for (const push of [true, false]) {
     const f = fixture(push);
     f.scan();
-    const env = {GITHUB_RUN_ATTEMPT: '2', GITHUB_REPOSITORY: repo, SOURCE: repo, GITHUB_RUN_ID: '925', ENABLED: 'true',
+    const env = {GITHUB_RUN_ATTEMPT: '2', GITHUB_TRIGGERING_ACTOR: 'loopy-lim', GITHUB_REPOSITORY: repo, SOURCE: repo, GITHUB_RUN_ID: '925', ENABLED: 'true',
       PR: push ? '0' : '7', BASE: push ? head : base, HEAD: head, GITHUB_SHA: push ? head : merge, ASSIGNMENT: f.vars[1].value,
       GITHUB_REF: push ? 'refs/heads/main' : 'refs/pull/7/merge', GITHUB_EVENT_NAME: f.run.event};
-    for (const changes of [{}, {GITHUB_RUN_ATTEMPT: '1'}, {GITHUB_RUN_ID: '924'}, {GITHUB_SHA: base}, {SOURCE: 'other'}, {ENABLED: 'false'}, {ASSIGNMENT: `${env.ASSIGNMENT}\ninvalid`}]) {
+    for (const changes of [{}, {GITHUB_TRIGGERING_ACTOR: 'other'}, {GITHUB_RUN_ATTEMPT: '1'}, {GITHUB_RUN_ID: '924'}, {GITHUB_SHA: base}, {SOURCE: 'other'}, {ENABLED: 'false'}, {ASSIGNMENT: `${env.ASSIGNMENT}\ninvalid`}]) {
       const output = join(dir, `${push}-${Object.keys(changes).join('-')}`);
       const result = spawnSync('bash', ['-ec', script], {env: {...env, ...changes, GITHUB_OUTPUT: output}});
       if (!Object.keys(changes).length) {
         assert.equal(result.status, 0);
-        assert.equal(readFileSync(output, 'utf8').trim(), `label=${env.ASSIGNMENT.split(':')[5]}`);
+        assert.equal(readFileSync(output, 'utf8').trim(), `${push ? '' : 'review=52\n'}label=${env.ASSIGNMENT.split(':')[5]}`);
       } else assert.equal(existsSync(output), false);
     }
   }

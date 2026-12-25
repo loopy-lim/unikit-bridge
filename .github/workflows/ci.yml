@@ -47,6 +47,7 @@ jobs:
       code: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
       mac_runner: ${{ steps.direct.outputs.label || steps.auto.outputs.label || steps.route.outputs.label || 'macos-latest' }}
       direct_mac: ${{ steps.direct.outputs.label || steps.auto.outputs.label }}
+      mac_attempt: ${{ github.run_attempt }}
     steps:
       - name: Validate automatic Mac assignment (v1)
         id: auto
@@ -59,7 +60,8 @@ jobs:
           SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
         run: |
           if [[ $GITHUB_RUN_ATTEMPT != 2 || $ASSIGNMENT != "$GITHUB_RUN_ID:"* ]]; then exit 0; fi
-          [[ $ENABLED == true && $SOURCE == "$GITHUB_REPOSITORY" && $GITHUB_REPOSITORY == loopy-lim/unikit-bridge ]] || exit 1
+          [[ $ENABLED == true && $GITHUB_TRIGGERING_ACTOR == loopy-lim ]] || exit 1
+          [[ $SOURCE == "$GITHUB_REPOSITORY" && $GITHUB_REPOSITORY == loopy-lim/unikit-bridge ]] || exit 1
           prefix="$GITHUB_RUN_ID:$PR:$BASE:$HEAD:$GITHUB_SHA:"
           [[ $ASSIGNMENT == "$prefix"* ]] || exit 1
           suffix=${ASSIGNMENT#"$prefix"}
@@ -69,13 +71,15 @@ jobs:
           if [[ $PR == 0 ]]; then
             [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main && $review == 0 ]] || exit 1
           else
-            [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_REF == "refs/pull/$PR/merge" && $review != 0 ]] || exit 1
+            [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_REF == "refs/pull/$PR/merge" && $review =~ ^[1-9][0-9]{0,15}$ ]] || exit 1
+            echo "review=$review" >> "$GITHUB_OUTPUT"
           fi
           echo "label=$label" >> "$GITHUB_OUTPUT"
       - name: Select operator-assigned ephemeral Mac
         id: direct
         if: >-
           github.event_name == 'pull_request' && github.run_attempt == '1' &&
+          github.triggering_actor == 'loopy-lim' && github.repository == 'loopy-lim/unikit-bridge' &&
           github.event.pull_request.head.repo.full_name == github.repository &&
           github.event.pull_request.user.login == github.repository_owner && !github.event.pull_request.draft &&
           vars.RUSTRA_DIRECT_MAC != ''
@@ -93,13 +97,23 @@ jobs:
           fi
       - uses: actions/checkout@v7
       - name: Load trusted Mac verifier
-        if: github.event_name == 'pull_request' && github.run_attempt == '2' && vars.RUSTRA_PRIVATE_MAC_ENABLED == 'true'
+        if: github.event_name == 'pull_request' && github.run_attempt == '2' && (steps.auto.outputs.review || vars.RUSTRA_PRIVATE_MAC_ENABLED == 'true')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: .mac-verifier
           persist-credentials: false
           sparse-checkout: scripts
+      - name: Recheck automatic Mac review and live merge
+        if: steps.auto.outputs.review != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+          AUTO_REVIEW: ${{ steps.auto.outputs.review }}
+        run: |
+          result=$(node .mac-verifier/scripts/macos-capacity.mjs verify-auto)
+          test "$result" = verified
       - name: Verify macOS capacity fallback (v3)
         id: route
         if: >-
@@ -171,7 +185,9 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
 
   rust:
-    if: github.event_name != 'schedule'
+    if: >-
+      github.event_name != 'schedule' &&
+      (!needs.changes.outputs.direct_mac || (github.triggering_actor == 'loopy-lim' && github.run_attempt == needs.changes.outputs.mac_attempt))
     strategy:
       fail-fast: false
       matrix:
@@ -783,7 +799,9 @@ jobs:
   # 실제 기동시키고 BenchmarkApp 의 __UNIKIT_SMOKE_OK__ 마커(JS 번들 로드 +
   # 첫 엔진 호출 성공)를 콘솔 출력으로 단언한다.
   rn-ios:
-    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
+    if: &ios-eligible >-
+      (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') &&
+      (!needs.changes.outputs.direct_mac || (github.triggering_actor == 'loopy-lim' && github.run_attempt == needs.changes.outputs.mac_attempt))
     runs-on: ${{ needs.changes.outputs.direct_mac && format('{0}-rn-ios', needs.changes.outputs.direct_mac) || needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 75
@@ -973,7 +991,7 @@ jobs:
   # 실행 가능하다(로컬 실측 — spawn 이 임의 실행 파일을 시뮬레이터 런타임에서
   # 구동하고 stdout 이 그대로 회수된다). 마커 계약은 uniffi-android 와 동일.
   uniffi-ios:
-    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
+    if: *ios-eligible
     runs-on: ${{ needs.changes.outputs.direct_mac && format('{0}-uniffi-ios', needs.changes.outputs.direct_mac) || needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 60
