@@ -1,4 +1,8 @@
-import { icon, type DiagramIcon } from './diagram-icons';
+import type { DiagramIcon } from './diagram-icons';
+
+export function icon(name: DiagramIcon) {
+  return `<svg aria-hidden="true" class="doc-icon icon-${name}" viewBox="0 0 24 24"><use href="#diagram-${name}"/></svg>`;
+}
 
 type Escape = (text: string) => string;
 

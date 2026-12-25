@@ -62,18 +62,20 @@ swiftc \
   }
 
 # ── 3. 시뮬레이터 선택/부팅 (rn-ios 잡의 선택 로직과 동일한 기준) ────────────
-SIM_NAME="$(xcrun simctl list devices available | awk -F'(' '/iPhone/ && (/Shutdown/ || /Booted/) { sub(/\(.*/, ""); gsub(/^[ \t]+|[ \t]+$/, ""); print; exit }')"
+simctl=(xcrun simctl)
+if [[ -n ${UNIKIT_CI_SIM_SET:-} ]]; then simctl+=(--set "$UNIKIT_CI_SIM_SET"); fi
+SIM_NAME="${UNIKIT_CI_SIM_UDID:-$("${simctl[@]}" list devices available | awk -F'(' '/iPhone/ && (/Shutdown/ || /Booted/) { sub(/\(.*/, ""); gsub(/^[ \t]+|[ \t]+$/, ""); print; exit }')}"
 if [ -z "$SIM_NAME" ]; then
   echo "::error::사용 가능한 iPhone 시뮬레이터가 없다" >&2
-  xcrun simctl list devices available >&2
+  "${simctl[@]}" list devices available >&2
   exit 1
 fi
 echo "smoke simulator: $SIM_NAME"
-xcrun simctl boot "$SIM_NAME" 2>/dev/null || true
-xcrun simctl bootstatus "$SIM_NAME" -b
+"${simctl[@]}" boot "$SIM_NAME" 2>/dev/null || true
+"${simctl[@]}" bootstatus "$SIM_NAME" -b
 
 # ── 4. spawn + 마커 단언 ─────────────────────────────────────────────────────
-if ! xcrun simctl spawn "$SIM_NAME" "$BINARY" > "$LOG" 2>&1; then
+if ! "${simctl[@]}" spawn "$SIM_NAME" "$BINARY" > "$LOG" 2>&1; then
   echo "::error::simctl spawn 실패 ($SIM_NAME)" >&2
   cat "$LOG" >&2 || true
   exit 1
