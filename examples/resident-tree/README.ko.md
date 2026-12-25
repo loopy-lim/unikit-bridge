@@ -10,6 +10,10 @@ bun run test:app:resident-tree
 Node 전송 위에서 생성된 클라이언트를 실행한다. 손으로 쓴 명령 타입이 필요 없다.
 호출 전에 스키마 해시를 검증한다.
 
+`@unikit-bridge/rustra/types`의 `withResident(load, use, release)`는 적재가 성공하면 `use`가 끝난 뒤 성공·실패에 관계없이 같은 핸들을 한 번 해제한다. `use` 안에서 모든 조회를 기다려야 한다. 핸들 세대가 바뀌는 수정 작업은 예제처럼 최신 핸들을 직접 해제한다.
+
+`client.ts`는 Node JSON 전송에 `invokeBatch`를 연결해 세 건의 조회를 한 번에 보낸다. Bun의 `createBunEngine`도 같은 선택 기능을 지원한다. 예제 전용 `__batch`는 최대 1,024건을 순서대로 실행하며 첫 오류에서 중단한다. 이미 실행한 명령은 되돌리지 않는다. 배치 함수가 없거나 개별 취소 신호·타임아웃이 있으면 개별 호출로 처리한다.
+
 `loadTree` 는 트리를 검증해 상주시키고, `findNode` 는 핸들과 대상을 보낸다.
 `updateNode` 는 새 세대를 반환하고 이전 핸들을 무효화한다. `releaseTree` 는 트리
 하나를 해제하고 `clearTrees` 는 ID를 재사용하지 않고 모든 트리를 해제한다.

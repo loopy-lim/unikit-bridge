@@ -6,6 +6,7 @@ import {
   type BootstrapState,
   type EngineClientWithBatch,
   type EngineSupports,
+  type JsonWireBatchTransport,
 } from '../types/index.js';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
@@ -22,16 +23,16 @@ export const NODE_ENGINE_SUPPORTS: EngineSupports = {
   timeoutPreemption: true,
 };
 
-export type NodeInvokeTransport = {
-  // T | unknown ≡ unknown 동치지만 api-surface 스냅샷 계약이라 원형을 유지한다.
-  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- 스냅샷 고정(재생성 태스크가 인수할 때 정리)
-  invoke(command: string, args?: unknown): Promise<unknown> | unknown;
-};
+export type NodeInvokeTransport = JsonWireBatchTransport;
 
 export function createNodeEngine(transport: NodeInvokeTransport) {
-  return createJsonEngine((command, args) => transport.invoke(command, args), undefined, {
-    ...NODE_ENGINE_SUPPORTS,
-  });
+  const invokeBatch =
+    typeof transport.invokeBatch === 'function' ? transport.invokeBatch.bind(transport) : undefined;
+  return createJsonEngine(
+    { invoke: (command, args) => transport.invoke(command, args), invokeBatch },
+    undefined,
+    { ...NODE_ENGINE_SUPPORTS, batch: invokeBatch ? 'single-crossing' : 'per-entry' },
+  );
 }
 
 export type NodeProcessTransportOptions = {
