@@ -47,10 +47,6 @@ const symbols = {
 
 export type DiagramIcon = keyof typeof symbols;
 
-export function icon(name: DiagramIcon) {
-  return `<svg aria-hidden="true" class="doc-icon icon-${name}" viewBox="0 0 24 24"><use href="#diagram-${name}"/></svg>`;
-}
-
 export function DiagramSymbols() {
   return (
     <svg aria-hidden width="0" height="0" className="absolute">
