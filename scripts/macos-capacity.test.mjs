@@ -7,7 +7,7 @@ import { parse } from 'yaml';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { capacityOnly, currentRun, privateResult, proofMessage, route } from './macos-capacity.mjs';
+import { capacityOnly, currentRun, privateResult, proofMessage, reviewPass, route } from './macos-capacity.mjs';
 
 const mac = {id:1, name:'rust (macos-latest)', conclusion:'cancelled', runner_name:'', steps:[], labels:['macos-latest']};
 const gate = {name:'gate', conclusion:'failure'};
@@ -106,6 +106,22 @@ test('an isolated rerun requires a matching live PR and the complete first attem
   assert.equal(route(repo, run, sha, path => path.includes('/jobs?') ? {total_count: 2, jobs: [mac,gate]} : get(path)), '');
   assert.equal(route(repo, run, sha, path => path.includes('/jobs?') ? {...get(path), total_count: 4} : get(path)), '');
   assert.equal(route(repo, run, sha, path => path.includes('annotations') ? [] : get(path)), '');
+});
+
+test('review titles may abbreviate the exact unedited owner receipt to seven or eight digits', () => {
+  for (const [number, head] of [[157, '1357df8cf78c7cc6b23c569805974c0836ca7d4a'], [171, '8f6d92ac07c59e37183c75d2d2833ad16eac610c']]) {
+    const marker = `<!-- sdd:queue-review:${head} -->`;
+    const title = `## 자동 코드 리뷰 · PASS · ${head.slice(0, 7)}`;
+    const check = (line, end = marker, change = {}) => reviewPass(repo, number, head, '123', () => ({
+      user: {id: 45393030}, issue_url: `https://api.github.com/repos/${repo}/issues/${number}`,
+      created_at: 'now', updated_at: 'now', body: `${line}\r\n\r\n설명\r\n${end}\n`, ...change,
+    }));
+    assert.equal(check(title), true);
+    assert.equal(check(title + head[7]), true);
+    for (const line of [title.slice(0, -1), title + '0f', title + 'f', title.replace('PASS', 'FAIL')]) assert.equal(check(line), false);
+    for (const end of ['', marker.replace(head, head.slice(0, 8) + '0'.repeat(32)), `${marker}\n${marker}`, `${marker}\nextra`]) assert.equal(check(title, end), false);
+    for (const change of [{updated_at: 'edited'}, {user: {id: 1}}, {issue_url: 'other'}, {body: null}]) assert.equal(check(title, marker, change), false);
+  }
 });
 
 test('private proof binds the latest owner result to the exact head, base, merge and run', () => {
