@@ -9,7 +9,13 @@ export function capacityOnly(jobs, annotations) {
   const stalled = jobs.filter(j => j.conclusion === 'cancelled' && macJobs.has(j.name) && j.labels.includes('macos-latest') && !j.runner_name && !j.steps?.length);
   const rustStalled = stalled.some(j => j.name === 'rust (macos-latest)');
   const blockedByRust = new Set(['napi', 'ts-checks', 'ts-tests', 'ts-runtime', 'consumer-smoke', 'rn-android', 'rn-ios', 'uniffi-android', 'uniffi-ios']);
-  if (!stalled.length || jobs.some(j => j.conclusion !== 'success' && !(rustStalled && j.conclusion === 'skipped' && blockedByRust.has(j.name)) && !(j.name === 'gate' && j.conclusion === 'failure') && !stalled.includes(j))) return false;
+  const docsOnly = jobs.some(job => job.name === 'changes' && job.conclusion === 'success' &&
+    job.steps?.some(step => step.name === 'Confirm docs-only path filter' && step.conclusion === 'success'));
+  const expectedSkip = job => job.conclusion === 'skipped' && (
+    (rustStalled && blockedByRust.has(job.name)) ||
+    (docsOnly && /^(?:miri|sanitizer|fuzz)(?: \/ .+)?$/.test(job.name))
+  );
+  if (!stalled.length || jobs.some(j => j.conclusion !== 'success' && !expectedSkip(j) && !(j.name === 'gate' && j.conclusion === 'failure') && !stalled.includes(j))) return false;
   return stalled.every(j => annotations(j.id).some(a => a.message === notAcquired));
 }
 

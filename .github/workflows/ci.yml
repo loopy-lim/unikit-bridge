@@ -45,8 +45,28 @@ jobs:
       # || 폴백: pull_request 이면 filter 출력(true/false), 그 외 이벤트는
       # filter 스텝이 skip 되어 빈 값이므로 force 스텝의 "true" 가 쓰인다.
       code: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
-      mac_runner: ${{ steps.route.outputs.label || 'macos-latest' }}
+      mac_runner: ${{ steps.direct.outputs.label || steps.route.outputs.label || 'macos-latest' }}
+      direct_mac: ${{ steps.direct.outputs.label }}
     steps:
+      - name: Select operator-assigned ephemeral Mac
+        id: direct
+        if: >-
+          github.event_name == 'pull_request' && github.run_attempt == '1' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login == github.repository_owner && !github.event.pull_request.draft &&
+          vars.RUSTRA_DIRECT_MAC != ''
+        env:
+          ASSIGNMENT: ${{ vars.RUSTRA_DIRECT_MAC }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          prefix="$PR:$BASE:$HEAD:"
+          if [[ $ASSIGNMENT == "$prefix"* ]]; then
+            label=${ASSIGNMENT#"$prefix"}
+            [[ $label =~ ^git-tester-${PR}-[0-9a-f]{32}$ ]] || exit 1
+            echo "label=$label" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v7
       - name: Load trusted Mac verifier
         if: github.event_name == 'pull_request' && github.run_attempt == '2' && vars.RUSTRA_PRIVATE_MAC_ENABLED == 'true'
@@ -94,6 +114,9 @@ jobs:
               - 'package.json'
               - 'bun.lock'
               - 'tsconfig.json'
+      - name: Confirm docs-only path filter
+        if: github.event_name == 'pull_request' && steps.filter.outputs.code == 'false'
+        run: echo 'No code paths matched'
       - name: Force code=true on non-pull_request events
         if: github.event_name != 'pull_request'
         id: force
@@ -139,12 +162,17 @@ jobs:
         run: test "$MAC_RUNNER" = ubuntu-latest
       - uses: actions/checkout@v7
         if: matrix.os != 'macos-latest' || runner.os == 'macOS'
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@1.95.0
-        if: matrix.os != 'macos-latest' || runner.os == 'macOS'
+        if: matrix.os != 'macos-latest' || (runner.os == 'macOS' && !needs.changes.outputs.direct_mac)
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-        if: matrix.os != 'macos-latest' || runner.os == 'macOS'
+        if: matrix.os != 'macos-latest' || (runner.os == 'macOS' && !needs.changes.outputs.direct_mac)
+      - name: Check preinstalled Mac compiler
+        if: matrix.os == 'macos-latest' && needs.changes.outputs.direct_mac != ''
+        run: test "$(rustc --version | cut -d' ' -f2)" = 1.95.0
       - name: Install system dependencies
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -732,7 +760,7 @@ jobs:
   # 첫 엔진 호출 성공)를 콘솔 출력으로 단언한다.
   rn-ios:
     if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
-    runs-on: ${{ needs.changes.outputs.mac_runner }}
+    runs-on: ${{ needs.changes.outputs.direct_mac && format('{0}-rn-ios', needs.changes.outputs.direct_mac) || needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 75
     env:
@@ -745,18 +773,27 @@ jobs:
         run: test "$MAC_RUNNER" = ubuntu-latest
       - uses: actions/checkout@v7
         if: runner.os == 'macOS'
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@1.95.0
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && !needs.changes.outputs.direct_mac
         with:
           targets: aarch64-apple-ios-sim, x86_64-apple-ios
       - uses: actions/setup-node@v7
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && !needs.changes.outputs.direct_mac
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && !needs.changes.outputs.direct_mac
         with:
           bun-version: 1.4.0
+      - name: Check preinstalled RN iOS tools
+        if: needs.changes.outputs.direct_mac != ''
+        run: |
+          test "$(rustc --version | cut -d' ' -f2)" = 1.95.0
+          test "$(node -p 'process.versions.node.split(".")[0]')" = 22
+          test "$(bun --version)" = 1.4.0
+          test -n "$UNIKIT_CI_SIM_SET" && test -n "$UNIKIT_CI_SIM_UDID"
       # Android와 동일하게 생성 entrypoint가 참조하는 workspace package dist를
       # 먼저 만들어 file: 의존성 설치 결과를 소비자 tarball과 맞춘다.
       - name: Install root deps and build workspace packages
@@ -913,7 +950,7 @@ jobs:
   # 구동하고 stdout 이 그대로 회수된다). 마커 계약은 uniffi-android 와 동일.
   uniffi-ios:
     if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
-    runs-on: ${{ needs.changes.outputs.mac_runner }}
+    runs-on: ${{ needs.changes.outputs.direct_mac && format('{0}-uniffi-ios', needs.changes.outputs.direct_mac) || needs.changes.outputs.mac_runner }}
     needs: [changes, rust]
     timeout-minutes: 60
     steps:
@@ -924,10 +961,17 @@ jobs:
         run: test "$MAC_RUNNER" = ubuntu-latest
       - uses: actions/checkout@v7
         if: runner.os == 'macOS'
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@1.95.0
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && !needs.changes.outputs.direct_mac
         with:
           targets: aarch64-apple-ios-sim
+      - name: Check preinstalled UniFFI iOS tools
+        if: needs.changes.outputs.direct_mac != ''
+        run: |
+          test "$(rustc --version | cut -d' ' -f2)" = 1.95.0
+          test -n "$UNIKIT_CI_SIM_SET" && test -n "$UNIKIT_CI_SIM_UDID"
       # 스크립트가 staticlib 빌드 → swiftc 링크(-Xcc -fmodule-map-file 로 FFI
       # 모듈 등록) → 시뮬레이터 부팅 → simctl spawn → 마커 단언까지 수행한다.
       - name: Build + spawn smoke on iOS simulator (uniffi marker assert)

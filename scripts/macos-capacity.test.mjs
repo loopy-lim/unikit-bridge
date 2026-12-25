@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { parse } from 'yaml';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,39 @@ test('only unassigned hosted macOS capacity loss may retry', () => {
   assert.equal(capacityOnly([mac,gate,{name:'ts-tests',conclusion:'failure'}],evidence),false);
   assert.equal(capacityOnly([gate],evidence),false);
   assert.equal(capacityOnly([{...mac, name: 'rn-ios'},gate,{name:'ts-tests',conclusion:'skipped'}],evidence),false);
+});
+
+test('only a successful docs-only filter permits skipped safety jobs after a Mac capacity loss', () => {
+  const skipped = ['miri', 'sanitizer / asan', 'fuzz'].map(name => ({name, conclusion: 'skipped'}));
+  const changes = conclusion => ({name: 'changes', conclusion: 'success', steps: [{name: 'Confirm docs-only path filter', conclusion}]});
+  assert.equal(capacityOnly([mac, gate, ...skipped, changes('success')], evidence), true);
+  assert.equal(capacityOnly([mac, gate, ...skipped, changes('skipped')], evidence), false);
+  assert.equal(capacityOnly([mac, gate, ...skipped], evidence), false);
+  assert.equal(capacityOnly([mac, gate, ...skipped, changes('success'), {name:'rust-audit', conclusion:'skipped'}], evidence), false);
+});
+
+test('direct assignment uses one PR, base and head and never accepts an arbitrary runner label', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'direct-mac-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const output = join(dir, 'output');
+  const {jobs} = parse(readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8'));
+  const step = jobs.changes.steps.find(s => s.id === 'direct');
+  assert.match(step.if, /head.repo.full_name == github.repository/);
+  assert.match(step.if, /user.login == github.repository_owner/);
+  assert.match(step.if, /github.run_attempt == '1'/);
+  const label = `git-tester-173-${'c'.repeat(32)}`;
+  const BASE = 'a'.repeat(40), HEAD = 'b'.repeat(40);
+  const select = ASSIGNMENT => {
+    writeFileSync(output, '');
+    execFileSync('bash', ['-ec', step.run], {env: {PR: '173', BASE, HEAD, ASSIGNMENT, GITHUB_OUTPUT: output}});
+    return readFileSync(output, 'utf8').trim();
+  };
+  assert.equal(select(`173:${BASE}:${HEAD}:${label}`), `label=${label}`);
+  assert.equal(select(`174:${BASE}:${HEAD}:${label}`), '');
+  assert.equal(select(`173:${HEAD}:${BASE}:${label}`), '');
+  assert.throws(() => select(`173:${BASE}:${HEAD}:ubuntu-latest`));
+  assert.throws(() => select(`173:${BASE}:${HEAD}:${label}\\nlabel=other`));
+  for (const id of ['rn-ios', 'uniffi-ios']) assert.ok(jobs[id]['runs-on'].includes(`{0}-${id}`));
 });
 
 const repo = 'owner/repo';
