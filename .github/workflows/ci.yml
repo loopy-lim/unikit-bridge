@@ -38,6 +38,7 @@ jobs:
       contents: read
       actions: read
       checks: read
+      statuses: read
       # dorny/paths-filter 가 PR 변경 파일 목록을 GitHub API 로 조회한다.
       pull-requests: read
     outputs:
@@ -47,17 +48,33 @@ jobs:
       mac_runner: ${{ steps.route.outputs.label || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
-      - name: Route confirmed capacity retry to isolated Mac VM
+      - name: Load trusted Mac verifier
+        if: github.event_name == 'pull_request' && github.run_attempt == '2' && vars.RUSTRA_PRIVATE_MAC_ENABLED == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .mac-verifier
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Verify macOS capacity fallback (v3)
         id: route
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '2' && vars.RUSTRA_MAC_VM_ENABLED == 'true'
+        if: >-
+          github.run_attempt == '2' &&
+          ((github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RUSTRA_MAC_VM_ENABLED == 'true') ||
+           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+            vars.RUSTRA_PRIVATE_MAC_ENABLED == 'true'))
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
-          HEAD_SHA: ${{ github.sha }}
-          ATTEMPT: '1'
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           MAC_VM_ENABLED: ${{ vars.RUSTRA_MAC_VM_ENABLED }}
+          PRIVATE_MAC_ENABLED: ${{ vars.RUSTRA_PRIVATE_MAC_ENABLED }}
+          PRIVATE_MAC_PUBLIC_KEY: ${{ vars.RUSTRA_PRIVATE_MAC_PUBLIC_KEY }}
         run: |
-          label=$(node scripts/macos-capacity.mjs route)
+          verifier=scripts/macos-capacity.mjs
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then verifier=.mac-verifier/$verifier; fi
+          label=$(node "$verifier" route)
+          if [[ $GITHUB_EVENT_NAME == pull_request && -n $label && $label != ubuntu-latest ]]; then exit 1; fi
           echo "label=$label" >> "$GITHUB_OUTPUT"
       - name: Detect code changes (pull_request)
         if: github.event_name == 'pull_request'
@@ -115,33 +132,41 @@ jobs:
     needs: changes
     runs-on: ${{ matrix.os == 'macos-latest' && needs.changes.outputs.mac_runner || matrix.os }}
     steps:
+      - name: Confirm private Rust result
+        if: matrix.os == 'macos-latest' && runner.os != 'macOS'
+        env:
+          MAC_RUNNER: ${{ needs.changes.outputs.mac_runner }}
+        run: test "$MAC_RUNNER" = ubuntu-latest
       - uses: actions/checkout@v7
+        if: matrix.os != 'macos-latest' || runner.os == 'macOS'
       - uses: dtolnay/rust-toolchain@1.95.0
+        if: matrix.os != 'macos-latest' || runner.os == 'macOS'
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        if: matrix.os != 'macos-latest' || runner.os == 'macOS'
       - name: Install system dependencies
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-latest'
         run: |
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
       # fmt/clippy 는 코드가 OS 무관하게 동일하므로 ubuntu leg 에서만 실행해 CI 시간 절약.
       - name: Check formatting
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all -- --check
       - name: Clippy
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-latest'
         run: cargo clippy --all-targets -- -D warnings
       # --workspace 테스트는 unikit-tauri-calculator(gtk/webkit 필요, apt step 이 Linux 에서만
       # 설치)까지 빌드하므로 Linux 에서만 전체 워크스페이스를 돌린다. macOS/Windows 는 코어 크레이트만.
       - name: Test (Linux — full workspace)
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-latest'
         run: cargo test --workspace
       # Release 프로파일 테스트 — debug 빌드에서만 나타나지 않는 최적화/릴리즈
       # 전용 경로(#[cfg(debug_assertions)] 등) 회귀를 잡는다 (감사 지적: CI가
       # production 게이트보다 약함).
       - name: Test release (Linux — full workspace)
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-latest'
         run: cargo test --workspace --release
       # hot-core(dylib 핫스왑) 테스트는 feature 게이트라 위 cargo test 로는 실행되지
       # 않는다. codesign 재서명 경로는 macOS cfg 게이트라(hot_core_dylib.rs 의
@@ -149,16 +174,18 @@ jobs:
       # 실행해 3-OS 매트릭스 중복을 피한다. 통합 테스트가 calculator cdylib 를 스스로
       # 빌드하므로(테스트 내 cargo build) 선행 워크스페이스 빌드 뒤면 증분 비용은 소.
       - name: Test hot-core feature (Linux)
-        if: runner.os == 'Linux'
+        if: matrix.os == 'ubuntu-latest'
         run: cargo test -p unikit-bridge --features hot-core
       - name: Test (macOS/Windows — core crates)
         if: runner.os != 'Linux'
         shell: bash
         run: cargo test -p unikit-bridge -p unikit-calculator-example
       - name: Build release cdylib
+        if: matrix.os != 'macos-latest' || runner.os == 'macOS'
         shell: bash
         run: cargo build -p unikit-calculator-example --release
       - name: Upload native artifact
+        if: matrix.os != 'macos-latest' || runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
           name: unikit-native-${{ matrix.os }}
@@ -469,6 +496,8 @@ jobs:
         # 테스트 — npm 발행은 버전 PR 승인 후 자동 진행되므로 머지 전에 걸러야
         # 한다.
         run: bun run test:release-tools
+      - name: Verify macOS routing, signed results and gate contracts
+        run: node --experimental-strip-types --test scripts/macos-capacity.test.mjs scripts/private-mac.test.mjs scripts/ci-gate.test.ts
       - name: Registry consumer gate unit tests
         run: bun run test:registry-consumer
       - name: Build calculator example dylib
@@ -709,37 +738,52 @@ jobs:
     env:
       EXPO_PUBLIC_UNIKIT_CI_TRACE: '1'
     steps:
+      - name: Confirm private RN iOS result
+        if: runner.os != 'macOS'
+        env:
+          MAC_RUNNER: ${{ needs.changes.outputs.mac_runner }}
+        run: test "$MAC_RUNNER" = ubuntu-latest
       - uses: actions/checkout@v7
+        if: runner.os == 'macOS'
       - uses: dtolnay/rust-toolchain@1.95.0
+        if: runner.os == 'macOS'
         with:
           targets: aarch64-apple-ios-sim, x86_64-apple-ios
       - uses: actions/setup-node@v7
+        if: runner.os == 'macOS'
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
+        if: runner.os == 'macOS'
         with:
           bun-version: 1.4.0
       # Android와 동일하게 생성 entrypoint가 참조하는 workspace package dist를
       # 먼저 만들어 file: 의존성 설치 결과를 소비자 tarball과 맞춘다.
       - name: Install root deps and build workspace packages
+        if: runner.os == 'macOS'
         run: |
           bun install --frozen-lockfile
           bun run build
       - name: Install example deps
+        if: runner.os == 'macOS'
         run: bun install --cwd examples/react-native-calculator --frozen-lockfile
       - name: Regenerate the autolinked Unikit module
+        if: runner.os == 'macOS'
         run: bun run --cwd examples/react-native-calculator codegen
       - name: Verify packed React Native consumer resolves native sources
+        if: runner.os == 'macOS'
         run: bun run verify:consumer:react-native
       # ios/ 도 android/ 와 마찬가지로 Expo prebuild 산물 (gitignore). 생성 모듈의
       # podspec은 CocoaPods autolinking만 사용하며 Podfile 수동 패치는 필요 없다.
       - name: Expo prebuild (generate native ios project)
+        if: runner.os == 'macOS'
         working-directory: examples/react-native-calculator
         # Android 와 동일 — prebuild 실패 로그를 보존한다(실패 시 pod/xcodebuild
         # 로그는 아예 생성되지 않는다).
         shell: bash
         run: set -o pipefail && bunx expo prebuild --platform ios --no-install 2>&1 | tee "$RUNNER_TEMP/unikit-expo-prebuild-ios.log"
       - name: Build iOS Release (simulator, no codesign)
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           set -o pipefail
@@ -757,6 +801,7 @@ jobs:
       # React Native Release 마커는 stdout/stderr가 아닌 iOS 통합 로그에 기록된다.
       # 실행한 앱의 PID와 시작 시각으로 범위를 제한해 이전 실행의 마커를 배제한다.
       - name: Simulator runtime smoke (install, launch, assert engine marker)
+        if: runner.os == 'macOS'
         timeout-minutes: 15
         shell: bash
         run: bash scripts/ci-ios-runtime-smoke.sh
@@ -872,13 +917,21 @@ jobs:
     needs: [changes, rust]
     timeout-minutes: 60
     steps:
+      - name: Confirm private UniFFI iOS result
+        if: runner.os != 'macOS'
+        env:
+          MAC_RUNNER: ${{ needs.changes.outputs.mac_runner }}
+        run: test "$MAC_RUNNER" = ubuntu-latest
       - uses: actions/checkout@v7
+        if: runner.os == 'macOS'
       - uses: dtolnay/rust-toolchain@1.95.0
+        if: runner.os == 'macOS'
         with:
           targets: aarch64-apple-ios-sim
       # 스크립트가 staticlib 빌드 → swiftc 링크(-Xcc -fmodule-map-file 로 FFI
       # 모듈 등록) → 시뮬레이터 부팅 → simctl spawn → 마커 단언까지 수행한다.
       - name: Build + spawn smoke on iOS simulator (uniffi marker assert)
+        if: runner.os == 'macOS'
         shell: bash
         run: set -o pipefail && bash examples/uniffi-ios-smoke/build-and-run.sh 2>&1 | tee "$RUNNER_TEMP/unikit-uniffi-ios-smoke.log"
 

@@ -16,6 +16,7 @@ function runSmoke(
     nativeStderrBody = 'controlled native stderr\n',
     nativeCopyFailure = false,
     nativePrepFailure,
+    deviceId = '',
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'unikit-ios-smoke-'));
@@ -64,8 +65,12 @@ const writeNative = (value, contents) => {
   fs.writeFileSync(simFile(value), contents);
 };
 fs.appendFileSync(process.env.SMOKE_CALLS, JSON.stringify(a) + '\\n');
+if (a[1] === '--set') a.splice(1, 2);
 if (a[1] === 'list') {
-  if (a.includes('-j')) console.log(JSON.stringify({ devices: { runtime: [{ name: 'iPhone test', udid: 'test-sim-id', isAvailable: true, state: 'Shutdown' }] } }));
+  if (a.includes('-j')) console.log(JSON.stringify({ devices: { runtime: [
+    { name: 'iPhone test', udid: 'test-sim-id', isAvailable: true, state: 'Shutdown' },
+    { name: 'git-tester-157', udid: 'private-id', isAvailable: true, state: 'Shutdown' }
+  ] } }));
   else console.log('    iPhone test (test-sim-id) (Shutdown)');
 }
 if (a[1] === 'getenv') {
@@ -155,6 +160,8 @@ console.log('4242 501 S reactnativecalculator');
         ...process.env,
         PATH: `${dir}:${process.env.PATH}`,
         RUNNER_TEMP: dir,
+        UNIKIT_CI_SIM_UDID: deviceId,
+        UNIKIT_CI_SIM_SET: deviceId ? simulatorRoot : '',
         UNIKIT_SMOKE_ATTEMPTS: '1',
         UNIKIT_SMOKE_DELAY_SECONDS: '0',
         BASH_ENV: join(dir, 'bash-env'),
@@ -187,6 +194,20 @@ console.log('4242 501 S reactnativecalculator');
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+test('private iOS smoke uses only the requested UDID and device set, even for custom names', () => {
+  const result = runSmoke('success', {deviceId: 'private-id'});
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const calls = result.calls.filter(a => a[0] === 'simctl');
+  assert.ok(calls.some(a => a[3] === 'launch'));
+  for (const call of calls) {
+    assert.deepEqual(call.slice(1, 3), ['--set', result.simulatorRoot]);
+    if (call[3] !== 'list') assert.ok(call.includes('private-id'));
+  }
+  const missing = runSmoke('success', {deviceId: 'missing-id'});
+  assert.notEqual(missing.status, 0);
+  assert.ok(!missing.calls.some(a => a.includes('boot')));
+});
 
 test('iOS reads the launched app success marker from unified logging', () => {
   const result = runSmoke('success');

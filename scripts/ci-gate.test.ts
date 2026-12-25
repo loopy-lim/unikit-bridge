@@ -265,8 +265,10 @@ void test('path-filtered mobile and safety jobs in ci.yml match FILTER_SKIPPABLE
   const doc = parse(readFileSync(ciYmlPath, 'utf8')) as {
     jobs: Record<string, { needs?: string[]; if?: string }>;
   };
+  assert.equal(doc.jobs.rust.needs, 'changes');
+  assert.equal(doc.jobs.rust.if, "github.event_name != 'schedule'");
   const filterGatedJobs = Object.keys(doc.jobs).filter(
-    (name) => !['changes', 'gate'].includes(name) && doc.jobs[name].needs?.includes('changes'),
+    (name) => !['changes', 'gate', 'rust'].includes(name) && doc.jobs[name].needs?.includes('changes'),
   );
   assert.deepEqual(filterGatedJobs.sort(), [...FILTER_SKIPPABLE_JOBS].sort());
   for (const job of FILTER_SKIPPABLE_JOBS) {
