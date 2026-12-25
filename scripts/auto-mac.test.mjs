@@ -28,6 +28,7 @@ function fixture(push = false) {
   const api = {
     'actions/workflows/ci.yml/runs?status=failure&per_page=30': {workflow_runs: [run]},
     'actions/runs/925': run, 'pulls/7': pr, 'git/ref/heads/main': {object: {sha: push ? head : base}},
+    [`commits/${head}/pulls?per_page=100`]: [{...pr, number: 7, merged_at: 'now', merge_commit_sha: head}],
     'actions/runs/925/attempts/1/jobs?per_page=100': {total_count: jobs.length, jobs},
     'check-runs/9/annotations?per_page=100': [{message: 'The job was not acquired by Runner of type hosted even after multiple attempts'}],
     'pulls/7/files?per_page=100': [{filename: 'package.json'}], 'issues/comments/52': comment, 'issues/7/comments?per_page=100': [comment],
@@ -85,6 +86,20 @@ test('reject stale, unreviewed, forked, unsupported and non-capacity runs before
   }
 });
 
+test('main must be the exact merge of a reviewed same-repository PR', () => {
+  for (const change of [
+    f => { f.api[`commits/${head}/pulls?per_page=100`] = []; },
+    f => { f.api[`commits/${head}/pulls?per_page=100`][0].merge_commit_sha = base; },
+    f => { f.config.hasPass = () => false; }, f => { f.comment.updated_at = 'edited'; },
+    f => { f.pr.head.repo = {full_name: 'fork/other'}; }, f => { f.run.actor.id = 1; },
+  ]) {
+    const f = fixture(true);
+    change(f);
+    assert.equal(f.scan(), 'idle');
+    assert.deepEqual(f.writes, []);
+  }
+});
+
 test('review revoked during reservation releases only our assignment', () => {
   for (const replaced of [false, true]) {
     const f = fixture();
@@ -94,7 +109,7 @@ test('review revoked during reservation releases only our assignment', () => {
       f.comment.updated_at = 'edited';
       if (replaced) f.vars[1].value = 'different';
     };
-    assert.throws(f.scan, /missing review/);
+    assert.throws(f.scan, /changed before retry/);
     assert.equal(f.vars.length, replaced ? 2 : 1);
     assert.ok(!f.writes.some(path => path.endsWith('/rerun')));
   }

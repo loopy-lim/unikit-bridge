@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { route } from './macos-capacity.mjs';
+import { reviewPass, route } from './macos-capacity.mjs';
 import { request } from './private-mac.mjs';
 
 const repo = 'loopy-lim/unikit-bridge';
@@ -15,6 +15,16 @@ const assignmentPath = `actions/variables/${assignment}`;
 function active(vars) {
   const flag = name => vars.find(v => v.name === name)?.value === 'true';
   return flag('RUSTRA_AUTO_MAC_ENABLED') && !flag('RUSTRA_PRIVATE_MAC_ENABLED') && !flag('RUSTRA_MAC_VM_ENABLED');
+}
+
+function approved(number, sha, get, hasPass) {
+  if (!hasPass(`https://github.com/${repo}/pull/${number}`, sha)) return;
+  const comments = get(`issues/${number}/comments?per_page=100`);
+  if (comments.length >= 100) return;
+  const reviews = comments.filter(c => c.user?.id === 45393030 && c.body?.includes(`<!-- sdd:queue-review:${sha} -->`));
+  if (reviews.length !== 1) return;
+  const id = String(reviews[0].id);
+  if (reviewPass(repo, number, sha, id, get)) return id;
 }
 
 export function candidate(run, trusted, get, hasPass) {
@@ -32,15 +42,19 @@ export function candidate(run, trusted, get, hasPass) {
   if (!matches(head)) return;
   if (run.event === 'push') {
     if (run.actor?.id !== 45393030) return;
+    const pulls = get(`commits/${head}/pulls?per_page=100`);
+    if (pulls.length !== 1) return;
+    const [merged] = pulls;
+    if (!merged.merged_at || merged.merge_commit_sha !== head || merged.base.ref !== 'main' || merged.base.repo.full_name !== repo ||
+        merged.head.repo?.full_name !== repo || !['loopy-lim', 'dependabot[bot]'].includes(merged.user.login) ||
+        !approved(merged.number, merged.head.sha, get, hasPass)) return;
     return {number: 0, head, base: head, merge: head, review: '0'};
   }
   const {number, base} = run.pull_requests[0];
-  if (!matches(base.sha) || !hasPass(`https://github.com/${repo}/pull/${number}`, head)) return;
-  const comments = get(`issues/${number}/comments?per_page=100`);
-  if (comments.length >= 100) return;
-  const reviews = comments.filter(c => c.user?.id === 45393030 && c.body?.includes(`<!-- sdd:queue-review:${head} -->`));
-  if (reviews.length !== 1) return;
-  const job = request(String(run.id), String(reviews[0].id), get);
+  if (!matches(base.sha)) return;
+  const review = approved(number, head, get, hasPass);
+  if (!review) return;
+  const job = request(String(run.id), review, get);
   if (job.head !== head || job.number !== number || job.base !== base.sha || !matches(job.merge)) return;
   return job;
 }
