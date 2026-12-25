@@ -320,7 +320,7 @@ unikit-bridge = "0"
 unikit-bridge-macros = "0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-schemars = "0.8"
+schemars = "1.2.3"
 
 [[bin]]
 name = "generate"

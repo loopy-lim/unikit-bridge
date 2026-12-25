@@ -299,7 +299,7 @@ fn capability_command_cannot_be_silently_registered_without_capability() {
                 "[package]\nname = \"cap-test\"\nedition = \"2024\"\nversion = \"0.1.0\"\n\n\
                 [dependencies]\nunikit-bridge = {{ path = \"{}/crates/unikit-bridge\" }}\n\
                 serde = {{ version = \"1\", features = [\"derive\"] }}\n\
-                schemars = {{ version = \"0.8\", features = [\"derive\"] }}\n",
+                schemars = \"1.2.3\"\n",
                 workspace_dir
             ),
         )
@@ -334,7 +334,7 @@ fn capability_command_cannot_be_silently_registered_without_capability() {
             "[package]\nname = \"cap-lib\"\nedition = \"2024\"\nversion = \"0.1.0\"\n\n\
              [dependencies]\nunikit-bridge = {{ path = \"{}/crates/unikit-bridge\" }}\n\
              serde = {{ version = \"1\", features = [\"derive\"] }}\n\
-             schemars = {{ version = \"0.8\", features = [\"derive\"] }}\n",
+             schemars = \"1.2.3\"\n",
             workspace_dir
         );
         std::fs::write(tmp_dir.join("lib").join("Cargo.toml"), manifest).unwrap();
@@ -718,7 +718,7 @@ fn command_macro_rejects_wrong_signature() {
                 "[package]\nname = \"macro-test\"\nedition = \"2024\"\nversion = \"0.1.0\"\n\n\
                 [dependencies]\nunikit-bridge = {{ path = \"{}/crates/unikit-bridge\" }}\n\
                 serde = {{ version = \"1\", features = [\"derive\"] }}\n\
-                schemars = {{ version = \"0.8\", features = [\"derive\"] }}\n",
+                schemars = \"1.2.3\"\n",
                 // Windows 경로의 백슬래시는 TOML 기본 문자열에서 이스케이프로
                 // 해석돼 매니페스트가 깨진다 — forward-slash 로 정규화 (cargo 는
                 // Windows 에서도 슬래시 경로를 받아들인다).
@@ -1691,17 +1691,8 @@ fn event_contract_flows_to_generate_typescript_schema() {
     assert!(generated.schema_json.contains("progress.tick"));
 }
 
-// ── (사용자 정의 제네릭) 모노몰포이즈 스키마가 전 계층에서 식별자로 흐른다 ──
-//
-// schemars 0.8은 제네릭 구조체의 구체 인스턴스마다 `Wrapper_for_String` 형태의
-// 모노몰포이즈 스키마 이름을 만든다(유효 TS 식별자). 명령의 inputType/outputType도
-// 이 이름과 정합해야 한다 — type_name의 `Wrapper<String >` 꼴은 비식별자라 검증과
-// TS 코드젠이 모두 깨진다. 3계층 계약:
-//   (1) schema.json의 inputType/outputType이 유효 식별자 (schemars title과 일치)
-//   (2) generate_typescript가 `export type Wrapper_for_String = ...` 방출
-//   (3) TS 렌더러(CLI)도 같은 이름으로 렌더 — wire round-trip은 스키마 주도라 불변
-
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(rename = "Wrapper_for_{T}")]
 struct Wrapper<T> {
     value: T,
 }
@@ -1721,6 +1712,8 @@ fn generic_root_type_yields_identifier_input_type_matching_schemars_title() {
     let echo = &commands[0];
 
     let input_type = echo["inputType"].as_str().expect("inputType string");
+    assert_eq!(input_type, "Wrapper_for_string");
+    assert_ne!(input_type, Wrapper::<u32>::schema_name());
     assert!(
         !input_type.contains('<') && !input_type.contains('>'),
         "inputType must be a plain identifier, got: {input_type}"

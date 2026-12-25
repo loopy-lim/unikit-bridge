@@ -6,9 +6,9 @@ Rust 패키지를 한 번 정의하면, React Native / Node / Bun / Tauri 등 �
 
 ```toml
 [dependencies]
-unikit-bridge = "0.4"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
-schemars = { version = "0.8", features = ["derive"] }
+schemars = "1.2.3"
 ```
 
 ## 사용 예시
@@ -151,7 +151,7 @@ pub use serde::{Deserialize, Serialize};
 
 ```toml
 [dependencies]
-unikit-bridge = { version = "0.4", features = ["tauri"] }
+unikit-bridge = { version = "0.14.0", features = ["tauri"] }
 ```
 
 ```rust

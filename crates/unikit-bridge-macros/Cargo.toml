@@ -33,4 +33,4 @@ proc-macro2 = "1"
 # cargo-deny wildcards=deny 는 [bans] allow-wildcard-paths 로 예외 처리.
 unikit-bridge = { path = "../unikit-bridge" }
 serde = { version = "1", features = ["derive"] }
-schemars = "0.8"
+schemars.workspace = true

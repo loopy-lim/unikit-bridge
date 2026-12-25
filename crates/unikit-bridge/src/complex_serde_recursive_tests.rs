@@ -146,8 +146,8 @@ mod recursive_tests {
     }
 
     fn derived_codec<T: schemars::JsonSchema>() -> CompiledComplex {
-        let schema = serde_json::to_value(schemars::schema_for!(T)).unwrap();
-        CompiledComplex::new(&schema, &schema["definitions"])
+        let (schema, definitions) = crate::schema_value::<T>();
+        CompiledComplex::new(&schema, &definitions)
     }
 
     #[derive(Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]

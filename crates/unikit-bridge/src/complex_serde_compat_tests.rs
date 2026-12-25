@@ -16,8 +16,8 @@ mod compat_tests {
     }
 
     fn codec<T: schemars::JsonSchema>() -> CompiledComplex {
-        let schema = serde_json::to_value(schemars::schema_for!(T)).unwrap();
-        CompiledComplex::new(&schema, &schema["definitions"])
+        let (schema, definitions) = crate::schema_value::<T>();
+        CompiledComplex::new(&schema, &definitions)
     }
 
     fn assert_json_round_trip<T>(input: &T)

@@ -20,6 +20,9 @@ export function pinCargoVersions(projectDir, versions) {
       cargo = cargo.replace(/^\[dependencies\]\s*$/m, `[dependencies]\n${next}`);
     }
   }
+  const [major, minor] = versions['unikit-bridge'].split('.').map(Number);
+  const schemars = major === 0 && minor < 14 ? '0.8' : '1.2.3';
+  cargo = cargo.replace(/^schemars\s*=\s*"[^"]+"/m, `schemars = "${schemars}"`);
   writeFileSync(path, cargo);
 }
 

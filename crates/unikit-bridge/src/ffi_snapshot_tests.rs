@@ -17,7 +17,7 @@ use crate::Package;
 /// 등록은 첫 호출이 이기고(FFI_CONTEXT.set), 명령 집합 단언은 공유 패키지에서
 /// 이뤄지므로 병렬 실행 시 서로의 스냅샷을 오염시킨다 (ffi_tests.rs 의
 /// SINK_TEST_MUTEX 와 같은 패턴).
-static SNAPSHOT_TEST_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
+pub(super) static SNAPSHOT_TEST_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// 스냅샷을 호출하고 JSON 으로 파싱한 뒤 버퍼를 해제한다.
 fn capture_json() -> serde_json::Value {

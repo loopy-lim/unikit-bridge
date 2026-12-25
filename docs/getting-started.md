@@ -6,7 +6,7 @@ New to unikit? [Call your first Rust command](learn.md). Already have a project?
 
 For ordinary functions with multiple arguments and plain returns, see [function registration](./function-registration.md).
 
-> **Release versions:** this guide targets Rust crates **0.13.0** and npm package
+> **Release versions:** this guide targets Rust crates **0.14.0** and npm package
 > **`@unikit-bridge/rustra@0.15.0`** (subpath exports for adapters). Upgrade native
 > libraries, the npm package, and generated output together; see
 > [package consolidation](migrations/package-consolidation.md) and
@@ -104,10 +104,12 @@ registry publication.
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.0"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
-schemars = { version = "0.8", features = ["derive"] }
+schemars = "1.2.3"
 ```
+
+For `unikit-bridge` 0.13.x, keep `schemars = "0.8"`. Upgrade both dependencies together.
 
 Installation versions follow the current Rust and npm manifests (`@unikit-bridge/rustra`). Use the manifest-derived [compatibility table](compatibility-matrix.md). This table does not certify publication or CI success for this branch.
 
@@ -130,8 +132,8 @@ unikit-bridge = { path = "crates/unikit-bridge" }
 unikit-bridge-macros = { path = "crates/unikit-bridge-macros" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-schemars = { version = "0.8", features = ["derive"] }
-sha2 = "0.10"
+schemars = { version = "1.2.3", features = ["preserve_order"] }
+sha2 = "0.11"
 hex = "0.4"
 ```
 

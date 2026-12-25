@@ -151,10 +151,12 @@ bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.0"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
-schemars = { version = "0.8", features = ["derive"] }
+schemars = "1.2.3"
 ```
+
+These are source targets, not publication claims. For the published `unikit-bridge` 0.13.x line, use `schemars = "0.8"`; the two `JsonSchema` traits are incompatible.
 
 Installation versions follow the current Rust and npm manifests — one publishable
 npm package with subpath exports. See the manifest-derived

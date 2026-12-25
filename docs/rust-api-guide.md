@@ -838,8 +838,9 @@ fn write_output() -> Result<()> {
 ### User-Defined Generic Types
 
 Generic structs like `Wrapper<T> { value: T }` work at the **concrete instance
-level**: schemars 0.8 generates a monomorphized schema per instantiation
-(`Wrapper<String>` → schema name `Wrapper_for_String`), and unikit pins the
+level**. With schemars 1.x, specify a unique name per instantiation using
+`#[schemars(rename = "Wrapper_for_{T}")]` (`Wrapper<String>` → `Wrapper_for_string`).
+Without the rename, different instantiations can share the name `Wrapper`. Unikit pins the
 command's `inputType`/`outputType` to that exact schemars name. The result is a
 valid TypeScript identifier that matches the schema `title` and the
 `definitions` keys, so validation, TS/C++ rendering, and codec generation all
@@ -847,6 +848,7 @@ agree without special handling.
 
 ```rust
 #[bridge_type]
+#[schemars(rename = "Wrapper_for_{T}")]
 struct Wrapper<T> { value: T }
 
 #[command]
@@ -856,7 +858,7 @@ fn echo_wrapped(input: Wrapper<String>) -> Result<Wrapper<String>> {
 ```
 
 ```typescript
-export type Wrapper_for_String = { value: string };
+export type Wrapper_for_string = { value: string };
 ```
 
 Notes:

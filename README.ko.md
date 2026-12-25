@@ -146,10 +146,12 @@ bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.0"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
-schemars = { version = "0.8", features = ["derive"] }
+schemars = "1.2.3"
 ```
+
+위 버전은 소스 기준입니다. 이미 발행된 `unikit-bridge` 0.13.x에는 `schemars = "0.8"`을 사용하세요. 두 버전의 `JsonSchema` 트레이트는 호환되지 않습니다.
 
 설치 버전은 현재 Rust·npm manifest를 기준으로 한다 — 서브패스 export 하나의
 `@unikit-bridge/rustra` 패키지. [호환 표](docs/compatibility-matrix.ko.md)와

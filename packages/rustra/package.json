@@ -9,7 +9,7 @@
   },
   "sideEffects": false,
   "unikitTemplate": {
-    "cargoRange": "^0.13.0",
+    "cargoRange": "^0.14.0",
     "npmRange": "^0.15.0"
   },
   "engines": {

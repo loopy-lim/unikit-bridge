@@ -311,10 +311,6 @@ fn wire_signature_changes_when_the_command_schema_changes() {
 
 // ── 심볌: 전역 컨텍스트 경로 (상호배제) ─────────────────────
 
-/// 전역 FFI_CONTEXT 를 공유하는 테스트 간 상호배제 — apply 경로가 설치된
-/// 패키지의 세대를 진행시키므로 직렬화한다 (SINK_TEST_MUTEX 패턴).
-static HOT_RELOAD_TEST_MUTEX: Mutex<()> = Mutex::new(());
-
 fn symbol_report(blob_bytes: &[u8]) -> serde_json::Value {
     let mut out_len = 0usize;
     let ptr = unsafe { unikit_ffi_hot_reload(blob_bytes.as_ptr(), blob_bytes.len(), &mut out_len) };
@@ -327,7 +323,7 @@ fn symbol_report(blob_bytes: &[u8]) -> serde_json::Value {
 #[test]
 #[cfg(debug_assertions)]
 fn ffi_hot_reload_symbol_dispatches_to_the_installed_package() {
-    let _guard = HOT_RELOAD_TEST_MUTEX.lock().unwrap();
+    let _guard = super::snapshot_tests::SNAPSHOT_TEST_MUTEX.lock().unwrap();
     // 전역 FFI_CONTEXT 는 OnceLock first-wins 이므로 "내" 패키지를 설치하지
     // 않는다 — 이미 설치된 것(ffi_tests.rs 의 test.ffi 또는 먼저 실행된 다른
     // 테스트의 패키지)을 그대로 쓴다. 어느 패키지가 이겼든 심볼 계약("설치된

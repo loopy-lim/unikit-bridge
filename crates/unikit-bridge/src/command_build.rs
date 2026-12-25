@@ -1,6 +1,6 @@
 /// 계약 타입 이름 — unit만 예외로 역사적 센티널 `"()"` 을 유지한다.
 ///
-/// unit의 schemars `schema_name()`은 `"Null"`이지만, schema.json의
+/// unit의 정규화된 계약 이름은 `"Null"`이지만, schema.json의
 /// inputType/outputType은 `"()"` 센티널로 고정돼 있다(CLI/코드젠 전 계층이
 /// `!= "()"` 로 unit을 판별 — generate-commands.ts, generate-surface.ts,
 /// package_commands_gen.rs 등). 센티널을 바꾸면 계약 해시·호환성이 깨지므로
@@ -44,12 +44,16 @@ where
     F: Fn(I) -> crate::Result<O> + Send + Sync + 'static,
 {
     let (input_schema, input_defs) = schema_value::<I>();
-    let (output_schema, output_defs) = schema_value::<O>();
-    let mut definitions = input_defs;
-    if let (Value::Object(obj), Value::Object(other)) = (&mut definitions, output_defs) {
-        for (key, value) in other {
-            obj.insert(key, value);
+    let (mut output_schema, output_defs) = crate::schema::output_schema_value::<O>();
+    let definitions = crate::schema::merge_definitions(input_defs, output_defs, &mut output_schema);
+    let input_type = unit_or_contract_name::<I>();
+    let mut output_type = unit_or_contract_name::<O>();
+    if input_type == output_type && input_schema != output_schema {
+        output_type.push_str("Output");
+        while definitions.get(&output_type).is_some() {
+            output_type.push('_');
         }
+        output_schema["title"] = Value::String(output_type.clone());
     }
     let (postcard_decoder, _input_tier) = build_frame_decoder(&input_schema);
 
@@ -112,8 +116,8 @@ where
         execution: None,
         description: None,
         function_args,
-        input_type: unit_or_contract_name::<I>(),
-        output_type: unit_or_contract_name::<O>(),
+        input_type,
+        output_type,
         input_schema: Arc::new(input_schema),
         output_schema: Arc::new(output_schema),
         definitions: Arc::new(definitions),

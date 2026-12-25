@@ -10,9 +10,9 @@ once.
 
 ```toml
 [dependencies]
-unikit-bridge = "0.10.2"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
-schemars = { version = "0.8", features = ["derive"] }
+schemars = "1.2.3"
 ```
 
 ## Example
@@ -163,7 +163,7 @@ integration into Tauri apps:
 
 ```toml
 [dependencies]
-unikit-bridge = { version = "0.10.2", features = ["tauri"] }
+unikit-bridge = { version = "0.14.0", features = ["tauri"] }
 ```
 
 ```rust

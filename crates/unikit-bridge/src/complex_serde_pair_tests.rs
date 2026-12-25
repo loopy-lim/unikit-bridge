@@ -31,8 +31,8 @@ mod pair_tests {
     }
 
     fn encoded<T: Serialize + schemars::JsonSchema>(value: &T) -> Vec<u8> {
-        let schema = serde_json::to_value(schemars::schema_for!(T)).unwrap();
-        CompiledComplex::new(&schema, &schema["definitions"])
+        let (schema, definitions) = crate::schema_value::<T>();
+        CompiledComplex::new(&schema, &definitions)
             .encode(
                 &serde_json::to_value(value).unwrap(),
                 ComplexCodecLimits::DEFAULT,
@@ -146,9 +146,8 @@ mod pair_tests {
 
     #[test]
     fn all_nonrecursive_pairs_keep_existing_direct_error_policy() {
-        let input_schema = serde_json::to_value(schemars::schema_for!(Flat)).unwrap();
-        let output_schema =
-            serde_json::to_value(schemars::schema_for!(BTreeMap<u32, i64>)).unwrap();
+        let (input_schema, _) = crate::schema_value::<Flat>();
+        let (output_schema, _) = crate::schema_value::<BTreeMap<u32, i64>>();
         let (input, output) =
             CompiledComplex::pair(&input_schema, &output_schema, &serde_json::json!({}));
         assert!(input.serde_direct() && output.serde_direct());

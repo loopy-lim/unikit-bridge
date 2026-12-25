@@ -6,7 +6,7 @@
 
 여러 인자와 일반 반환값을 사용하는 API는 [일반 함수 등록](./function-registration.ko.md)을 참고하세요.
 
-> **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 npm 패키지 `@unikit-bridge/rustra@0.15.0`을
+> **릴리스 버전:** 이 문서는 Rust crate 0.14.0과 npm 패키지 `@unikit-bridge/rustra@0.15.0`을
 > 대상으로 한다. 네이티브 라이브러리·npm 패키지·생성물을 함께 갱신한다.
 > [패키지 통합](migrations/package-consolidation.ko.md)과 [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
 
@@ -93,10 +93,12 @@ bun run try:node
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.0"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
-schemars = { version = "0.8", features = ["derive"] }
+schemars = "1.2.3"
 ```
+
+`unikit-bridge` 0.13.x에는 `schemars = "0.8"`을 유지하세요. 두 의존성을 함께 올려야 합니다.
 
 설치 버전은 현재 Rust·npm manifest를 기준으로 한다. 어댑터는 독립 버전이며, [호환 표](compatibility-matrix.ko.md)의 버전 표를 설치 기준으로 삼는다. 이 표는 발행 또는 이 브랜치의 CI 통과를 증명하지 않는다.
 
@@ -120,8 +122,8 @@ unikit-bridge = { path = "crates/unikit-bridge" }
 unikit-bridge-macros = { path = "crates/unikit-bridge-macros" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-schemars = { version = "0.8", features = ["derive"] }
-sha2 = "0.10"
+schemars = { version = "1.2.3", features = ["preserve_order"] }
+sha2 = "0.11"
 hex = "0.4"
 ```
 

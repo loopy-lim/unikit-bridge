@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
+import { pinCargoVersions } from './registry-consumer/fixture.mjs';
 
 import {
   assertCargoProvenance,
@@ -379,6 +380,20 @@ test('Cargo provenance rejects a custom registry even when Cargo labels it regis
       }),
     /crates\.io/,
   );
+});
+
+test('registry upgrades and rollbacks keep the JsonSchema trait aligned with the bridge', () => {
+  const { root, cleanup } = scratch();
+  try {
+    const path = join(root, 'Cargo.toml');
+    writeFileSync(path, '[dependencies]\nschemars = "0.8"\n');
+    for (const [version, expected] of [['0.14.0', '1.2.3'], ['0.13.0', '0.8']]) {
+      pinCargoVersions(root, { 'unikit-bridge': version, 'unikit-bridge-macros': version });
+      assert.ok(readFileSync(path, 'utf8').includes(`schemars = "${expected}"`));
+    }
+  } finally {
+    cleanup();
+  }
 });
 
 test('registry fixture pins all Unikit crates and exports the cdylib native entry', () => {

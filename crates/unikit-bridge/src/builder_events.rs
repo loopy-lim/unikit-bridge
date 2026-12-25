@@ -51,7 +51,7 @@ impl PackageBuilder {
     /// # let _ = pkg;
     /// ```
     pub fn event<E: JsonSchema>(mut self, name: &str) -> Self {
-        let (schema, defs) = schema_value::<E>();
+        let (schema, defs) = crate::schema::output_schema_value::<E>();
         self.events.insert(
             name.to_string(),
             json!({ "payload": schema, "definitions": defs }),

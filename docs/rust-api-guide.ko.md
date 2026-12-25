@@ -827,14 +827,16 @@ fn write_output() -> Result<()> {
 ### 사용자 정의 제네릭 타입
 
 `Wrapper<T> { value: T }` 같은 제네릭 구조체는 **구체 인스턴스 단위로** 동작합니다.
-schemars 0.8은 인스턴스마다 모노몰포이즈된 스키마를 만들고(`Wrapper<String>` →
-스키마 이름 `Wrapper_for_String`), unikit는 명령의 `inputType`/`outputType`을 그
+schemars 1.x에서는 `#[schemars(rename = "Wrapper_for_{T}")]`로 인스턴스별 이름을
+지정하세요(`Wrapper<String>` → `Wrapper_for_string`). 생략하면 서로 다른 인스턴스가
+`Wrapper`라는 이름을 공유할 수 있습니다. unikit는 명령의 `inputType`/`outputType`을 그
 schemars 이름에 고정합니다. 결과물은 유효한 TypeScript 식별자이며 스키마 `title`과
 `definitions` 키와 일치하므로 검증·TS/C++ 렌더링·코덱 생성이 특수 처리 없이 하나의
 이름으로 묶입니다.
 
 ```rust
 #[bridge_type]
+#[schemars(rename = "Wrapper_for_{T}")]
 struct Wrapper<T> { value: T }
 
 #[command]
@@ -844,7 +846,7 @@ fn echo_wrapped(input: Wrapper<String>) -> Result<Wrapper<String>> {
 ```
 
 ```typescript
-export type Wrapper_for_String = { value: string };
+export type Wrapper_for_string = { value: string };
 ```
 
 참고:

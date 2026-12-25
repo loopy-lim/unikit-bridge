@@ -40,7 +40,7 @@ unikit-bridge-macros = { path = "crates/unikit-bridge-macros" }
 unikit-bridge = { path = "crates/unikit-bridge" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-schemars = { version = "0.8", features = ["derive", "preserve_order"] }
+schemars = { version = "1.2.3", features = ["derive", "preserve_order"] }
 sha2 = "0.10"
 hex = "0.4"
 postcard = { version = "1", default-features = false, features = ["alloc"] }
@@ -62,7 +62,7 @@ unikit-bridge-macros (proc-macro)
         ▼
 unikit-bridge
   ├─ unikit-bridge-macros (workspace)
-  ├─ schemars 0.8 (derive)
+  ├─ schemars 1.2.3 (derive)
   ├─ serde 1 (derive)
   ├─ serde_json 1
   ├─ sha2 0.10

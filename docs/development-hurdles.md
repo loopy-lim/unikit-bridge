@@ -4,7 +4,7 @@ English | [한국어](./development-hurdles.ko.md)
 
 Unikit connects Rust commands to native code, so it cannot remove every environment dependency. Instead, it can check the required tools before installation, bundle Rust schema generation and TypeScript/C++ generation into one command, and automatically verify generated output sync in CI.
 
-This guide uses Rust crate version 0.13.0 and CLI version 0.15.0. JS packages have independent version ranges; check the [compatibility table](compatibility-matrix.md), project lockfile and generated manifest together. Setup success, registry publication, and physical-device acceptance are separate checks.
+This guide uses Rust crate version 0.14.0 and CLI version 0.15.0. JS packages have independent version ranges; check the [compatibility table](compatibility-matrix.md), project lockfile and generated manifest together. Setup success, registry publication, and physical-device acceptance are separate checks.
 
 ## Running the CLI — three standard forms
 

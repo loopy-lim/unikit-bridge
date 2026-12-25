@@ -25,7 +25,7 @@ tauri = { version = "2", features = [] }
 
 [dev-dependencies]
 # event_push.rs 통합 테스트 — headless MockRuntime 검증에 필요.
-schemars = "0.8"
+schemars.workspace = true
 tauri = { version = "2", features = ["test"] }
 
 [features]

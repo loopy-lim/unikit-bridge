@@ -20,8 +20,12 @@
   테스트와 런타임 스모크를 검증한다.
 - Rust 의존성 — sha2 0.10 → **0.11**, uniffi 0.32.1 → **0.33.0**, napi 3.16 → 3.18,
   uuid 1.26 → 1.30, tauri-build 2.6 → 2.8 과 범위 내 최신. `scripts/api-surface-rust`
-  의 syn 2 → **3**. schemars 는 0.8 을 유지한다(1.x 전환은 공개 스키마 방언이
-  바뀌는 별도 작업).
+  의 syn 2 → **3**.
+- **Rust 0.14.0 마이그레이션:** `unikit-bridge`와 `schemars`를 함께 올린다.
+  0.13.x는 `schemars = "0.8"`, 0.14.x는 `schemars = "1.2.3"`을 사용한다.
+  수동 `JsonSchema` 구현은 1.x API로 이식한다. Draft-07과 기존 예제의 계약 해시는
+  유지한다. 제네릭 타입은 `#[schemars(rename = "Wrapper_for_{T}")]`처럼 구체 타입별
+  이름을 명시하고, 사용자 정의 스키마는 재생성 후 `rustra diff`로 비교한다.
 - Tauri 2.13 상향으로 GTK3 0.18·rust-unic·`proc-macro-error`·chrono 상류
   어드바이저리 예외 18건을 폐기한다. `scripts/audit-rust.sh` 의 예외는
   basic-toml(RUSTSEC-2026-0374) 하나다.
