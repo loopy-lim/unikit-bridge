@@ -20,20 +20,20 @@ export {
   createFrameEngine,
   createJsonEngine,
 } from '../types/index.js';
-import { createJsonEngine } from '../types/index.js';
+import { createJsonEngine, type JsonWireBatchTransport } from '../types/index.js';
 import { BUN_ENGINE_SUPPORTS } from './bun-ffi.js';
 export { BUN_ENGINE_SUPPORTS, BUN_FRAME_ENGINE_SUPPORTS } from './bun-ffi.js';
 
-export type BunInvokeTransport = {
-  // T | unknown ≡ unknown 동치지만 api-surface 스냅샷 계약이라 원형을 유지한다.
-  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- 스냅샷 고정(재생성 태스크가 인수할 때 정리)
-  invoke(command: string, args?: unknown): Promise<unknown> | unknown;
-};
+export type BunInvokeTransport = JsonWireBatchTransport;
 
 export function createBunEngine(transport: BunInvokeTransport) {
-  return createJsonEngine((command, args) => transport.invoke(command, args), undefined, {
-    ...BUN_ENGINE_SUPPORTS,
-  });
+  const invokeBatch =
+    typeof transport.invokeBatch === 'function' ? transport.invokeBatch.bind(transport) : undefined;
+  return createJsonEngine(
+    { invoke: (command, args) => transport.invoke(command, args), invokeBatch },
+    undefined,
+    { ...BUN_ENGINE_SUPPORTS, batch: invokeBatch ? 'single-crossing' : 'per-entry' },
+  );
 }
 
 export type { BunFfiEngineOptions, BunFfiRuntime } from './bun-ffi-library.js';

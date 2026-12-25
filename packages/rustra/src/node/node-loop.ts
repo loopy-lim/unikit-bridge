@@ -55,7 +55,6 @@ export function createNodeLoopTransport(options: {
     }
   >();
   let nextId = 1;
-  let stdoutBuffer: Buffer<ArrayBufferLike> = Buffer.alloc(0);
   let handshakeSettled: Promise<void> | undefined;
   // ── NDJSON 실패 라인·stderr 진단 상태 (transport 인스턴스 라이프사이클) ──
   const unparsed: UnparsedLineState = { buffer: [], warned: false };
@@ -97,7 +96,7 @@ export function createNodeLoopTransport(options: {
     // stdio 닫힘보다 먼저 온다(Node 문서)는 지연 데이터 창까지 막는 이중 잠금이다.
     unparsed.buffer.length = 0;
     stderrTail = undefined;
-    stdoutBuffer = Buffer.alloc(0);
+    const fragments: Buffer[] = [];
     mode = 'ndjson';
     pushCapable = false;
     channelBytesCapable = false;
@@ -117,11 +116,21 @@ export function createNodeLoopTransport(options: {
         session.onChunk(chunk);
         return;
       }
-      stdoutBuffer = stdoutBuffer.length ? Buffer.concat([stdoutBuffer, chunk]) : chunk;
-      let newline: number;
-      while ((newline = stdoutBuffer.indexOf(10)) >= 0) {
-        const line = stdoutBuffer.subarray(0, newline).toString('utf8').trim();
-        stdoutBuffer = stdoutBuffer.subarray(newline + 1);
+      let offset = 0;
+      while (offset < chunk.length) {
+        const newline = chunk.indexOf(10, offset);
+        if (newline < 0) {
+          fragments.push(chunk.subarray(offset));
+          return;
+        }
+        let bytes = chunk.subarray(offset, newline);
+        if (fragments.length) {
+          fragments.push(bytes);
+          bytes = Buffer.concat(fragments);
+          fragments.length = 0;
+        }
+        const line = bytes.toString('utf8').trim();
+        offset = newline + 1;
         if (!line) continue;
         let parsed: unknown;
         try {
@@ -173,8 +182,7 @@ export function createNodeLoopTransport(options: {
             new UnikitCommandError('invoke.malformed', 'Runtime error field must be a string'),
           );
         if (mode === 'binary') {
-          if (stdoutBuffer.length) session.onChunk(stdoutBuffer);
-          stdoutBuffer = Buffer.alloc(0);
+          if (offset < chunk.length) session.onChunk(chunk.subarray(offset));
           break;
         }
       }
@@ -196,7 +204,7 @@ export function createNodeLoopTransport(options: {
       for (const waiter of pending.values()) waiter.reject(error);
       pending.clear();
       session.rejectAll(error);
-      stdoutBuffer = Buffer.alloc(0);
+      fragments.length = 0;
       unparsed.buffer.length = 0;
       stderrTail = undefined;
     };
