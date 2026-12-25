@@ -10,10 +10,15 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-latest
+    runs-on: >-
+      ${{ github.repository_owner_id == '45393030' && github.actor_id == '45393030' &&
+          github.triggering_actor == 'loopy-lim' && github.event.sender.id == 45393030 && github.ref_type == 'branch' &&
+          fromJSON(format('["git-tester-macos","mac-{0}-{1}-macos"]', github.run_id, github.run_attempt)) || 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
