@@ -5,6 +5,30 @@ import { UnikitCommandError, type FrameCodec } from '../types/index.js';
 import { createNodeLoopTransport } from './index.js';
 
 const processTest = process.versions.bun ? test.skip : test;
+
+void processTest(
+  'fragmented NDJSON preserves UTF-8 and the next response in the final chunk',
+  async () => {
+    const script = `
+    const lines = require('node:readline').createInterface({input:process.stdin});
+    const ids = [];
+    lines.on('line', line => {
+      ids.push(JSON.parse(line).id);
+      if (ids.length !== 2) return;
+      const body = Buffer.from(ids.map(id => JSON.stringify({id,ok:true,result:'한'.repeat(100000)+id})).join('\\n')+'\\n');
+      const cut = body.indexOf('한') + 1;
+      process.stdout.write(body.subarray(0,cut), () => process.stdout.write(body.subarray(cut)));
+    });`;
+    const transport = createNodeLoopTransport({ command: process.execPath, args: ['-e', script] });
+    try {
+      const results = await Promise.all([transport.invoke('a'), transport.invoke('b')]);
+      assert.equal(results[0], '한'.repeat(100000) + '1');
+      assert.equal(results[1], '한'.repeat(100000) + '2');
+    } finally {
+      transport.dispose();
+    }
+  },
+);
 const adapterUrl = new URL('./index.js', import.meta.url).href;
 
 void processTest('a missing loop runtime rejects without crashing the host process', () => {
