@@ -79,7 +79,7 @@ function main() {
   const { GITHUB_REPOSITORY: repo, RUN_ID: id, HEAD_SHA: sha, MAC_VM_ENABLED: enabled } = process.env;
   const privateMac = process.env.PRIVATE_MAC_ENABLED === 'true';
   if (enabled !== 'true' && !privateMac) return;
-  const api = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8' });
+  const api = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 8 << 20 });
   const get = path => JSON.parse(api(`repos/${repo}/${path}`));
   const command = process.argv[2];
   if (command === 'pending') {

@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { capacityOnly, currentRun, privateResult, proofMessage, route } from './macos-capacity.mjs';
 
 const mac = {id:1, name:'rust (macos-latest)', conclusion:'cancelled', runner_name:'', steps:[], labels:['macos-latest']};
@@ -18,6 +23,32 @@ test('only unassigned hosted macOS capacity loss may retry', () => {
 const repo = 'owner/repo';
 const sha = 'a'.repeat(40);
 const source = {full_name: repo};
+
+test('pending finds a queued Mac job in a workflow response larger than 1 MiB', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'mac-capacity-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const label = `rustra-mac-123-2-${'a'.repeat(32)}`;
+  const push = {id:123, event:'push', status:'queued', run_attempt:2, head_branch:'main', head_sha:sha,
+    head_repository:source, path:'.github/workflows/ci.yml', payload:'x'.repeat(1024 * 1024)};
+  const changes = {name:'changes', conclusion:'success', steps:[{name:'Verify macOS capacity fallback (v3)'}]};
+  const responses = {
+    'actions/workflows/ci.yml/runs?per_page=100': {workflow_runs:[push]},
+    'git/ref/heads/main': {object:{sha}},
+    'actions/runs/123/attempts/1/jobs?per_page=100': {total_count:3, jobs:[mac, gate, changes]},
+    'check-runs/1/annotations?per_page=100': evidence(),
+    'actions/runs/123/attempts/2/jobs?per_page=100': {jobs:[{id:42, name:'rn-ios', status:'queued', labels:[label]}]},
+  };
+  writeFileSync(join(dir, 'responses.json'), JSON.stringify(responses));
+  writeFileSync(join(dir, 'gh'), `#!/usr/bin/env node
+const data = require('./responses.json');
+console.log(JSON.stringify(data[process.argv[3].slice('repos/${repo}/'.length)]));
+`, {mode:0o700});
+  const script = fileURLToPath(new URL('./macos-capacity.mjs', import.meta.url));
+  const output = execFileSync(process.execPath, [script, 'pending'], {
+    encoding:'utf8', env:{...process.env, PATH:`${dir}:${process.env.PATH}`, MAC_VM_ENABLED:'true', GITHUB_REPOSITORY:repo},
+  });
+  assert.equal(output.trim(), `42 ${label}`);
+});
 const run = {
   id: 123, path: '.github/workflows/ci.yml', event: 'pull_request', head_branch: 'feature',
   head_sha: sha, head_repository: source,
