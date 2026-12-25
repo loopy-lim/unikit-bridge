@@ -248,7 +248,15 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
       }
       attachEvents(spawned);
       eventFailure = undefined;
+      const dispatchBatch =
+        typeof spawned.invokeBatch === 'function' ? spawned.invokeBatch.bind(spawned) : undefined;
       const engine = createNodeEngine({
+        invokeBatch: dispatchBatch
+          ? (entries) => {
+              if (closed) throw disposedBootstrapError('Node');
+              return dispatchBatch(entries);
+            }
+          : undefined,
         invoke(command, args) {
           if (closed) throw disposedBootstrapError('Node');
           return spawned.invoke(command, args);
