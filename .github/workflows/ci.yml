@@ -45,9 +45,33 @@ jobs:
       # || 폴백: pull_request 이면 filter 출력(true/false), 그 외 이벤트는
       # filter 스텝이 skip 되어 빈 값이므로 force 스텝의 "true" 가 쓰인다.
       code: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
-      mac_runner: ${{ steps.direct.outputs.label || steps.route.outputs.label || 'macos-latest' }}
-      direct_mac: ${{ steps.direct.outputs.label }}
+      mac_runner: ${{ steps.direct.outputs.label || steps.auto.outputs.label || steps.route.outputs.label || 'macos-latest' }}
+      direct_mac: ${{ steps.direct.outputs.label || steps.auto.outputs.label }}
     steps:
+      - name: Validate automatic Mac assignment (v1)
+        id: auto
+        env:
+          ASSIGNMENT: ${{ vars.RUSTRA_AUTO_MAC_ASSIGNMENT }}
+          ENABLED: ${{ vars.RUSTRA_AUTO_MAC_ENABLED }}
+          PR: ${{ github.event.pull_request.number || '0' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+        run: |
+          if [[ $GITHUB_RUN_ATTEMPT != 2 || $ASSIGNMENT != "$GITHUB_RUN_ID:"* ]]; then exit 0; fi
+          [[ $ENABLED == true && $SOURCE == "$GITHUB_REPOSITORY" && $GITHUB_REPOSITORY == loopy-lim/unikit-bridge ]] || exit 1
+          prefix="$GITHUB_RUN_ID:$PR:$BASE:$HEAD:$GITHUB_SHA:"
+          [[ $ASSIGNMENT == "$prefix"* ]] || exit 1
+          suffix=${ASSIGNMENT#"$prefix"}
+          [[ $suffix =~ ^(git-tester-${PR}-[0-9a-f]{32}):([0-9]+)$ ]] || exit 1
+          label=${BASH_REMATCH[1]}
+          review=${BASH_REMATCH[2]}
+          if [[ $PR == 0 ]]; then
+            [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main && $review == 0 ]] || exit 1
+          else
+            [[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_REF == "refs/pull/$PR/merge" && $review != 0 ]] || exit 1
+          fi
+          echo "label=$label" >> "$GITHUB_OUTPUT"
       - name: Select operator-assigned ephemeral Mac
         id: direct
         if: >-
@@ -79,7 +103,7 @@ jobs:
       - name: Verify macOS capacity fallback (v3)
         id: route
         if: >-
-          github.run_attempt == '2' &&
+          github.run_attempt == '2' && steps.auto.outputs.label == '' &&
           ((github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RUSTRA_MAC_VM_ENABLED == 'true') ||
            (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
             vars.RUSTRA_PRIVATE_MAC_ENABLED == 'true'))
@@ -525,7 +549,7 @@ jobs:
         # 한다.
         run: bun run test:release-tools
       - name: Verify macOS routing, signed results and gate contracts
-        run: node --experimental-strip-types --test scripts/macos-capacity.test.mjs scripts/private-mac.test.mjs scripts/ci-gate.test.ts
+        run: node --experimental-strip-types --test scripts/macos-capacity.test.mjs scripts/private-mac.test.mjs scripts/auto-mac.test.mjs scripts/ci-gate.test.ts
       - name: Registry consumer gate unit tests
         run: bun run test:registry-consumer
       - name: Build calculator example dylib

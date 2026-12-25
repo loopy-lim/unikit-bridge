@@ -1,5 +1,13 @@
 # Recovering hosted macOS capacity on main and pull requests
 
+## Automatic direct runners
+
+The first CI attempt stays on GitHub. A private Linux timer runs a pinned copy of `scripts/auto-mac.mjs` with Bun, its two sibling modules (`private-mac.mjs`, `macos-capacity.mjs`), a read-only review database and `TRUSTED_CI_BLOB` set to the reviewed Git blob ID of `.github/workflows/ci.yml`. Do not execute the controller from a PR checkout. The GitHub operator must be the repository owner. Enable `RUSTRA_AUTO_MAC_ENABLED=true` only after the Mac dispatch agent and unprivileged job worker are installed. Leave the VM and signed fallback switches off.
+
+The controller checks the 30 most recent failed CI runs, up to 24 hours old. It accepts only a current owner push to main or a same-repository owner/Dependabot PR with an independent PASS in the queue and a matching unedited review comment. Protected changes, stale bases, incomplete reviews and runs without the new routing step are ineligible. An explicit hosted capacity failure must be the only cause. The controller reserves `RUSTRA_AUTO_MAC_ASSIGNMENT` before requesting one full rerun so that `changes` can recalculate the labels. The reservation binds the run, PR (0 for main), base, head, merge, label and review ID. Never use its value as a credential.
+
+The Mac dispatcher must independently recheck that reservation, the first attempt and each queued job. Run Rust and both iOS jobs serially as `git-tester`, with a fresh single-job runner and the same start-hook checks as below. No fallback status replaces the tests or `gate`. A sleeping Mac leaves work queued. The Linux timer clears the reservation after completion. If the rerun request was ambiguous or the reservation stalls, inspect the run and registrations before removing the variable; never replay a request blindly. To pause new work, disable `RUSTRA_AUTO_MAC_ENABLED` and the timer. Existing assigned jobs retain their labels. Review and repin the workflow blob after any CI workflow change.
+
 `Recover hosted macOS capacity` handles current main pushes only, with the VM opt-in. Automatic PR recovery requires a separate private controller. It must restrict builds to reviewed, open, non-draft PRs to main from this repository, authored by the owner or Dependabot. The head must still match. An unassigned, cancelled hosted macOS job with no steps and GitHub's explicit “job was not acquired” annotation qualifies. Any other non-passing job except skipped dependents and the aggregate gate stops recovery. The write-permission recovery workflow checks out only its trusted default-branch SHA, never PR code, artifacts or caches. No release checks are removed. Without opt-in it does not retry hosted jobs.
 
 ## Operator-assigned one-job runners
