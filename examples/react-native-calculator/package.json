@@ -56,7 +56,7 @@
     "expo-status-bar": "~3.0.9",
     "msgpackr": "^2.0.1",
     "nitro-bench": "workspace:*",
-    "react": "19.3.1",
+    "react": "19.1.0",
     "react-native": "0.81.5",
     "react-native-nitro-modules": "0.37.2",
     "unikit-calculator": "workspace:*"
@@ -65,7 +65,7 @@
     "@react-native-community/cli": "20.2.0",
     "@react-native-community/cli-platform-android": "20.2.0",
     "@react-native-community/cli-platform-ios": "20.2.0",
-    "@types/react": "~19.3.4",
+    "@types/react": "~19.1.0",
     "typescript": "~5.9.2"
   },
   "overrides": {
