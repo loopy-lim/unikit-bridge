@@ -16,7 +16,19 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-15
+    runs-on: >-
+      ${{ github.repository_id == '1237657445' && github.repository_owner_id == '45393030' &&
+          ((github.actor_id == '45393030' && github.triggering_actor == 'loopy-lim' &&
+            github.event.sender.id == 45393030 && github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') ||
+           (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.id == github.event.repository.id &&
+            (github.event.pull_request.user.id == 45393030 ||
+             (github.base_ref == 'main' && github.event.pull_request.user.type == 'Bot' &&
+              (github.event.pull_request.user.id == 49699333 || github.event.pull_request.user.id == 41898282))) &&
+            (github.actor_id == '45393030' || github.actor_id == github.event.pull_request.user.id) &&
+            github.event.sender.id == github.actor_id &&
+            (github.triggering_actor == 'loopy-lim' || github.triggering_actor == github.actor))) &&
+          fromJSON(format('["git-tester-macos","mac-{0}-{1}-simulator"]', github.run_id, github.run_attempt)) || 'macos-15' }}
     timeout-minutes: 45
     defaults:
       run:
