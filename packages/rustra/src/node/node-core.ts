@@ -9,6 +9,7 @@ import {
   type JsonWireBatchTransport,
 } from '../types/index.js';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { verifiedCommand } from './verified-command.js';
 
 /**
  * Node JSON 엔진의 기술적 지표(A02) — compatibility-matrix.md 의 Node 열 셀을
@@ -29,7 +30,7 @@ export function createNodeEngine(transport: NodeInvokeTransport) {
   const invokeBatch =
     typeof transport.invokeBatch === 'function' ? transport.invokeBatch.bind(transport) : undefined;
   return createJsonEngine(
-    { invoke: (command, args) => transport.invoke(command, args), invokeBatch },
+    { invoke: (command, args, options) => transport.invoke(command, args, options), invokeBatch },
     undefined,
     { ...NODE_ENGINE_SUPPORTS, batch: invokeBatch ? 'single-crossing' : 'per-entry' },
   );
@@ -57,6 +58,7 @@ export function createNodeProcessTransport(
   let disposed = false;
   const pending = new Map<ChildProcessWithoutNullStreams, () => void>();
   let child: ChildProcessWithoutNullStreams | null = null;
+  let verified: (() => string) | undefined;
   const invokeOnce = (command: string, args?: unknown): Promise<unknown> =>
     new Promise((resolve, reject) => {
       if (disposed) {
@@ -64,7 +66,7 @@ export function createNodeProcessTransport(
         return;
       }
       let settled = false;
-      const proc = spawn(options.command, argv, options.spawnOptions ?? {});
+      const proc = spawn(verified?.() ?? options.command, argv, options.spawnOptions ?? {});
       child = proc as ChildProcessWithoutNullStreams;
       const spawned = child;
       pending.set(spawned, () => {
@@ -127,13 +129,22 @@ export function createNodeProcessTransport(
         reject(new UnikitCommandError('transport.error', `write failed: ${String(error)}`, true));
         proc.kill();
       });
-      proc.stdin.write(JSON.stringify({ command, args: args === undefined ? {} : args }));
+      try {
+        verified?.();
+        proc.stdin.write(JSON.stringify({ command, args: args === undefined ? {} : args }));
+      } catch (error) {
+        settled = true;
+        proc.kill();
+        reject(error instanceof Error ? error : new Error(String(error)));
+        return;
+      }
       proc.stdin.end();
     });
 
   return {
     invoke: invokeOnce,
     async getContractHash() {
+      verified ??= verifiedCommand(options);
       const value = await invokeOnce('__unikit_contract');
       if (typeof value !== 'string' || !value)
         throw new UnikitCommandError(

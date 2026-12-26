@@ -134,6 +134,20 @@ else if(args[0]==='run') {
         writeFileSync(source, 'recovered runtime');
         await until(() => reloads > repaired);
         assert.equal(readFileSync(artifact, 'utf8'), 'recovered runtime');
+        const commands = join(root, 'generated/commands.ts');
+        const previous = readFileSync(commands, 'utf8');
+        rmSync(commands);
+        await until(() => {
+          try {
+            return readFileSync(commands, 'utf8') === previous;
+          } catch {
+            return false;
+          }
+        });
+        const contract = join(root, 'generated/contract.ts');
+        const good = readFileSync(contract, 'utf8');
+        writeFileSync(contract, good.replace(/[a-f0-9]{64}/, 'outdated'));
+        await until(() => readFileSync(contract, 'utf8') === good);
         assert.equal(readFileSync(configPath, 'utf8'), config, 'dev preserves host settings');
       } finally {
         await handle?.dispose();

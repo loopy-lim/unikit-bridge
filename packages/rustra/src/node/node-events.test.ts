@@ -50,7 +50,7 @@ function useFastPolling() {
   };
 }
 
-void test('subscribeEvent delivers drained events to the matching callback', async () => {
+void test('subscribeEvent delivers drained events to the matching callback', async (t) => {
   const restore = useFastPolling();
   try {
     const { transport } = fakeTransport([
@@ -62,8 +62,8 @@ void test('subscribeEvent delivers drained events to the matching callback', asy
     ]);
     const ticks: unknown[] = [];
     const dones: unknown[] = [];
-    subscribeEvent(transport, 'progress.tick', (p) => ticks.push(p));
-    subscribeEvent(transport, 'demo.done', (p) => dones.push(p));
+    t.after(subscribeEvent(transport, 'progress.tick', (p) => ticks.push(p)));
+    t.after(subscribeEvent(transport, 'demo.done', (p) => dones.push(p)));
 
     await waitFor(() => ticks.length >= 1 && dones.length >= 1);
     assert.deepEqual(ticks, [{ step: 1 }]);
@@ -73,7 +73,7 @@ void test('subscribeEvent delivers drained events to the matching callback', asy
   }
 });
 
-void test('subscribeEvent keeps delivering while at least one subscriber remains', async () => {
+void test('subscribeEvent keeps delivering while at least one subscriber remains', async (t) => {
   const restore = useFastPolling();
   try {
     // 이후 폴링마다 계속 이벤트가 나온다(마지막 배치 반복).
@@ -84,7 +84,7 @@ void test('subscribeEvent keeps delivering while at least one subscriber remains
     ]);
     const seen: unknown[] = [];
     const unsubscribeA = subscribeEvent(transport, 'tick', (p) => seen.push(`a:${String(p)}`));
-    subscribeEvent(transport, 'tick', (p) => seen.push(`b:${String(p)}`));
+    t.after(subscribeEvent(transport, 'tick', (p) => seen.push(`b:${String(p)}`)));
 
     await waitFor(() => seen.filter((e) => String(e).startsWith('b:')).length >= 2);
     unsubscribeA();
@@ -139,7 +139,7 @@ void test('subscribeEvent shares one polling loop across separate subscribe call
   }
 });
 
-void test('subscribeEvent survives a synchronous drainEvents throw', async () => {
+void test('subscribeEvent survives a synchronous drainEvents throw', async (t) => {
   const restore = useFastPolling();
   try {
     let calls = 0;
@@ -173,7 +173,7 @@ void test('subscribeEvent survives a synchronous drainEvents throw', async () =>
       },
     } satisfies NodeLoopTransport;
     const got: unknown[] = [];
-    subscribeEvent(transport, 'ok', (p) => got.push(p));
+    t.after(subscribeEvent(transport, 'ok', (p) => got.push(p)));
     await waitFor(() => got.length >= 1);
     assert.ok(calls >= 2, 'polling continued after a synchronous drain failure');
   } finally {
@@ -301,7 +301,7 @@ void test('subscribeEvent throws loudly when the transport cannot deliver events
   );
 });
 
-void test('transport without push capability moves to polling after the handshake verdict', async () => {
+void test('transport without push capability moves to polling after the handshake verdict', async (t) => {
   // 실 NodeLoopTransport 는 onPushEvent 를 항상 노출하지만, 능력(pushCapable)
   // 은 핸드셰이크 정착 후 확정된다. 미수용(codecs 미제공/구 런타임)이 확정되면
   // 푸시 경로가 폴링으로 1회 이동한다 — 죽은 푸시 스트림에 조용히 갇히지 않게.
@@ -350,7 +350,7 @@ void test('transport without push capability moves to polling after the handshak
       },
     };
     const got: unknown[] = [];
-    subscribeEvent(transport, 'tick', (p) => got.push(p));
+    t.after(subscribeEvent(transport, 'tick', (p) => got.push(p)));
     // 확정 전 푸시 프레임은 전달된다(싱크는 핸드셰이크 응답 전 설치 — 유실 없음).
     transport.emit('tick', '{"early":true}');
     await waitFor(() => drains >= 1, 2000);

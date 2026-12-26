@@ -74,6 +74,8 @@ export type FrameSchemaNative = {
    * `invokeTypedBatch` 로 폴백한다.
    */
   invokeTypedBatchById?(cmdIds: number[], args: unknown[]): unknown[];
+  invokeTypedBatchSettledById?(cmdIds: number[], args: unknown[]): unknown[];
+  invokeFrameBatch?(frames: ArrayBuffer[]): ArrayBufferView[];
   invokeTypedScalarBatch?(cmdId: number, inputs: readonly unknown[]): unknown[] | null;
   /**
    * (T1) 취소 전파 가능한 비동기 invoke — invocation id 를 반환하고, 결과는 콜백으로.

@@ -210,6 +210,8 @@ export type UnikitNative = {
    * `invokeTypedBatch` 로 폴백한다.
    */
   invokeTypedBatchById?(cmdIds: number[], args: unknown[]): unknown[];
+  invokeTypedBatchSettledById?(cmdIds: number[], args: unknown[]): unknown[];
+  invokeFrameBatch?(frames: ArrayBuffer[]): ArrayBufferView[];
   /** Null declines before dispatch. A thrown error must never be retried. */
   invokeTypedScalarBatch?(cmdId: number, inputs: readonly unknown[]): unknown[] | null;
   /**

@@ -67,6 +67,7 @@ pub use unikit_bridge_macros::bridge_type;
 /// ```
 pub use unikit_bridge_macros::build;
 
+pub use frame_codec::{decode_frame_error_parts, decode_frame_response, encode_frame_error};
 /// 함수를 unikit 명령으로 등록하는 매크로입니다.
 ///
 /// ```rust
@@ -83,8 +84,7 @@ pub use unikit_bridge_macros::build;
 /// }
 /// ```
 pub use unikit_bridge_macros::command;
-
-pub use frame_codec::{decode_frame_error_parts, decode_frame_response, encode_frame_error};
+pub use unikit_bridge_macros::export;
 /// 패키지 빌더에 `#[command]` 함수들을 등록하는 매크로입니다.
 ///
 /// ```rust

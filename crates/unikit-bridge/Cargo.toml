@@ -25,6 +25,7 @@ hot-core = ["dep:libloading"]
 
 [dependencies]
 unikit-bridge-macros.workspace = true
+inventory = "0.3.25"
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -29,25 +29,28 @@ Call from any host. `rustra codegen` emits a type-safe client per platform —
 same contract, same binary wire:
 
 ```ts
-import { addNumbers, unikit } from './generated/node.js';
+import { addNumbers } from './generated/node.js';
 
-try {
-  const { sum } = await addNumbers({ a: 42, b: 58 });
-  console.log(sum);
-} finally {
-  unikit.dispose();
-}
+const { sum } = await addNumbers({ a: 42, b: 58 });
+console.log(sum);
 ```
 
-No structs needed? The same core registers plain Rust functions too:
+### Plain functions in this checkout
+
+New projects wire up exports once. Add a function to `src/lib.rs` and save it while `rustra dev --config unikit.json` is running:
 
 ```rust
-fn add(a: i32, b: i32) -> i32 { a + b }
-
-let package = Package::builder("app.functions")
-    .function("add", add)
-    .build();
+#[unikit::export]
+fn greet(name: String) -> String { format!("Hello, {name}!") }
 ```
+
+```ts
+import { greet } from './generated/index.js';
+
+console.log(await greet('World'));
+```
+
+For an existing app, preview `rustra add --dry-run` before running `rustra add`. The generated entry selects the configured host. [Setup, reload and React queries](docs/getting-started.md#existing-apps-and-plain-functions) require the updated CLI and matching Rust crates (0.13.1 or later), not the older registry quickstart below.
 
 `PackageBuilder::function` registers a macro-free function with 0–12
 positional arguments — no wrapper structs, no `#[bridge_type]`. When you need
@@ -131,7 +134,9 @@ To try this repository's checkout instead of the published packages, run
 `bun run try:node` or `bun run try:bun` — it creates a separate example,
 installs the checkout's packages, and runs the first Rust call.
 
-New Node projects from this checkout connect on the first call and reuse the Rust process and its state. Call `unikit.dispose()` once at shutdown, not after each request. To send several commands at once, see the [Node batch example](docs/getting-started.md#node).
+On [supported Node, Bun FFI, Tauri and React Native hosts](docs/compatibility-matrix.md#invokebatch-semantics), small concurrent calls such as those in `Promise.all()` batch automatically. You don't need `.batch()`, and a failed call doesn't stop the others from running.
+
+New [Node projects](docs/getting-started.md#node) from this checkout connect on the first call and reuse the Rust process and its state. When no requests or event subscriptions remain, the connection lets the script exit.
 
 Under the hood, the scaffold's Rust probe publishes `schema.json` and
 `rustra codegen` renders every TS surface from it. The config is `unikit.json`
@@ -208,14 +213,10 @@ Generated host entrypoints own the connection, so no transport setup remains in
 product code. All of the following call the same Rust `addNumbers` command.
 
 ```ts
-import { addNumbers, unikit } from './generated/node.js';
+import { addNumbers } from './generated/node.js';
 
-try {
-  const { value } = await addNumbers({ a: 20, b: 22 });
-  console.log(value);
-} finally {
-  unikit.dispose();
-}
+const results = await Promise.all([addNumbers({ a: 20, b: 22 }), addNumbers({ a: 1, b: 2 })]);
+console.log(results);
 ```
 
 For a fresh process per call without events, use `"node": {}`. For direct control over the transport, use `createNodeLoopTransport` or N-API Frame. Working code lives in

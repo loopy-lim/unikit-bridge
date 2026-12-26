@@ -1842,7 +1842,9 @@ test('init scaffold has a real shared package and executable codegen bin', () =>
   assert.match(files.generateRs, /schema\.json/);
   assert.doesNotMatch(files.generateRs, /write_schema_to_dir|write_to_dir/);
   assert.match(files.mainRs, /__unikit_contract/);
-  assert.match(files.appTs, /generated\/node\.js/);
+  assert.match(files.appTs, /generated\/index\.js/);
+  assert.match(files.libRs, /unikit::export_scope!\(\);/);
+  assert.match(files.libRs, /\.exports\(\)\.build\(\)/);
   assert.doesNotMatch(files.generateRs, /see src\/main\.rs/);
   // 최소 템플릿 — $schema 참조 + schema/output + 감지된 호스트 섹션만.
   // codegen/node 바이너리는 CLI 폴백 선택(selectCodegenBinary)이 scaffold 레이아웃에서 정답을 고른다.

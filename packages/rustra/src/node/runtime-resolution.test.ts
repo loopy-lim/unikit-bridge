@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+import { noticePath, revisionOf } from '../dev-session.js';
 import {
   UnikitCommandError,
   createNodeBootstrap,
@@ -28,6 +38,99 @@ function executable(path: string) {
   );
   chmodSync(path, 0o755);
 }
+
+void processTest(
+  'one-shot clients block changed binaries and join a later compatible dev session',
+  async () => {
+    const root = mkdtempSync(join(tmpdir(), 'unikit-late-dev-'));
+    mkdirSync(join(root, 'debug'));
+    const binary = join(root, 'debug', 'host');
+    const bootstrap = createNodeBootstrap({ commandCandidates: [binary], contractHash: 'v1' });
+    function build(hash: string, value: string) {
+      writeFileSync(
+        binary,
+        `#!${process.execPath}\nlet data='';process.stdin.on('data', x=>data+=x);process.stdin.on('end',()=>console.log(JSON.stringify({ok:true,result:JSON.parse(data).command==='__unikit_contract'?'${hash}':'${value}'})));\n`,
+        { mode: 0o755 },
+      );
+    }
+    try {
+      build('v1', 'first');
+      const first = await bootstrap.ready();
+      assert.equal(await first.invoke('get'), 'first');
+      build('v2', 'wrong version');
+      await assert.rejects(first.invoke('write'), /binary changed after verification/);
+      build('v1', 'replacement');
+      writeFileSync(
+        noticePath(binary),
+        JSON.stringify({ hash: 'v1', revision: revisionOf(binary), pid: process.pid }),
+      );
+      const deadline = Date.now() + 3500;
+      while ((await bootstrap.ready()) === first && Date.now() < deadline) await delay(50);
+      assert.equal(await (await bootstrap.ready()).invoke('get'), 'replacement');
+    } finally {
+      bootstrap.dispose();
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
+for (const command of ['./host', 'host']) {
+  void processTest(
+    `verified one-shot command ${command} rejects replacements in the child cwd`,
+    async () => {
+      const cwd = mkdtempSync(join(tmpdir(), 'unikit-verified-'));
+      const binary = join(cwd, 'host');
+      writeFileSync(
+        binary,
+        `#!${process.execPath}\nprocess.stdin.resume();process.stdin.on('end',()=>console.log('{"ok":true,"result":"v1"}'));`,
+        { mode: 0o755 },
+      );
+      const bootstrap = createNodeBootstrap({
+        command,
+        contractHash: 'v1',
+        spawnOptions: { cwd, env: { ...process.env, PATH: cwd } },
+      });
+      try {
+        const engine = await bootstrap.ready();
+        executable(binary);
+        await assert.rejects(engine.invoke('write'), /binary changed after verification/);
+      } finally {
+        bootstrap.dispose();
+        rmSync(cwd, { recursive: true, force: true });
+      }
+    },
+  );
+}
+
+void processTest(
+  'a dev build restores failed readiness without replaying the first command',
+  async () => {
+    const root = mkdtempSync(join(tmpdir(), 'unikit-recover-'));
+    const binary = join(root, 'debug', 'host');
+    const bootstrap = createNodeBootstrap({ commandCandidates: [binary], contractHash: 'v1' });
+    try {
+      const { invoke } = await import('../types/index.js');
+      await assert.rejects(invoke('write'), /No Unikit Node runtime/);
+      mkdirSync(join(root, 'debug'));
+      writeFileSync(
+        binary,
+        `#!${process.execPath}\nconst fs=require('node:fs');let data='';process.stdin.on('data',x=>data+=x);process.stdin.on('end',()=>{fs.appendFileSync(${JSON.stringify(join(root, 'calls'))},JSON.parse(data).command);console.log('{"ok":true,"result":"v1"}');});`,
+        { mode: 0o755 },
+      );
+      writeFileSync(
+        noticePath(binary),
+        JSON.stringify({ hash: 'v1', revision: revisionOf(binary), pid: process.pid }),
+      );
+      const deadline = Date.now() + 3500;
+      while (bootstrap.state !== 'ready' && Date.now() < deadline) await delay(50);
+      assert.equal(bootstrap.state, 'ready');
+      assert.equal(readFileSync(join(root, 'calls'), 'utf8'), '__unikit_contract');
+    } finally {
+      bootstrap.dispose();
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
 
 for (const kind of ['string', 'URL'] as const) {
   void processTest(

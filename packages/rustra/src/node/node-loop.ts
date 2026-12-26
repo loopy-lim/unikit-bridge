@@ -1,10 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import {
-  UnikitCommandError,
-  isUnikitDebugEnabled,
-  parseUnikitErrorString,
-  UnikitErrorCode,
-} from '../types/index.js';
+import { UnikitCommandError, isUnikitDebugEnabled, UnikitErrorCode } from '../types/index.js';
+import { createNdjsonSession } from './node-ndjson-session.js';
 import type { HandshakeFrame, LoopResponseFrame, NodeLoopTransport } from './node-loop-contract.js';
 export type { NodeLoopTransport } from './node-loop-contract.js';
 import type { NodeLoopBinaryCodecs } from './node-binary-framing.js';
@@ -46,14 +42,7 @@ export function createNodeLoopTransport(options: {
   const binaryCodecs = options.codecs;
   let child: ChildProcessWithoutNullStreams | null = null;
   let disposed = false;
-  const pending = new Map<
-    number,
-    {
-      resolve: (frame: LoopResponseFrame) => void;
-      reject: (error: UnikitCommandError) => void;
-      handshake: boolean;
-    }
-  >();
+  let ndjson: ReturnType<typeof createNdjsonSession> | undefined;
   let nextId = 1;
   let handshakeSettled: Promise<void> | undefined;
   // ── NDJSON 실패 라인·stderr 진단 상태 (transport 인스턴스 라이프사이클) ──
@@ -110,6 +99,8 @@ export function createNodeLoopTransport(options: {
       proc.kill();
       throw new UnikitCommandError('transport.error', 'stdio unavailable', true);
     }
+    const requests = createNdjsonSession(child, !binaryCodecs);
+    ndjson = requests;
     proc.stdout.on('data', (chunk: Buffer) => {
       if (child !== proc) return;
       if (mode === 'binary') {
@@ -156,31 +147,12 @@ export function createNodeLoopTransport(options: {
           recordUnparsedLine(line, unparsed);
           continue;
         }
-        const waiter = pending.get(frame.id);
-        if (!waiter) continue;
-        pending.delete(frame.id);
-        if (typeof frame.ok !== 'boolean') {
-          waiter.reject(
-            new UnikitCommandError(
-              'invoke.malformed',
-              'Runtime response is missing a boolean ok field',
-            ),
-          );
-          continue;
-        }
-        if (waiter.handshake && frame.ok) {
+        if (requests.accept(frame)) {
           const hello = frame as HandshakeFrame;
           mode = hello.binary === true ? 'binary' : 'ndjson';
           pushCapable = mode === 'binary' && hello.events === 'push';
           channelBytesCapable = mode === 'binary' && hello.channelBytes === true;
         }
-        if (frame.ok) waiter.resolve(frame);
-        else if (frame.error == null || typeof frame.error === 'string')
-          waiter.reject(parseUnikitErrorString(frame.error ?? 'invoke failed'));
-        else
-          waiter.reject(
-            new UnikitCommandError('invoke.malformed', 'Runtime error field must be a string'),
-          );
         if (mode === 'binary') {
           if (offset < chunk.length) session.onChunk(chunk.subarray(offset));
           break;
@@ -201,8 +173,8 @@ export function createNodeLoopTransport(options: {
       mode = 'ndjson';
       pushCapable = false;
       channelBytesCapable = false;
-      for (const waiter of pending.values()) waiter.reject(error);
-      pending.clear();
+      requests.rejectAll(error);
+      ndjson = undefined;
       session.rejectAll(error);
       fragments.length = 0;
       unparsed.buffer.length = 0;
@@ -226,26 +198,19 @@ export function createNodeLoopTransport(options: {
     return child;
   };
 
-  const write = (payload: Record<string, unknown>): Promise<LoopResponseFrame> =>
-    new Promise((resolve, reject) => {
+  const write = (
+    payload: { command: string; args: unknown; events?: string },
+    allowBatch = false,
+  ): Promise<LoopResponseFrame> => {
+    try {
       const id = nextId++;
-      const line = `${JSON.stringify({ id, ...payload })}\n`;
-      let proc: ChildProcessWithoutNullStreams;
-      try {
-        proc = ensureProcess();
-      } catch (error) {
-        // 거절 사유는 항상 Error 계열로 고정한다(non-Error 투기 방지).
-        reject(error instanceof Error ? error : new Error(String(error)));
-        return;
-      }
-      pending.set(id, { resolve, reject, handshake: payload.command === '__hello' });
-      proc.stdin.write(line, (error) => {
-        if (error) {
-          pending.delete(id);
-          reject(new UnikitCommandError('transport.error', `write failed: ${String(error)}`, true));
-        }
-      });
-    });
+      const line = JSON.stringify({ id, ...payload });
+      ensureProcess();
+      return ndjson!.write(id, payload.command, line, allowBatch);
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  };
 
   const handshake = async (): Promise<void> => {
     // codecs 가 주어지면 첫 줄로 __hello 를 보내 capability 를 협상한다.
@@ -293,7 +258,7 @@ export function createNodeLoopTransport(options: {
     name === '__createChannel' || name === '__createChannelBytes' || name === '__dropChannel';
 
   return {
-    invoke(command, args) {
+    invoke(command, args, options) {
       if (disposed) return prepare();
       // 채널은 바이너리 모드 전용 — 콜백 함수 값은 NDJSON 라인으로 전송 불가.
       // 조용한 command.not_found 대신 명확한 계약 에러로 loud-fail 한다.
@@ -323,7 +288,10 @@ export function createNodeLoopTransport(options: {
           );
         });
       }
-      return write({ command, args: args === undefined ? {} : args }).then((frame) => frame.result);
+      return write(
+        { command, args: args === undefined ? {} : args },
+        !options?.signal && options?.timeoutMs === undefined,
+      ).then((frame) => frame.result);
     },
     async drainEvents() {
       await prepare();
@@ -342,8 +310,8 @@ export function createNodeLoopTransport(options: {
         'transport.unavailable',
         'Node loop transport was disposed',
       );
-      for (const waiter of pending.values()) waiter.reject(error);
-      pending.clear();
+      ndjson?.rejectAll(error);
+      ndjson = undefined;
       session.rejectAll(error);
       if (child && child.exitCode === null) {
         child.stdin.end();
@@ -376,17 +344,13 @@ export function createNodeLoopTransport(options: {
       return session.onChannelBytesFrame(handler);
     },
     async drain(timeoutMs = 5_000) {
-      // pending(NDJSON id 상관) + session.inFlight(바이너리 프레임 대기) =
-      // in-flight 전체.
-      const settle = (): boolean => pending.size === 0 && session.inFlight === 0;
-      if (settle()) return;
+      const inFlight = () => (ndjson?.inFlight ?? 0) + session.inFlight;
+      if (!inFlight()) return;
       const deadline = Date.now() + timeoutMs;
-      while (!settle()) {
+      while (inFlight()) {
         if (Date.now() > deadline) {
           console.error(
-            `[node] drain timeout after ${timeoutMs}ms with ${
-              pending.size + session.inFlight
-            } in-flight invocation(s); proceeding anyway`,
+            `[node] drain timeout after ${timeoutMs}ms with ${inFlight()} in-flight invocation(s); proceeding anyway`,
           );
           return;
         }

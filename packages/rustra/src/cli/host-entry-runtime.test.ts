@@ -15,6 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateBunEntryTs, generateNodeEntryTs } from './init-entries.js';
 import ts from 'typescript';
+import { universalEntries } from './universal-entry.js';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 
@@ -31,6 +32,44 @@ function project() {
   );
   return root;
 }
+
+test('the universal entry loads only the selected platform and Metro has its own entry', () => {
+  const root = project();
+  try {
+    const target = { targetDirectoryUrl: '../target/', targetName: 'test' };
+    const entries = universalEntries(
+      { appRoot: root, node: target, bun: target, tauri: true },
+      true,
+    );
+    assert.equal(entries.get('index.native.ts'), "export * from './react-native.js';\n");
+    writeFileSync(join(root, 'generated/index.js'), compileEntry(entries.get('index.ts')!));
+    for (const host of ['node', 'bun', 'tauri']) {
+      writeFileSync(
+        join(root, `generated/${host}.js`),
+        `if(globalThis.selected) throw Error('multiple bootstraps'); export const unikit=globalThis.selected='${host}';`,
+      );
+    }
+    for (const [host, setup] of [
+      ['node', ''],
+      ['bun', 'globalThis.Bun = {};'],
+      ['tauri', 'globalThis.__TAURI__ = {}; globalThis.Bun = {};'],
+    ]) {
+      const result = spawnSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          `${setup} const {unikit} = await import('./generated/index.js'); console.log(unikit);`,
+        ],
+        { cwd: root, encoding: 'utf8' },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), host);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('the generated Node event entry invokes and subscribes on one persistent runtime', () => {
   const root = project();

@@ -57,6 +57,12 @@ Every host exposes the same `{ handle, close() }` contract; only the issuer (tra
 
 ## invokeBatch semantics
 
+Ordinary generated calls made together can share a crossing without `.batch()`. Each promise keeps its own result or error. Use `Promise.allSettled()` to inspect every outcome. Calls separated by `await`, calls with cancellation or timeout options, and reserved `__` commands travel individually. An unsupported host keeps the existing dispatch path. A failed group is never replayed.
+
+- Bun FFI, React Native JSI and Tauri group up to 64 calls before the next microtask flush. Eligible inputs are small scalars or flat records and arrays of scalars. Bun and React Native require synchronous generated codecs and exclude dedicated byte routes. Bun also requires `unikit_ffi_invoke_frame_batch` and frames of at most 256 bytes. React Native requires `invokeTypedBatchSettledById` and a matching typed codec. Rebuild the Rust library or native app to pick up the new entry points.
+- Generated Tauri clients ask for capabilities during strict contract verification. Only a verified host advertising `autoBatch: "settled-v1"` receives automatic `unikit_dispatch_batch` calls. A hash-only reply, `warn` or `off` keeps ordinary calls separate.
+
+- Node `serve` hosts advertising `autoBatch: "settled-v1"` accept `__unikit_batch_settled`. The NDJSON client groups up to 256 ordinary calls before the next microtask flush. Each serialized frame must fit in 256 UTF-16 code units. Large frames, potential surrogate escapes or large numeric exponents, `__` commands, signals and timeouts flush earlier calls and travel separately. Each entry keeps its ID, result or error. The host runs all entries in order and replies after the group completes. The client never retries a failed batch. An `invoke-v1` advertisement alone does not enable automatic batching.
 - Every adapter exposes a Promise-based `invokeBatch`. When a Node `serve` host advertises `batch: "invoke-v1"` via `__unikit_capabilities`, `engine.supports.batch` is `single-crossing`. `__unikit_batch` accepts an array of `{ command, args }`, runs all entries in order and returns an array of results or the first error. There is no rollback. Older hosts, commands beginning with `__`, and per-entry signals or deadlines passed to the engine use the per-entry path.
 - Bun/RN JSON run each entry through the common `invoke` and preserve order. Tauri uses one IPC wire batch, falling back to per-entry invocation when cancellation or timeout options require it. The Frame engine bundles supported static commands into a single native crossing.
 - Static commands without a signal → single JSI crossing (`invokeTypedBatchById` preferred).
@@ -71,7 +77,7 @@ Every host exposes the same `{ handle, close() }` contract; only the issuer (tra
 
 | Package                 | Manifest version |
 | ----------------------- | ---------------- |
-| Rust workspace crates   | 0.13.0           |
+| Rust workspace crates   | 0.13.1           |
 | `@unikit-bridge/rustra` | 0.15.0           |
 
 <!-- release:versions:end -->
@@ -255,7 +261,9 @@ emulators/simulator — not yet on physical devices. Full hex transcripts:
 > [plans/2026-09-09-native-hot-core-design.md](dev/plans/2026-09-09-native-hot-core-design.md).
 > The section is preserved as a decision record.
 
-## Hot-swap follow-up (Task A1): process-internal reset selected — dlopen swap NOT adopted
+## Development reload and the original reset design
+
+With this checkout, `rustra dev --config unikit.json` publishes successful debug builds to generated Node and Bun clients. Bun loads each replacement from a uniquely named copy to avoid reusing a cached library image. Contract changes require an app restart. The earlier decision below still describes manual reload outside a live development session.
 
 Task A1 (dev-loop reload orchestration, 2026-08-31) adopted the
 **process-internal engine reset** as the primary mechanism, per the A0 verdict.

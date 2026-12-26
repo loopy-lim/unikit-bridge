@@ -50,11 +50,19 @@ fn invoke_response(package: &unikit_bridge::Package, input: &str) -> Value {
             return response;
         }
     };
-    let mut response = match handle_request(package, &mut request) {
-        Ok(response) => response,
-        Err(error) => error_response(error),
-    };
+    let result = handle_request(package, &mut request);
+    correlated_response(&request, result)
+}
+
+fn correlated_response(request: &Value, result: unikit_bridge::Result<Value>) -> Value {
+    let mut response = result.unwrap_or_else(error_response);
     if let Some(id) = request.get("id") { response["id"] = id.clone(); }
+    response
+}
+
+fn success_response(value: Value) -> Value {
+    let mut response = json!({ "ok": true });
+    response["result"] = value;
     response
 }
 
@@ -70,7 +78,9 @@ fn handle_request(package: &unikit_bridge::Package, request: &mut Value) -> unik
         return Ok(json!({ "ok": true, "result": package.generate_typescript()?.contract_hash }));
     }
     if command == "__unikit_capabilities" {
-        return Ok(json!({ "ok": true, "result": { "events": "polling", "batch": "invoke-v1" } }));
+        return Ok(json!({ "ok": true, "result": {
+            "events": "polling", "batch": "invoke-v1", "autoBatch": "settled-v1"
+        } }));
     }
     if command == "__drainEvents" {
         let events: Vec<Value> = package.event_bus().take_pending_events().into_iter().map(|event| {
@@ -79,13 +89,19 @@ fn handle_request(package: &unikit_bridge::Package, request: &mut Value) -> unik
         }).collect();
         return Ok(json!({ "ok": true, "events": events }));
     }
-    let result = if command == "__unikit_batch" {
+    let settled = command == "__unikit_batch_settled";
+    let result = if settled || command == "__unikit_batch" {
         let entries = request.get_mut("args").and_then(Value::as_array_mut)
             .ok_or_else(|| unikit_bridge::UnikitError::invalid_args("expected batch entries"))?;
         let mut results = Vec::with_capacity(entries.len());
         let mut first_error = None;
         for entry in entries {
-            match invoke_command(package, entry) {
+            let outcome = invoke_command(package, entry);
+            if settled {
+                results.push(correlated_response(entry, outcome.map(success_response)));
+                continue;
+            }
+            match outcome {
                 Ok(value) => results.push(value),
                 Err(error) => { first_error.get_or_insert(error); }
             }
@@ -95,9 +111,7 @@ fn handle_request(package: &unikit_bridge::Package, request: &mut Value) -> unik
     } else {
         invoke_command(package, request)?
     };
-    let mut response = json!({ "ok": true });
-    response["result"] = result;
-    Ok(response)
+    Ok(success_response(result))
 }
 
 fn invoke_command(package: &unikit_bridge::Package, request: &mut Value) -> unikit_bridge::Result<Value> {

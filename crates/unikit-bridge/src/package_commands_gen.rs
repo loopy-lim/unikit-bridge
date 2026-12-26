@@ -126,7 +126,8 @@ impl Package {
                 };
             set_codegen_command_context(name);
             if let Some(desc) = command.description.as_deref() {
-                output.push_str(&format!("/**\n * {}\n */\n", desc.replace('\n', "\n * ")));
+                let escaped = desc.replace("*/", "*\\/").replace('\n', "\n * ");
+                output.push_str(&format!("/**\n * {escaped}\n */\n"));
             }
             let function_name = command_function_name(name);
             let properties = |input: &str| {
@@ -176,6 +177,15 @@ impl Package {
                 };
                 output.push_str(&format!("export function {function_name}({}): Promise<{out_type}> {{\n  return invokeGenerated<{out_type}>({}, '{name}', {payload}, options){normalize};\n}}\n", params.join(", "), command.command_id));
                 output.push_str(&properties(&batch_type));
+                if command.query {
+                    output.push_str(&format!("{function_name}.query = true as const;\n"));
+                }
+                let mapper = match arity {
+                    0 => "(_input: void) => null".to_string(),
+                    1 => format!("({}) => [arg0]", params[0]),
+                    _ => format!("(input: {batch_type}) => input"),
+                };
+                output.push_str(&format!("{function_name}.toArgs = {mapper};\n\n"));
                 continue;
             }
             if command.input_type == "()" {

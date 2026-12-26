@@ -53,6 +53,7 @@ import {
   type EngineSupports,
 } from '../types/index.js';
 import { createTauriContractVerifier } from './tauri-contract.js';
+import { createAutoBatch, individual, snapshotSmallInput } from '../types/auto-batch.js';
 
 /**
  * Tauri의 IPC invoke 함수 타입입니다.
@@ -151,57 +152,65 @@ function createTauriEngineDetails(options: TauriEngineOptions) {
   const ready = createTauriContractVerifier(tauriInvoke, options);
   const verifyBeforeInvoke =
     options.contractHash !== undefined && options.contractVerification !== 'off';
+  const single = ({ command, args }: BatchEntry) =>
+    tauriInvoke('unikit_dispatch', { command, args });
+  const batch = async (entries: BatchEntry[]): Promise<unknown[]> => {
+    const responses = await tauriInvoke('unikit_dispatch_batch', {
+      requests: entries.map(({ command, args = {} }) => ({ command, args })),
+    });
+    if (!Array.isArray(responses)) {
+      throw new UnikitCommandError(
+        UnikitErrorCode.InvokeMalformed,
+        'Invalid Tauri batch response: expected an array of response envelopes',
+      );
+    }
+    return responses as unknown[];
+  };
+  const unwrap = (value: unknown, entry: BatchEntry | undefined, index: number) => {
+    const response = value as { ok?: unknown; result?: unknown; error?: unknown };
+    if (
+      typeof response !== 'object' ||
+      response === null ||
+      typeof response.ok !== 'boolean' ||
+      !Object.prototype.hasOwnProperty.call(response, response.ok ? 'result' : 'error')
+    ) {
+      throw new UnikitCommandError(
+        UnikitErrorCode.InvokeMalformed,
+        `Invalid Tauri batch response envelope at entry ${index}`,
+      );
+    }
+    if (response.ok) return response.result;
+    throw normalizeUnikitError(
+      response.error ?? {
+        code: 'invoke.failed',
+        message: `batch entry ${entry?.command ?? index} failed without an error payload`,
+      },
+    );
+  };
+  const auto =
+    verifyBeforeInvoke && options.contractVerification !== 'warn'
+      ? createAutoBatch(single, batch, unwrap)
+      : undefined;
   const engine = createJsonEngine(
     {
-      invoke: (command, args) =>
-        verifyBeforeInvoke
-          ? ready().then(() => tauriInvoke('unikit_dispatch', { command, args }))
-          : tauriInvoke('unikit_dispatch', { command, args }),
-      // 트랙 E2 — N 개 명령을 `unikit_dispatch_batch` 한 번의 IPC 횡단으로
-      // 실행한다. Rust 측은 항목별 ok/error 로 응답하므로(fail-fast 아님)
-      // 실패 항목만 UnikitCommandError 로 재구성해 reject 한다.
-      invokeBatch: async <T>(entries: BatchEntry[]): Promise<T[]> => {
+      invoke(command, args, options) {
+        const snapshot =
+          auto && !options?.signal && options?.timeoutMs === undefined && !command.startsWith('__')
+            ? snapshotSmallInput(args)
+            : individual;
+        const dispatch = (supportsBatch: boolean) => {
+          if (auto && supportsBatch && snapshot !== individual)
+            return auto.enqueue({ command, args: snapshot });
+          auto?.flush();
+          return single({ command, args });
+        };
+        return verifyBeforeInvoke ? ready().then(dispatch) : dispatch(false);
+      },
+      async invokeBatch(entries) {
         if (verifyBeforeInvoke) await ready();
-        // IPC 응답은 unknown — 항목 봉투 형태로 좁힌 뒤 검증한다.
-        const responses = (await tauriInvoke('unikit_dispatch_batch', {
-          requests: entries.map((entry) => ({
-            command: entry.command,
-            args: entry.args === undefined ? {} : entry.args,
-          })),
-        })) as unknown[];
-        if (!Array.isArray(responses)) {
-          throw new UnikitCommandError(
-            UnikitErrorCode.InvokeMalformed,
-            'Invalid Tauri batch response: expected an array of response envelopes',
-          );
-        }
-        return Promise.all(
-          responses.map((rawEnvelope, index) => {
-            const response = rawEnvelope as {
-              ok?: unknown;
-              result?: unknown;
-              error?: unknown;
-            };
-            if (
-              typeof response !== 'object' ||
-              response === null ||
-              typeof response.ok !== 'boolean' ||
-              !Object.prototype.hasOwnProperty.call(response, response.ok ? 'result' : 'error')
-            ) {
-              throw new UnikitCommandError(
-                UnikitErrorCode.InvokeMalformed,
-                `Invalid Tauri batch response envelope at entry ${index}`,
-              );
-            }
-            if (response.ok) return response.result as T;
-            throw normalizeUnikitError(
-              response.error ?? {
-                code: 'invoke.failed',
-                message: `batch entry ${entries[index]?.command ?? index} failed without an error payload`,
-              },
-            );
-          }),
-        );
+        auto?.flush();
+        const responses = await batch(entries);
+        return responses.map((value, i) => unwrap(value, entries[i], i));
       },
     },
     (args) => (args === undefined ? {} : args),

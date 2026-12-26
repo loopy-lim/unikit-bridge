@@ -24,7 +24,8 @@ import { runLegacyDev } from './legacy-dev.js';
 import { withDevGeneratedInputExclusions } from './dev-generated-inputs.js';
 import { createParityGate } from './parity-gate.js';
 import { readFile } from 'node:fs/promises';
-import { isAbortedOperation, spawnInherit } from './process.js';
+import { isAbortedOperation } from './process.js';
+import { buildDevRuntime, createDevPublication } from './dev-runtime.js';
 
 export { createWatchLoop, createReloadHooks } from './watch.js';
 export type { WatchLoop } from './watch.js';
@@ -51,8 +52,8 @@ export interface DevOptions {
  * Watch handle returned by `runDev`/`runConfigDev` with the engine-reload hook.
  * The callback contract: invoked AFTER codegen and the configured native runtime
  * builds complete successfully, and BEFORE the loop idles again. A failed runtime
- * build can leave updated generated files beside the last good binary, but never
- * emits reload. The host drains its own in-flight invocations, then re-initializes
+ * build does not publish a new TypeScript client or a reload notice.
+ * The host drains its own in-flight invocations, then re-initializes
  * its engine. Errors from the
  * callback are logged (`[dev] reload failed: …`) and never kill the loop.
  *
@@ -74,7 +75,11 @@ export function parseDevArgs(args: string[]): DevOptions {
   });
   return {
     ...(parsed.flags.has('help') ? { help: true } : {}),
-    configPath: parsed.values.get('config'),
+    configPath:
+      parsed.values.get('config') ??
+      (!parsed.values.has('backend') && !parsed.values.has('app') && existsSync('unikit.json')
+        ? 'unikit.json'
+        : undefined),
     backendDir: parsed.values.get('backend') ?? 'backend',
     appDir: parsed.values.get('app') ?? 'app',
     inspect: parsed.flags.has('inspect'),
@@ -132,6 +137,11 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
   let gateKey = '';
   let gateArmed = false;
   const reload = createReloadHooks();
+  const publication = createDevPublication(configPath, (reason) => {
+    if (disposed || regenerating) return;
+    lastSuccessfulFingerprint = undefined;
+    loop.schedule(`repair: ${reason}`);
+  });
 
   function subscribe(): void {
     for (const watch of subscriptions) watch.dispose();
@@ -267,35 +277,14 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
         // fingerprint. Only the success path below may establish a new cache.
         lastSuccessfulFingerprint = undefined;
         const { runCodegen } = await import('./cli-codegen.js');
-        await runCodegen(['--config', configPath], { signal: cancellation.signal });
+        await runCodegen(['--config', configPath], {
+          signal: cancellation.signal,
+          beforeGenerate: config.nativeBuilds.length
+            ? () => buildDevRuntime(config, cancellation.signal)
+            : undefined,
+        });
         if (disposed) return;
         lastGeneratedSchema = readSchemaSnapshot(config.schemaPath);
-        // cargo run --bin generate does not relink Node's invoke binary or Bun's
-        // cdylib. Announcing reload before this build silently runs old code when
-        // the implementation changes without changing its contract hash.
-        await config.nativeBuilds.reduce(
-          (previous, build) =>
-            previous.then(() =>
-              disposed
-                ? undefined
-                : spawnInherit(
-                    'cargo',
-                    [
-                      'build',
-                      '--manifest-path',
-                      build.manifestPath,
-                      '--package',
-                      build.packageName,
-                    ],
-                    build.cwd ?? config.root,
-                    {
-                      signal: cancellation.signal,
-                      progressLabel: `Dev runtime (${build.packageName})`,
-                    },
-                  ),
-            ),
-          Promise.resolve(),
-        );
         if (disposed) return;
         if (config.devWasm) {
           const artifact = await buildWasmEngine(config.devWasm, cancellation.signal);
@@ -363,6 +352,8 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
       // Replacing subscriptions must not swallow edits between the last poll
       // and publication. A new watcher starts at the current disk snapshot.
       if (editedDuringBuild) loop.schedule('Rust inputs changed during build');
+      if (!skippedCargoStage && lastGeneratedSchema && !editedDuringBuild)
+        publication.publish(config, lastGeneratedSchema);
       log(`[dev] ${new Date().toLocaleTimeString()} regenerated`);
       if (inspect) inspectHint();
       await reload.emitReload(reason);
@@ -385,6 +376,7 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
     dispose() {
       disposed = true;
       cancellation.abort();
+      publication.dispose();
       const drained = loop.dispose();
       configWatch.dispose();
       for (const watch of subscriptions) watch.dispose();

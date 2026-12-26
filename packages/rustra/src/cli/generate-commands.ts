@@ -195,6 +195,14 @@ export function generateCommandsTs(schema: PackageSchema): string {
         `  return invokeGenerated<${outType}>(${command.commandId}, '${command.name}', ${payload}, options)${normalize};\n` +
         `}\n` +
         properties(args.length ? `readonly [${params.join(', ')}]` : 'null');
+      const mapper =
+        params.length === 0
+          ? '(_input: void) => null'
+          : params.length === 1
+            ? `(${params[0]}) => [arg0]`
+            : `(input: readonly [${params.join(', ')}]) => input`;
+      if (command.query === true) output += `${fnName}.query = true as const;\n`;
+      output += `${fnName}.toArgs = ${mapper};\n\n`;
       continue;
     }
     if (command.inputType === '()') {

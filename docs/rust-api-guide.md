@@ -972,6 +972,8 @@ export function add(arg0: number, arg1: number, options?: InvokeOptions): Promis
 add.commandId = 'add';
 add.batch = createGeneratedBatch<readonly [arg0: number, arg1: number], number>('add');
 
+add.toArgs = (input: readonly [arg0: number, arg1: number]) => input;
+
 export const addNumbers = createGeneratedFields2<AddNumbersInput, AddNumbersOutput>(1, 'addNumbers', "a", "b", 'addNumbers');
 
 export const benchAdd = createGeneratedFields2<BenchAddInput, BenchAddOutput>(23, 'benchAdd', "a", "b", 'benchAdd');
@@ -1030,6 +1032,8 @@ export function greetPerson(arg0: string, options?: InvokeOptions): Promise<stri
 greetPerson.commandId = 'greetPerson';
 greetPerson.batch = createGeneratedBatch<readonly [arg0: string], string>('greetPerson');
 
+greetPerson.toArgs = (arg0: string) => [arg0];
+
 export const isEven = createGeneratedFields1<IsEvenInput, IsEvenOutput>(3, 'isEven', "n", 'isEven');
 
 export function kindEcho(input: KindEchoInput, options?: InvokeOptions): Promise<KindEchoOutput> {
@@ -1080,17 +1084,23 @@ export function readRemembered(options?: InvokeOptions): Promise<number> {
 readRemembered.commandId = 'readRemembered';
 readRemembered.batch = createGeneratedBatch<null, number>('readRemembered');
 
+readRemembered.toArgs = (_input: void) => null;
+
 export function remember(arg0: number, options?: InvokeOptions): Promise<void> {
   return invokeGenerated<void>(42, 'remember', [arg0], options).then(() => undefined);
 }
 remember.commandId = 'remember';
 remember.batch = createGeneratedBatch<readonly [arg0: number], void>('remember', () => undefined);
 
+remember.toArgs = (arg0: number) => [arg0];
+
 export function reset(options?: InvokeOptions): Promise<void> {
   return invokeGenerated<void>(44, 'reset', null, options).then(() => undefined);
 }
 reset.commandId = 'reset';
 reset.batch = createGeneratedBatch<null, void>('reset', () => undefined);
+
+reset.toArgs = (_input: void) => null;
 
 export const resourceClose = createGeneratedFields1<ResourceCloseInput, ResourceCloseOutput>(22, 'resourceClose', "handle", 'resourceClose');
 
@@ -1113,6 +1123,8 @@ export function safeDivide(arg0: number, arg1: number, options?: InvokeOptions):
 }
 safeDivide.commandId = 'safeDivide';
 safeDivide.batch = createGeneratedBatch<readonly [arg0: number, arg1: number], number>('safeDivide');
+
+safeDivide.toArgs = (input: readonly [arg0: number, arg1: number]) => input;
 
 /**
  * HashMap<String, i64>(동적 맵) — count + (key,value)* 와이어 고정.

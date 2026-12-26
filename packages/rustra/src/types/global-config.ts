@@ -44,9 +44,17 @@ export function getEngineRegistrationToken(): symbol | undefined {
   return runtime.engineRegistration;
 }
 
+const registrationListeners = new Set<() => void>();
+
+export function subscribeEngineRegistration(listener: () => void): () => void {
+  registrationListeners.add(listener);
+  return () => registrationListeners.delete(listener);
+}
+
 function claimRegistration(): EngineRegistration {
   const token = Symbol('engine registration');
   runtime.engineRegistration = token;
+  for (const notify of registrationListeners) notify();
   const isCurrent = () => runtime.engineRegistration === token;
   return Object.assign(
     () => {
@@ -58,6 +66,7 @@ function claimRegistration(): EngineRegistration {
       runtime.engineOwnerId = undefined;
       runtime.engineRegistration = undefined;
       resetConfiguredRoutes();
+      for (const notify of registrationListeners) notify();
     },
     { isCurrent },
   );

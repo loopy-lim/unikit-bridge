@@ -84,6 +84,7 @@ static void installTestAPI(jsi::Runtime& rt) {
   unikit_bridge::UnikitHostObject factory(rt);
   rt.global().setProperty(rt, "__bind", factory.getFunction(rt, jsi::PropNameID::forAscii(rt, "bindSyncCommand")));
   rt.global().setProperty(rt, "__scalarBatch", factory.getFunction(rt, jsi::PropNameID::forAscii(rt, "invokeTypedScalarBatch")));
+  rt.global().setProperty(rt, "__settled", factory.getFunction(rt, jsi::PropNameID::forAscii(rt, "invokeTypedBatchSettledById")));
   rt.global().setProperty(rt, "__capabilities", factory.getFunction(rt, jsi::PropNameID::forAscii(rt, "getCodecCapabilities")));
   rt.global().setProperty(rt, "__hash", jsi::String::createFromAscii(rt, unikit_bridge::generated::compiled_contract_hash()));
   host(rt, "publish", 1, [](auto&, const auto&, const auto* a, size_t) { publish(static_cast<int>(a[0].asNumber())); return jsi::Value(); });
@@ -241,6 +242,22 @@ static void binderTests(jsi::Runtime& rt) {
   )JS");
   run(rt, "compiled identity rejects matching foreign JS and core", R"JS(
     publish(2); rejects(()=>__bind(23,"benchAdd","different",2));
+  )JS");
+  run(rt, "settled batch returns independent results without replay", R"JS(
+    const before = stat(0, 'frames');
+    const results = __settled([23, 65535, 23], [{a:1,b:2}, {}, {a:3,b:4}]);
+    assert(results.length === 3 && results[0].ok && results[0].result.value === 3);
+    assert(!results[1].ok && results[1].error instanceof Error);
+    assert(results[2].ok && results[2].result.value === 7 && stat(0,'frames') === before + 2);
+    mode(0,1);
+    const errors = __settled([23,23], [{a:1,b:2},{a:3,b:4}]);
+    assert(errors.every(item => !item.ok && item.error instanceof Error));
+    assert(stat(0,'frames') === before + 4);
+    const inputs = [0,5,0].map(m => ({get a() {mode(0,m); return 1;}, b:2}));
+    const partial = __settled([23,23,23], inputs);
+    assert(partial[0].ok && partial[0].result.value === 3);
+    assert(!partial[1].ok && partial[1].error instanceof Error);
+    assert(partial[2].ok && partial[2].result.value === 3 && stat(0,'frames') === before + 7);
   )JS");
   run(rt, "scalar batch snapshots references before a getter mutates the source array", R"JS(
     assert((__capabilities(23) & 48) === 48);

@@ -76,6 +76,43 @@ Tauri는 등록 헬퍼와 앱에 추가할 코드를 출력한다. 네이티브 
 setup을 실행한 뒤 기존 플랫폼 명령으로 빌드·실행한다. 준비 완료는
 Simulator·실기기·WebView 런타임 검증을 뜻하지 않는다.
 
+### 기존 앱과 일반 함수
+
+이 기능은 이 저장소의 CLI와 같은 버전의 `unikit-bridge`·`unikit-bridge-macros` 소스(0.13.1)가 필요하다. 문서 앞부분의 기존 배포판에는 포함되어 있지 않다.
+
+```bash
+rustra add --dry-run
+rustra add
+rustra dev
+```
+
+`package.json`이 있는 곳에서 실행한다. `add`는 Node, Bun, React Native/Expo, Tauri를 감지한다. 모호할 때만 `--host`로 선택한다. 파일과 설치 작업을 확인한 뒤 승인한다. 비대화형 승인은 `--yes`, 설치와 빌드를 `rustra setup`으로 미루려면 `--skip-setup`을 쓴다. 앱 진입점과 기존 `dev` 스크립트는 유지하고 `unikit:setup`, `unikit:dev`를 추가한다. Tauri는 출력된 등록 절차를 마치고, React Native는 네이티브 준비 후 앱을 다시 빌드한다.
+
+`add`는 `unikit/src/lib.rs`에 아래 예제를 만든다. `init`으로 시작했다면 `src/lib.rs`에 추가한다.
+
+```rust
+#[unikit::export(query)]
+fn greet(name: String) -> String { format!("Hello, {name}!") }
+```
+
+템플릿에는 크레이트 루트의 `use unikit_bridge as unikit;`과 `unikit::export_scope!();`, `.build()` 앞의 `.exports()`가 들어 있다. 기존 Rust 크레이트라면 한 번만 추가한다. 동기 함수에 소유권을 넘기는 인자 0~12개를 지원한다. 기존 `.command_fn(...)`·`.function(...)`의 ID는 유지되고 Rust 문서 주석은 생성 코드에 반영된다.
+
+```ts
+import { greet } from './generated/index.js';
+import { useUnikit } from '@unikit-bridge/rustra/react';
+
+export function Greeting() {
+  const { data, error } = useUnikit(greet, 'World');
+  return error?.message ?? data ?? '…';
+}
+```
+
+React 밖에서는 `await greet('World')`로 호출한다. Metro 등 디렉터리 경로를 지원하는 번들러는 `./generated`, Node ESM은 `./generated/index.js`에서 가져온다. 플랫폼별 기존 진입점도 그대로 쓸 수 있다. 여러 호스트를 함께 생성하면 Metro는 `index.native.ts`를 선택하고 나머지 공통 진입점은 최상위 await를 사용한다.
+
+읽기 전용 함수에만 `export(query)`를 붙인다. `useUnikit`은 엔진별로 같은 조회를 공유하고 성공한 결과만 최대 256개, 5분간 저장한다. 마지막 구독자가 떠나면 진행 중인 조회를 취소한다. 인자가 여러 개면 튜플로 전달한다. 일반 `#[unikit::export]` 함수는 `execute()`를 호출해야 실행되며 결과를 캐시하지 않는다.
+
+`dev`는 저장 시 다시 빌드하고 누락된 클라이언트 파일이나 오래된 계약을 복구한다. 컴파일 실패 시 마지막 정상 클라이언트를 유지하고, 다음 저장 때 빌드만 재시도한다. 이미 호출한 명령은 재실행하지 않는다. 운영 모드나 런타임 경로 직접 지정이 아니면 Node·Bun은 계약이 같은 디버그 빌드에 자동으로 다시 연결한다. 계약이 바뀌면 앱을 재시작한다. 네이티브 앱 바이너리는 플랫폼별로 다시 빌드해야 한다.
+
 ### 저장소에서 바로 체험하기
 
 Rust·Bun·저장소용 Node.js가 설치되어 있으면 다음 명령을 실행한다.
@@ -826,17 +863,18 @@ export const SCHEMA_VERSION = 1;
 ```
 
 ```ts
-import { echo, unikit } from './generated/node.js';
+import { echo } from './generated/node.js';
 
-try {
-  console.log(await echo({ message: 'hello' }));
-  console.log(await echo.batch([{ message: 'one' }, { message: 'two' }]));
-} finally {
-  unikit.dispose();
-}
+console.log(await echo({ message: 'hello' }));
+const replies = await Promise.all([echo({ message: 'one' }), echo({ message: 'two' })]);
+console.log(replies);
 ```
 
-서버에서는 종료 시에만 `unikit.dispose()`를 호출한다. 이 체크아웃의 CLI와 런타임을 함께 업데이트하고 코드를 다시 생성하면 `addNumbers.batch([{ a: 1, b: 2 }, { a: 3, b: 4 }])`처럼 같은 명령을 여러 입력에 적용할 수 있다. 위치 인자를 받는 함수는 `add.batch([[1, 2], [3, 4]])`처럼 튜플을 넘긴다. 결과는 입력 순서대로 반환된다. 서로 다른 명령이나 항목별 옵션이 필요하면 `const engine = await unikit.ready()` 후 `engine.invokeBatch(entries)`를 사용한다.
+스크립트가 끝날 때 연결을 직접 닫을 필요는 없다. 이벤트를 구독했다면 수신을 마칠 때 구독 해제 함수를 호출한다. 서버에서 Rust 프로세스를 즉시 종료하려면 생성된 모듈에서 `unikit`도 가져와 `unikit.dispose()`를 호출한다.
+
+새 Node 프로젝트에서는 위처럼 `await` 전에 연달아 호출한 작은 요청을 자동으로 묶어 Rust에 한 번에 보낸다. 명령이 달라도 호출 순서를 지키며, 한 호출이 실패해도 나머지는 실행된다. 각 결과를 확인하려면 `Promise.allSettled()`를 쓴다. 순서대로 `await`한 호출, 취소 신호나 타임아웃이 있는 호출은 개별 전송한다. 기존 `serve` 호스트가 자동 배치를 지원하지 않으면 기존 방식으로 동작한다.
+
+**같은 명령을 명시적으로 묶으려면** `await echo.batch([{ message: 'one' }, { message: 'two' }])`를 쓴다. 이 체크아웃의 CLI와 런타임을 함께 업데이트하고 코드를 다시 생성하면 `addNumbers.batch([{ a: 1, b: 2 }, { a: 3, b: 4 }])`처럼 같은 명령을 여러 입력에 적용할 수 있다. 위치 인자를 받는 함수는 `add.batch([[1, 2], [3, 4]])`처럼 튜플을 넘긴다. 결과는 입력 순서대로 반환된다. 서로 다른 명령이나 항목별 옵션이 필요하면 생성된 모듈에서 `unikit`을 가져와 `const engine = await unikit.ready()` 후 `engine.invokeBatch(entries)`를 사용한다.
 
 `(await unikit.ready()).supports?.batch`가 `single-crossing`이면 위 `echo` 배치를 한 번에 전송한다. 구버전 `serve` 호스트는 항목별로 호출한다. 배치가 실패해도 다른 항목의 변경은 남을 수 있다.
 
@@ -938,7 +976,7 @@ await subscribeEvent('progress.tick', console.log);
 const result = await addNumbers({ a: 20, b: 22 });
 ```
 
-Tauri 어댑터는 내부적으로 모든 커맨드를 `unikit_dispatch` 단일 엔드포인트로 멀티플렉싱한다. `createTauriEngine`은 각 커맨드 호출을 `invoke('unikit_dispatch', { command, args })` 형태로 래핑한다.
+Tauri 어댑터는 개별 호출을 `unikit_dispatch`로 보낸다. 업데이트한 Rust 호스트에서는 동시에 들어온 작은 호출을 `unikit_dispatch_batch` 요청 하나로 보낼 수 있다. Bun FFI와 React Native JSI처럼 생성된 클라이언트가 [지원 여부를 자동으로 확인한다](compatibility-matrix.ko.md#invokebatch-시맨틱).
 
 Rust 쪽에서는 `unikit_bridge::tauri_support::register`로 패키지를 Tauri 빌더에 한 줄로 등록한다.
 

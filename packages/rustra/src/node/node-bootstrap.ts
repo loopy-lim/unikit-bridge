@@ -1,7 +1,9 @@
 import { existsSync, statSync } from 'node:fs';
+import { devSession } from '../dev-session.js';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  configure,
   configureLazy,
   disposedBootstrapError,
   ensureConfigured,
@@ -19,7 +21,7 @@ import {
 } from './node-core.js';
 import { subscribeEvent } from './node-events.js';
 import {
-  awaitNodeReadiness,
+  verifyNodeContract,
   createNodePersistentTransport,
   negotiateNodeRuntime,
 } from './node-persistent.js';
@@ -104,17 +106,6 @@ export function resolveNodeRuntime(options: NodeBootstrapOptions): string {
   throw noNodeRuntimeError(options);
 }
 
-/** (A6) Node 계약 불일치 — Bun 구현(frame-engine-contract)과 동일한 fix 안내. */
-function nodeContractMismatchError(nativeHash: string, expectedHash: string): UnikitCommandError {
-  return new UnikitCommandError(
-    'contract.mismatch',
-    `contract hash mismatch: native="${nativeHash.slice(0, 16)}…" vs ` +
-      `expected="${expectedHash.slice(0, 16)}…" — generated client and native binary are ` +
-      `out of sync; regenerate the TypeScript and native codecs, rebuild the Rust archive, ` +
-      `then rebuild the native app`,
-  );
-}
-
 /**
  * 계약 검증 기반 후보 선택(감사 A1) — attempt 의 mismatch/unenforceable 은 fatal 이
  * 아니라 후보 기각 사유다. 다음 후보를 시도해 첫 번째로 검증을 통과한 값을 돌려주고,
@@ -152,41 +143,18 @@ export async function selectVerifiedRuntime<T>(
 
 export type { BootstrapState } from '../types/index.js';
 
-/** (A05) bootstrap 수명 상태 3종 — 상태 모델 계약은 @unikit-bridge/types 참고. */
-
 export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBootstrap {
-  // await 경계 재검사용 — 클로저 변수를 직접 비교하면 TS 제어 흐름 분석이
-  // dispose() 의 부수 효과를 추적하지 못해 비교를 데드 코드로 지워버린다.
   const readState = (): BootstrapState => state;
+  const dev =
+    options.createTransport || options.command || process.env.UNIKIT_NODE_BINARY
+      ? undefined
+      : devSession(
+          options.commandCandidates?.map((path) => resolve(runtimeDirectory(options), path)),
+          options.contractHash,
+        );
+
   let transport: NodeProcessTransport | undefined;
   let state: BootstrapState = 'initializing';
-  // 계약 검증 — mismatch 는 이 스폰의 기각 사유(후보 선택으로 승격, 감사 A1).
-  // (A2) 정책: 'warn' 은 기각 대신 warn 후 채택(degraded), 'off' 는 검증 생략 —
-  // 두 탈출구 모두 해시 기반 후보 선택도 함께 풀린다(열거 순서 첫 후보).
-  const verifyContract = async (spawned: NodeProcessTransport): Promise<void> => {
-    if (options.contractHash === undefined) return;
-    if (options.contractVerification === 'off') return;
-    const nativeHash = await awaitNodeReadiness(
-      () => spawned.getContractHash(),
-      spawned,
-      options,
-      '__unikit_contract',
-      'contract.unenforceable',
-    );
-    if (nativeHash !== options.contractHash) {
-      if (options.contractVerification === 'warn') {
-        console.warn(
-          `[unikit] contract hash mismatch: native="${nativeHash.slice(0, 16)}…" vs ` +
-            `expected="${options.contractHash.slice(0, 16)}…" — continuing in degraded mode ` +
-            `(contractVerification: 'warn'); regenerate the client or rebuild the Rust host`,
-        );
-        return;
-      }
-      throw nodeContractMismatchError(nativeHash, options.contractHash);
-    }
-  };
-  // handshake 중 비계약 실패(spawn 오류 등)의 기존 래핑 — 엔드포인트 자체가 없는
-  // stale 바이너리도 unenforceable 기각으로 취급해 다음 후보를 시도한다.
   const wrapUnenforceable = (error: unknown): UnikitCommandError =>
     isContractRejection(error)
       ? error
@@ -224,20 +192,25 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
         'Node bootstrap registration was replaced',
       );
   };
-  const adopt = async (spawned: NodeProcessTransport): Promise<EngineClientWithBatch> => {
+  const adopt = async (
+    spawned: NodeProcessTransport,
+    replacing = false,
+  ): Promise<EngineClientWithBatch> => {
     let closed = false;
     const close = () => {
       if (closed) return;
       closed = true;
-      closeEvents();
+      if (transport === spawned) closeEvents();
       spawned.dispose();
     };
     try {
       assertActive();
-      transport = spawned;
-      closeResource = close;
+      if (!replacing) {
+        transport = spawned;
+        closeResource = close;
+      }
       try {
-        await verifyContract(spawned);
+        await verifyNodeContract(spawned, options);
       } catch (error) {
         throw wrapUnenforceable(error);
       }
@@ -246,6 +219,11 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
         ? await negotiateNodeRuntime(spawned, options)
         : undefined;
       assertActive();
+      if (replacing) {
+        closeResource?.();
+        transport = spawned;
+        closeResource = close;
+      }
       attachEvents(spawned);
       eventFailure = undefined;
       const dispatchBatch = spawned.invokeBatch?.bind(spawned) ?? wireBatch;
@@ -256,9 +234,9 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
               return dispatchBatch(entries);
             }
           : undefined,
-        invoke(command, args) {
+        invoke(command, args, options) {
           if (closed) throw disposedBootstrapError('Node');
-          return spawned.invoke(command, args);
+          return spawned.invoke(command, args, options);
         },
       });
       const invokeBatch = engine.invokeBatch.bind(engine);
@@ -278,12 +256,8 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
   };
   const bootstrap = async (): Promise<EngineClientWithBatch> => {
     assertActive();
-    if (options.createTransport) {
-      // Keep the late resource local: disposal may already have cleared shared state.
-      const spawned = await options.createTransport();
-      return adopt(spawned);
-    }
-    const candidates = nodeRuntimeCandidates(options);
+    if (options.createTransport) return adopt(await options.createTransport());
+    const candidates = dev?.active ? [dev.artifact] : nodeRuntimeCandidates(options);
     if (candidates.length === 0) throw noNodeRuntimeError(options);
     const { value } = await selectVerifiedRuntime(candidates, (candidate) =>
       adopt(createTransport(candidate)),
@@ -299,7 +273,8 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
       });
     return createNodePersistentTransport(candidate, options);
   };
-  let registration = configureLazy(bootstrap, { ownerId: 'node' });
+  const initialize = dev?.track(bootstrap) ?? bootstrap;
+  let registration = configureLazy(initialize, { ownerId: 'node' });
   const ready = async (): Promise<EngineClientWithBatch> => {
     assertActive();
     const requestedRegistration = registration;
@@ -322,7 +297,7 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
       throw error;
     }
   };
-  return {
+  const client: NodeBootstrap = {
     get state() {
       return state;
     },
@@ -354,6 +329,7 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
     dispose() {
       if (state === 'disposed') return;
       state = 'disposed';
+      stopWatching?.();
       registration();
       closeResource?.();
       closeResource = undefined;
@@ -371,11 +347,17 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
           5_000,
         );
         assertActive();
+        if (dev?.active) {
+          const engine = await adopt(createTransport(dev.artifact), true);
+          assertActive();
+          registration = configure(engine, { ownerId: 'node' });
+          return;
+        }
         state = 'initializing';
         closeResource?.();
         closeResource = undefined;
         transport = undefined;
-        registration = configureLazy(bootstrap, { ownerId: 'node' });
+        registration = configureLazy(initialize, { ownerId: 'node' });
         await ready();
       };
       reloadPromise = operation().finally(() => {
@@ -384,4 +366,10 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
       return reloadPromise;
     },
   };
+  const stopWatching = dev?.listen(client, async () => {
+    const engine = await ready();
+    assertActive();
+    registration = configure(engine, { ownerId: 'node' });
+  });
+  return client;
 }

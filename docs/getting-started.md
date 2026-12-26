@@ -86,6 +86,41 @@ remaining app connection. Use setup without `--run` for native-only apps; then
 build and launch with the existing platform commands. Preparation does not prove
 simulator/device or WebView runtime acceptance.
 
+### Existing apps and plain functions
+
+These features need the CLI from this checkout and matching `unikit-bridge` and `unikit-bridge-macros` sources (0.13.1). The published versions at the top of this guide predate them.
+
+```bash
+rustra add --dry-run
+rustra add
+rustra dev
+```
+
+Run these next to `package.json`. `add` detects Node, Bun, React Native/Expo or Tauri. Use `--host` to resolve ambiguity. Review the files and installation steps before confirming. `--yes` confirms non-interactively; `--skip-setup` defers installation and builds until `rustra setup`. Existing app entry points are left alone. The new `unikit:setup` and `unikit:dev` scripts do not replace `dev`. Finish the printed native registration steps for Tauri, or prepare and rebuild the app for React Native.
+
+`add` puts this example in `unikit/src/lib.rs`. In a new `init` project add it to `src/lib.rs`:
+
+```rust
+#[unikit::export(query)]
+fn greet(name: String) -> String { format!("Hello, {name}!") }
+```
+
+The templates include `use unikit_bridge as unikit;`, `unikit::export_scope!();` at the crate root and `.exports()` before `.build()`. Add those once in an existing Rust crate. Exports take 0–12 owned arguments and run synchronously. An existing `.command_fn(...)` or `.function(...)` keeps its ID. Rust doc comments become generated documentation.
+
+```ts
+import { greet } from './generated/index.js';
+import { useUnikit } from '@unikit-bridge/rustra/react';
+
+export function Greeting() {
+  const { data, error } = useUnikit(greet, 'World');
+  return error?.message ?? data ?? '…';
+}
+```
+
+Use `await greet('World')` outside React. Bundlers with directory resolution, including Metro, can import `./generated`; Node ESM needs `./generated/index.js`. Existing host-specific entries still work. In mixed projects Metro selects `index.native.ts`; other multi-host entries use top-level await. Only mark read-only functions `export(query)`. `useUnikit` shares identical queries per engine, caches successes (up to 256 entries, five minutes), and cancels the pending request when its last reader leaves. Pass multiple arguments as a tuple. With plain `#[unikit::export]`, call `execute()` explicitly; the hook never caches writes.
+
+`dev` rebuilds on save, repairs missing generated client files or a stale contract, and keeps the last working client when compilation fails. The next save retries the build, not your commands. Generated Node/Bun clients reconnect on a compatible debug build, unless production mode or a runtime override is active. Restart the app after a contract change. Native app binaries still require a platform rebuild.
+
 ### Try this checkout in one command
 
 With Rust, Bun and the repository's Node.js runtime installed, run:
@@ -841,17 +876,18 @@ engine or call `configure()` themselves — the platform entry point installs th
 ```
 
 ```ts
-import { echo, unikit } from './generated/node.js';
+import { echo } from './generated/node.js';
 
-try {
-  console.log(await echo({ message: 'hello' }));
-  console.log(await echo.batch([{ message: 'one' }, { message: 'two' }]));
-} finally {
-  unikit.dispose();
-}
+console.log(await echo({ message: 'hello' }));
+const replies = await Promise.all([echo({ message: 'one' }), echo({ message: 'two' })]);
+console.log(replies);
 ```
 
-On a server, call `unikit.dispose()` only at shutdown. Update the CLI and runtime together and regenerate with this checkout to use `addNumbers.batch([{ a: 1, b: 2 }, { a: 3, b: 4 }])`. Positional functions take tuples: `add.batch([[1, 2], [3, 4]])`. Results follow input order. For mixed commands or per-entry options, get `const engine = await unikit.ready()` and use `engine.invokeBatch(entries)`.
+Scripts can exit without closing the connection. If you subscribe to events, call the returned unsubscribe function when you're done listening. To stop the Rust process immediately on a server, also import `unikit` from the generated module and call `unikit.dispose()`.
+
+In new Node projects, small calls made together before `await` automatically travel to Rust in one request. Commands can differ. They run in order, and a failed call does not stop the others. Use `Promise.allSettled()` to inspect individual outcomes. Sequential `await` calls and calls with a signal or timeout travel separately. Older `serve` hosts keep their existing behavior.
+
+**To batch the same command explicitly**, use `await echo.batch([{ message: 'one' }, { message: 'two' }])`. Update the CLI and runtime together and regenerate with this checkout to use `addNumbers.batch([{ a: 1, b: 2 }, { a: 3, b: 4 }])`. Positional functions take tuples: `add.batch([[1, 2], [3, 4]])`. Results follow input order. For mixed commands or per-entry options, import `unikit` from the generated module, get `const engine = await unikit.ready()` and use `engine.invokeBatch(entries)`.
 
 If `(await unikit.ready()).supports?.batch` is `single-crossing`, the `echo` batch above travels in one request. Older `serve` hosts dispatch per entry. A failed batch does not roll back other commands.
 
@@ -955,7 +991,7 @@ await subscribeEvent('progress.tick', console.log);
 const result = await addNumbers({ a: 20, b: 22 });
 ```
 
-The Tauri adapter multiplexes all commands through the single `unikit_dispatch` endpoint internally. `createTauriEngine` wraps each command call as `invoke('unikit_dispatch', { command, args })`.
+The Tauri adapter sends individual calls through `unikit_dispatch`. With an updated Rust host, small concurrent calls can share one `unikit_dispatch_batch` request. As on Bun FFI and React Native JSI, the generated client [detects support automatically](compatibility-matrix.md#invokebatch-semantics).
 
 On the Rust side, register the package with the Tauri builder in one line via `unikit_bridge::tauri_support::register`.
 

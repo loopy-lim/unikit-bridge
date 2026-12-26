@@ -1,6 +1,15 @@
 impl PackageBuilder {
     /// 등록된 모든 명령을 불변 [`Package`]로 빌드합니다.
-    pub fn build(self) -> Package {
+    pub fn build(mut self) -> Package {
+        self.exports.sort_unstable_by_key(|export| export.name);
+        for export in std::mem::take(&mut self.exports) {
+            self =
+                (export.register)(self, export.name).command_doc(export.name, export.description);
+            if let Some(command) = self.commands.get_mut(export.name) {
+                command.query = export.query;
+            }
+        }
+
         // (R02) 서로 다른 이벤트 이름이 같은 정규화 채널로 수렴하면 빌드 거부 —
         // 선언 시점이 아닌 build 시점에 검증한다(이벤트 맵이 여기서 완성된다).
         self.validate_event_channel_uniqueness();

@@ -2,6 +2,14 @@ use schemars::JsonSchema;
 use serde::{Serialize, de::DeserializeOwned};
 
 pub use crate::executor::block_on;
+pub use inventory;
+
+pub struct Export {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub query: bool,
+    pub register: fn(crate::PackageBuilder, &'static str) -> crate::PackageBuilder,
+}
 
 pub trait CommandInput: DeserializeOwned + JsonSchema + 'static {}
 impl<T: DeserializeOwned + JsonSchema + 'static> CommandInput for T {}

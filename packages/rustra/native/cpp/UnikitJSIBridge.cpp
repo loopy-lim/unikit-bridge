@@ -1695,6 +1695,41 @@ UnikitHostObject::UnikitHostObject(Runtime& rt) {
       CachedFunction{std::move(propNameId), std::move(hostFn)});
   }
 
+  {
+    auto name = PropNameID::forAscii(rt, "invokeTypedBatchSettledById");
+    auto function = Function::createFromHostFunction(rt, name, 2,
+      [](Runtime& rt, const Value&, const Value* args, size_t count) -> Value {
+        if (count != 2) throw JSError(rt, "UnikitJSI: expected command ids and inputs");
+        auto ids = args[0].asObject(rt).getArray(rt);
+        auto inputs = args[1].asObject(rt).getArray(rt);
+        const size_t n = ids.length(rt);
+        if (n > 64 || inputs.length(rt) != n) throw JSError(rt, "UnikitJSI: invalid settled batch length");
+        Array replies(rt, n);
+        for (size_t i = 0; i < n; ++i) {
+          Object reply(rt);
+          try {
+            const auto id = requireU16(rt, ids.getValueAtIndex(rt, i), "batch command id");
+            auto result = invokeTypedById(rt, id, inputs.getValueAtIndex(rt, i));
+            if (result.status == TypedInvokeStatus::NoStaticCodec)
+              throw JSError(rt, "UnikitJSI: no C++ codec for cmd_id " + std::to_string(id));
+            if (result.status != TypedInvokeStatus::Ok) throw JSError(rt, result.message);
+            reply.setProperty(rt, "ok", true);
+            reply.setProperty(rt, "result", std::move(result.value));
+          } catch (const JSError& error) {
+            reply.setProperty(rt, "ok", false);
+            reply.setProperty(rt, "error", error.value());
+          } catch (const std::exception& error) {
+            reply.setProperty(rt, "ok", false);
+            reply.setProperty(rt, "error", JSError(rt, error.what()).value());
+          }
+          replies.setValueAtIndex(rt, i, std::move(reply));
+        }
+        return replies;
+      });
+    cache_["invokeTypedBatchSettledById"] = std::make_unique<CachedFunction>(
+      CachedFunction{std::move(name), std::move(function)});
+  }
+
   // ── follow-up 3: invokeTypedAsync + invokeCancel ────────────
   // invokeTypedAsync(name, args, onSuccess, onError) → invocation id (number).
   // 결과는 CallInvoker 로 JS 스레드에 마샬링된다. id 로 invokeCancel(id) 호출 시
