@@ -136,17 +136,32 @@ else if(args[0]==='run') {
         assert.equal(readFileSync(artifact, 'utf8'), 'recovered runtime');
         const commands = join(root, 'generated/commands.ts');
         const previous = readFileSync(commands, 'utf8');
-        rmSync(commands);
-        await until(() => {
-          try {
-            return readFileSync(commands, 'utf8') === previous;
-          } catch {
-            return false;
-          }
-        });
         const contract = join(root, 'generated/contract.ts');
         const good = readFileSync(contract, 'utf8');
-        writeFileSync(contract, good.replace(/[a-f0-9]{64}/, 'outdated'));
+        const stale = good.replace(/[a-f0-9]{64}/, 'outdated');
+        const beforeDeletion = reloads;
+        const log = console.log;
+        let changedDuringGeneration = false;
+        console.log = (...args) => {
+          log(...args);
+          if (
+            !changedDuringGeneration &&
+            String(args[0]).startsWith('Generated TypeScript files in')
+          ) {
+            changedDuringGeneration = true;
+            writeFileSync(contract, stale);
+          }
+        };
+        try {
+          rmSync(commands);
+          await until(() => reloads > beforeDeletion);
+          assert.ok(changedDuringGeneration);
+          assert.equal(readFileSync(commands, 'utf8'), previous);
+          assert.equal(readFileSync(contract, 'utf8'), good, 'never announce a stale contract');
+        } finally {
+          console.log = log;
+        }
+        writeFileSync(contract, stale);
         await until(() => readFileSync(contract, 'utf8') === good);
         assert.equal(readFileSync(configPath, 'utf8'), config, 'dev preserves host settings');
       } finally {

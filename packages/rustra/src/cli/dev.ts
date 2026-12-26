@@ -137,10 +137,12 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
   let gateKey = '';
   let gateArmed = false;
   const reload = createReloadHooks();
-  const publication = createDevPublication(configPath, (reason) => {
-    if (disposed || regenerating) return;
+  function scheduleRepair(reason: string) {
     lastSuccessfulFingerprint = undefined;
     loop.schedule(`repair: ${reason}`);
+  }
+  const publication = createDevPublication(configPath, (reason) => {
+    if (!disposed && !regenerating) scheduleRepair(reason);
   });
 
   function subscribe(): void {
@@ -352,8 +354,11 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
       // Replacing subscriptions must not swallow edits between the last poll
       // and publication. A new watcher starts at the current disk snapshot.
       if (editedDuringBuild) loop.schedule('Rust inputs changed during build');
-      if (!skippedCargoStage && lastGeneratedSchema && !editedDuringBuild)
-        publication.publish(config, lastGeneratedSchema);
+      if (!skippedCargoStage && lastGeneratedSchema && !editedDuringBuild) {
+        const issue = publication.publish(config, lastGeneratedSchema);
+        if (issue) return scheduleRepair(issue);
+      }
+      regenerating = false;
       log(`[dev] ${new Date().toLocaleTimeString()} regenerated`);
       if (inspect) inspectHint();
       await reload.emitReload(reason);
