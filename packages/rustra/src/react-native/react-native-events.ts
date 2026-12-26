@@ -1,5 +1,6 @@
 import { parseUnikitErrorString, UnikitCommandError } from '../types/index.js';
 import { getUnikitNative } from './react-native-core.js';
+import { flushFrameCalls } from '../types/frame-auto-batch.js';
 
 export type UnikitEventNative = {
   onEvent?(name: string, callback: (payloadJson: string) => void): void;
@@ -288,6 +289,7 @@ export function invokeTypedSync<T = unknown>(
     );
   }
   try {
+    flushFrameCalls(native);
     return native.invokeTyped(name, args ?? {}) as T;
   } catch (error) {
     if (error instanceof UnikitCommandError) throw error;

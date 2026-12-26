@@ -20,6 +20,7 @@ export const CLI_COMMANDS = [
   'generate',
   'codegen',
   'init',
+  'add',
   'setup',
   'diff',
   'doctor',

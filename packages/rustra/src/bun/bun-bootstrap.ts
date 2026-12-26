@@ -1,4 +1,5 @@
 import {
+  configure,
   configureLazy,
   disposedBootstrapError,
   ensureConfigured,
@@ -7,6 +8,8 @@ import {
   type FrameEngine,
 } from '../types/index.js';
 import { createBunFfiEngine } from './bun-ffi.js';
+import { devSession } from '../dev-session.js';
+import { loadDevImage } from './dev-image.js';
 import type { BunFfiEngineOptions, BunFfiRuntime } from './bun-ffi-library.js';
 import { createBunEventSubscription, type BunEventSubscription } from './bun-event-subscription.js';
 
@@ -21,20 +24,17 @@ export type BunBootstrap = {
   subscribeEvent(name: string, callback: (payload: never) => void): () => void;
   dispose(): void;
   /**
-   * Dev-loop reload hook target (Task A1). Empirically (macOS, Bun 1.4.0),
-   * `bun:ffi` dlopen caches the library image per process: re-dlopen of a
-   * REPLACED file at the same path returns the OLD bytes while any handle of
-   * that image has ever been opened in the process — only close-then-reopen
-   * picks up new bytes, and even then only when no other handle is alive.
-   * Consequence: reload() re-runs engine init (fresh state over the resolved
-   * library) and WARNS that a rebuilt binary applies on the next process start
-   * unless every previous handle was closed first. Contract is the warning +
-   * state reset, not a true image swap — see docs/compatibility-matrix.md.
+   * A live rustra dev session loads a unique library image. Outside that session,
+   * reload resets the engine but Bun may still cache the old library bytes.
    */
   reload(): Promise<void>;
 };
 
 export function createBunBootstrap(options: BunFfiEngineOptions): BunBootstrap {
+  const dev =
+    options.library || process.env.UNIKIT_BUN_LIBRARY
+      ? undefined
+      : devSession(options.libraryCandidates, options.contractHash);
   let runtime: BunFfiRuntime | undefined;
   let state: BootstrapState = 'initializing';
   let reloadPromise: Promise<void> | undefined;
@@ -67,7 +67,9 @@ export function createBunBootstrap(options: BunFfiEngineOptions): BunBootstrap {
   };
   const bootstrap = async (): Promise<FrameEngine> => {
     assertActive();
-    const created = await createBunFfiEngine(options);
+    const created = await createBunFfiEngine(
+      dev?.active ? { ...options, library: dev.artifact } : options,
+    );
     try {
       assertActive();
       runtime = created;
@@ -81,7 +83,8 @@ export function createBunBootstrap(options: BunFfiEngineOptions): BunBootstrap {
       throw error;
     }
   };
-  let registration = configureLazy(bootstrap, { ownerId: 'bun' });
+  const initialize = dev?.track(bootstrap) ?? bootstrap;
+  let registration = configureLazy(initialize, { ownerId: 'bun' });
   const ready = async (): Promise<FrameEngine> => {
     assertActive();
     const requestedRegistration = registration;
@@ -104,7 +107,7 @@ export function createBunBootstrap(options: BunFfiEngineOptions): BunBootstrap {
       throw error;
     }
   };
-  return {
+  const client: BunBootstrap = {
     get state() {
       return state;
     },
@@ -131,6 +134,7 @@ export function createBunBootstrap(options: BunFfiEngineOptions): BunBootstrap {
     dispose() {
       if (state === 'disposed') return;
       state = 'disposed';
+      stopWatching?.();
       registration();
       closeEvents();
       runtime?.close();
@@ -144,11 +148,30 @@ export function createBunBootstrap(options: BunFfiEngineOptions): BunBootstrap {
         assertActive();
         if (state !== 'ready') await ready();
         assertActive();
+        if (dev?.active) {
+          const next = await loadDevImage(dev.artifact, options);
+          try {
+            assertActive();
+            closeEvents();
+            attachEvents(next);
+            registration = configure(next.engine, { ownerId: 'bun' });
+          } catch (error) {
+            closeEvents();
+            next.close();
+            if (runtime && registration.isCurrent()) attachEvents(runtime);
+            throw error;
+          }
+          const previous = runtime;
+          runtime = next;
+          eventFailure = undefined;
+          previous?.close();
+          return;
+        }
         state = 'initializing';
         closeEvents();
         runtime?.close();
         runtime = undefined;
-        registration = configureLazy(bootstrap, { ownerId: 'bun' });
+        registration = configureLazy(initialize, { ownerId: 'bun' });
         await ready();
         console.warn(
           '[bun] engine re-initialized. bun:ffi caches the library image: a rebuilt ' +
@@ -161,4 +184,10 @@ export function createBunBootstrap(options: BunFfiEngineOptions): BunBootstrap {
       return reloadPromise;
     },
   };
+  const stopWatching = dev?.listen(client, async () => {
+    const engine = await ready();
+    assertActive();
+    registration = configure(engine, { ownerId: 'bun' });
+  });
+  return client;
 }

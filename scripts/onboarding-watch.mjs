@@ -209,12 +209,11 @@ export async function runWatchJourney(
       updated.nativeSha256,
       'failed compilation preserves the last good binary',
     );
-    if (host === 'node')
-      assert.notEqual(
-        rejected.contractSha256,
-        updated.contractSha256,
-        'schema can advance before the runtime build fails',
-      );
+    assert.equal(
+      rejected.contractSha256,
+      updated.contractSha256,
+      'a failed runtime build must preserve the last working TypeScript contract',
+    );
     receipt.measurements.failureDetectionMs = failure.afterMs - broken.afterMs;
     receipt.reloadsDuringFailure = calls - callsBeforeFailure;
     scenario = { name: 'compile-recovery', expected: 'HELLO FROM TYPESCRIPT' };

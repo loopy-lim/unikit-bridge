@@ -56,6 +56,112 @@ function createSetupNative(): UnikitJSINative {
   };
 }
 
+void test('generated RN calls use settled JSI batches and keep sync, signal and disposal barriers', async () => {
+  const { createGeneratedFields2, bindSync } = await import('../types/index.js');
+  const add = createGeneratedFields2<{ a: number; b: number }, number>(1, 'add', 'a', 'b');
+  const log: string[] = [];
+  const bootstrap = createUnikitBootstrap({
+    install: async () => {},
+    frameCodecs: new Map([
+      [
+        'add',
+        {
+          commandId: 1,
+          execution: 'sync',
+          syncFields: ['a', 'b'],
+          encode: () => new ArrayBuffer(0),
+          decode: () => ({ ok: true }),
+        },
+      ],
+    ]),
+    contractHash: 'contract',
+    getNative: () => ({
+      ...createSetupNative(),
+      getContractHash: () => encoder.encode('contract').buffer,
+      bindSyncCommand: () => () => {
+        log.push('sync');
+        return 5;
+      },
+      invokeTypedById() {
+        log.push('single');
+        return 4;
+      },
+      getCodecCapabilities: () => 1,
+      invokeTypedBatchById() {
+        throw new Error('fail-fast must not handle automatic calls');
+      },
+      invokeTypedBatchSettledById(ids, inputs) {
+        log.push(`batch:${ids.length}`);
+        return inputs.map((input) => {
+          const { a, b } = input as { a: number; b: number };
+          return a < 0 ? { ok: false, error: new Error('negative') } : { ok: true, result: a + b };
+        });
+      },
+    }),
+  });
+  try {
+    await bootstrap.ready();
+    const sync = bindSync('add');
+    const input = { a: 1, b: 2 };
+    const pending = Promise.all([
+      add(input),
+      assert.rejects(add({ a: -1, b: 0 }), /negative/),
+      add({ a: 3, b: 4 }),
+    ]);
+    input.a = 20;
+    assert.equal(sync(input), 5);
+    assert.deepEqual(log, ['batch:3', 'sync']);
+    assert.deepEqual(await pending, [3, undefined, 7]);
+    assert.equal(await add(input, { signal: new AbortController().signal }), 4);
+    assert.equal(await add(input), 4);
+    const queued = [add(input), add(input)];
+    bootstrap.dispose();
+    await Promise.all(queued.map((call) => assert.rejects(call, /disposed/)));
+    assert.deepEqual(log, ['batch:3', 'sync', 'single', 'single']);
+  } finally {
+    bootstrap.dispose();
+  }
+});
+
+void test('invokeTypedSync sees pending writes and generated calls preserve proxy values', async () => {
+  const { createFastEngine } = await import('./index.js');
+  let value = 0;
+  const calls: number[] = [];
+  const write = (input: unknown) => (value = (input as { n: number }).n);
+  const native = {
+    ...createSetupNative(),
+    getCodecCapabilities: () => 1,
+    invokeTyped: () => value,
+    invokeTypedById: (_id: number, input: unknown) => write(input),
+    invokeTypedBatchSettledById(ids: number[], inputs: unknown[]) {
+      calls.push(ids.length);
+      return inputs.map((input) => ({ ok: true, result: write(input) }));
+    },
+  };
+  const engine = createFastEngine(native, {
+    frameCodecs: new Map([
+      [
+        'set',
+        {
+          commandId: 1,
+          execution: 'sync',
+          encode: () => new ArrayBuffer(0),
+          decode: () => ({ ok: true }),
+        },
+      ],
+    ]),
+  });
+  const input = new Proxy({ n: 1 }, { get: () => 7 });
+  const first = engine.invoke('set', input);
+  assert.equal(invokeTypedSync('get', {}, native), 7);
+  assert.equal(await first, 7);
+  const pending = Array.from({ length: 65 }, (_, n) => engine.invoke('set', { n }));
+  pending.push(engine.invoke('set', input));
+  assert.equal(invokeTypedSync('get', {}, native), 7);
+  assert.deepEqual(await Promise.all(pending), [...Array.from({ length: 65 }, (_, n) => n), 7]);
+  assert.deepEqual(calls, [64, 2]);
+});
+
 void test('missing JSI module error points through native linking to the Rust ABI', () => {
   const globalRecord = globalThis as Record<string, unknown>;
   const previous = Object.getOwnPropertyDescriptor(globalRecord, '__unikitNative');

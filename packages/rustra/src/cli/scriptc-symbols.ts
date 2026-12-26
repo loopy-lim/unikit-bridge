@@ -153,6 +153,10 @@ export const scriptcExcludedSymbols: readonly ScriptcExcludedSymbol[] = [
     reason: OUT_POINTER_REASON,
   },
   {
+    symbol: 'unikit_ffi_invoke_frame_batch',
+    reason: OUT_POINTER_REASON,
+  },
+  {
     symbol: 'unikit_ffi_invoke_json_into',
     reason: `${OUT_POINTER_REASON} (the _len variant is the scriptc-shaped form of this symbol)`,
   },

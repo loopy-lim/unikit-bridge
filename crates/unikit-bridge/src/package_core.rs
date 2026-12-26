@@ -13,6 +13,7 @@ impl Package {
             id: id.into(),
             commands: BTreeMap::new(),
             next_command_id: 1,
+            exports: Vec::new(),
             id_aliases: Vec::new(),
             event_capacity: 1024,
             events: BTreeMap::new(),

@@ -37,6 +37,38 @@ include!("macro_command_support.rs");
 
 include!("macro_command.rs");
 
+/// Export an ordinary synchronous function through the crate's `export_scope!()`.
+/// `#[export(query)]` permits clients to share concurrent read-only calls.
+#[proc_macro_attribute]
+pub fn export(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let query = !attr.is_empty();
+    if query {
+        let option = parse_macro_input!(attr as Ident);
+        if option != "query" {
+            return syn::Error::new_spanned(option, "expected `query`")
+                .to_compile_error()
+                .into();
+        }
+    }
+    let func = parse_macro_input!(item as ItemFn);
+    let ident = &func.sig.ident;
+    let rust_name = ident.to_string();
+    let name = snake_to_lower_camel(rust_name.trim_start_matches("r#"));
+    let description = command_doc_comment(&func);
+    quote! {
+        #func
+        ::unikit_bridge::__private::inventory::submit! {
+            crate::__UnikitExport(::unikit_bridge::__private::Export {
+                name: #name,
+                description: #description,
+                query: #query,
+                register: |builder, name| builder.function(name, self::#ident),
+            })
+        }
+    }
+    .into()
+}
+
 include!("macro_register.rs");
 
 include!("macro_bridge_type.rs");

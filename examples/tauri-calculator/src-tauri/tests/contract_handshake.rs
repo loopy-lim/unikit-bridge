@@ -51,6 +51,14 @@ fn registered_native_contract_matches_generated_client_hash() {
         let body = get_ipc_response(&webview, contract_request(None))
             .expect("native contract endpoint must be registered");
         assert_eq!(body.deserialize::<Value>().unwrap(), json!(expected));
+        let mut request = contract_request(None);
+        request.body =
+            InvokeBody::Json(json!({"expectedHash": expected, "includeCapabilities": true}));
+        let capabilities = get_ipc_response(&webview, request).unwrap();
+        assert_eq!(
+            capabilities.deserialize::<Value>().unwrap(),
+            json!({"contractHash": expected, "autoBatch": "settled-v1"})
+        );
     }
 }
 

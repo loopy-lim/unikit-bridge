@@ -111,6 +111,7 @@ where
         command_id,
         execution: None,
         description: None,
+        query: false,
         function_args,
         input_type: unit_or_contract_name::<I>(),
         output_type: unit_or_contract_name::<O>(),

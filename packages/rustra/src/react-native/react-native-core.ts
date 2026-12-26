@@ -1,3 +1,4 @@
+import { withFrameAutoBatch } from '../types/frame-auto-batch.js';
 import type {
   BatchEntry,
   BootstrapState,
@@ -171,7 +172,10 @@ export function createUnikitBootstrap(options: UnikitBootstrapOptions): UnikitBo
       try {
         await options.install();
         requireActive();
-        return guardBootstrapEngine(createFastEngine(options.getNative(), options), requireActive);
+        return guardBootstrapEngine(
+          buildFastEngine(options.getNative(), options, requireActive),
+          requireActive,
+        );
       } catch (error) {
         requireActive();
         if (error instanceof UnikitCommandError) throw error;
@@ -271,6 +275,14 @@ export function getUnikitNative(): UnikitJSINative & UnikitNative {
 }
 
 export function createFastEngine(native: UnikitJSINative, options: FastEngineOptions): FrameEngine {
+  return buildFastEngine(native, options, () => {});
+}
+
+function buildFastEngine(
+  native: UnikitJSINative,
+  options: FastEngineOptions,
+  requireActive: () => void,
+): FrameEngine {
   assertNativeTransport(native, 'createFastEngine', 'invokeFrame');
   const engineOptions = {
     contractHash: options.contractHash,
@@ -282,7 +294,13 @@ export function createFastEngine(native: UnikitJSINative, options: FastEngineOpt
   } satisfies FrameEngineOptions;
   const engine = createFrameEngine(native, options.frameCodecs, engineOptions);
   engine.supports = { ...REACT_NATIVE_FRAME_ENGINE_SUPPORTS };
-  return engine;
+  return withFrameAutoBatch(
+    engine,
+    native,
+    options.frameCodecs,
+    requireActive,
+    options.maxPayloadBytes,
+  );
 }
 
 /** Check the selected transport before exposing a ready but unusable engine. */

@@ -1,8 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { InvokeOptions } from '../types/index.js';
 import { resolveCommandId } from '../types/index.js';
-import { useUnikitEngine } from './context.js';
+import { commandArgs, type MappedCommand } from './command-args.js';
+import { useManualEngine, useUnikitEngine } from './context.js';
 import { inputKey } from './input-key.js';
+import { acquireQuery } from './suspense-cache.js';
 
 export type CommandFn<I, O> = (input: I, options?: InvokeOptions) => Promise<O>;
 export type VoidCommandFn<O> = (options?: InvokeOptions) => Promise<O>;
@@ -19,95 +21,145 @@ export interface UseCommandResult<O> {
   refetch: () => Promise<O | undefined>;
 }
 
+export interface UseUnikitResult<O> extends UseCommandResult<O> {
+  execute: () => Promise<O | undefined>;
+}
+
+type AsyncCommand = (...args: never[]) => Promise<unknown>;
+type CommandInput<F extends AsyncCommand> =
+  F extends MappedCommand<infer I, unknown>
+    ? I
+    : Parameters<F> extends [infer I, ...unknown[]]
+      ? I
+      : void;
+
+export function useUnikit<F extends AsyncCommand>(
+  commandFn: F,
+  ...args: undefined extends CommandInput<F>
+    ? [input?: CommandInput<F>, options?: UseCommandOptions]
+    : [input: CommandInput<F>, options?: UseCommandOptions]
+): UseUnikitResult<Awaited<ReturnType<F>>> {
+  const result = useCommandState<Awaited<ReturnType<F>>>(commandFn, args[0], args[1], false);
+  return { ...result, execute: result.refetch };
+}
+
+export function useCommand<I, O>(
+  commandFn: MappedCommand<I, O>,
+  input?: I,
+  options?: UseCommandOptions,
+): UseCommandResult<O>;
 export function useCommand<I, O>(
   commandFn: CommandFn<I, O> | VoidCommandFn<O>,
   input?: I,
   options?: UseCommandOptions,
+): UseCommandResult<O>;
+export function useCommand<I, O>(
+  commandFn: CommandFn<I, O> | VoidCommandFn<O> | MappedCommand<I, O>,
+  input?: I,
+  options?: UseCommandOptions,
+): UseCommandResult<O> {
+  return useCommandState<O>(commandFn, input, options, true);
+}
+
+function useCommandState<O>(
+  commandFn: AsyncCommand,
+  input: unknown,
+  options: UseCommandOptions | undefined,
+  legacy: boolean,
 ): UseCommandResult<O> {
   const engine = useUnikitEngine();
-  const [data, setData] = useState<O | undefined>(undefined);
-  const [loading, setLoading] = useState<boolean>(options?.enabled ?? true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const abortControllerRef = useRef<AbortController | null>(null);
-  // settled ref — cleanup(abort) 와 응답 도착 사이의 미세 경쟁에서 이미 정리된
-  // 실행이 상태를 건드리지 못하게 한다. 세대 카운터가 execute 실행마다 증가해
-  // stale 실행의 setState 를 전부 가드한다(StrictMode 이중 마운트 포함).
-  const generationRef = useRef(0);
-  // minify-안전 식별: 코드젠이 심은 commandId 를 우선한다 (Function.name 은
-  // 프로덕션 번들러 mangling 으로 바뀔 수 있다).
+  const manual = useManualEngine();
   const commandName = resolveCommandId(commandFn);
+  const query = 'query' in commandFn && commandFn.query === true;
+  const enabled = (legacy || query) && options?.enabled !== false;
+  const args = commandArgs(commandFn, input);
+  const key = inputKey(args);
+  const createState = () => ({
+    scope: {
+      engine,
+      commandName,
+      key,
+      args,
+      query,
+      enabled,
+      active: true,
+      generation: 0,
+      release: undefined as (() => void) | undefined,
+    },
+    loading: enabled,
+    data: undefined as O | undefined,
+    error: null as Error | null,
+  });
+  const [stored, setState] = useState(createState);
+  const previous = stored.scope;
+  const state =
+    previous.engine === engine &&
+    previous.commandName === commandName &&
+    previous.key === key &&
+    previous.query === query &&
+    previous.enabled === enabled
+      ? stored
+      : createState();
+  if (state !== stored) setState(state);
+  const { scope } = state;
 
-  // input 의 실행 키 — 값 동등성(직렬화)으로 판정한다. 인라인 객체 리터럴
-  // (`useCommand(cmd, { a: 1 })`)은 렌더마다 새 참조라 참조 동등성을 쓰면
-  // execute 재생성 → effect 재실행 → 상태 갱신 → 재렌더의 무한 루프가
-  // 발생한다. invoke 에는 항상 원본 input 을 그대로 넘긴다.
-  //
-  // 구현: render 중 ref.current 를 쓰지 않는다(React 19 동시성 금지 —
-  // react-doctor/no-ref-current-in-render). useState 의 "이전 값과 같으면
-  // 같은 참조 반환" 관례로 안정화한다: 키가 직전과 같으면 직전 state 를
-  // 그대로 돌려받고, 다르면 setState 로 커밋 시점에 갱신한다.
-  const serializedInput = input === undefined ? undefined : inputKey(input);
-  const [stableInputBox, setStableInputBox] = useState<{
-    key: string | undefined;
-    value: I;
-  }>(() => ({ key: serializedInput, value: input as I }));
-  if (stableInputBox.key !== serializedInput) {
-    setStableInputBox({ key: serializedInput, value: input as I });
-  }
-  const stableInput = stableInputBox.key === serializedInput ? stableInputBox.value : input;
-
-  const execute = useCallback(async (): Promise<O | undefined> => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    const ac = new AbortController();
-    abortControllerRef.current = ac;
-    const generation = ++generationRef.current;
-    const isCurrent = () => generationRef.current === generation;
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await engine.invoke<O>(commandName, stableInput, { signal: ac.signal });
-      if (!ac.signal.aborted && isCurrent()) {
-        setData(res);
+  const run = useCallback(
+    async (refresh: boolean): Promise<O | undefined> => {
+      if (!scope.active) return undefined;
+      scope.release?.();
+      scope.release = undefined;
+      const generation = ++scope.generation;
+      const update = (changes: Partial<typeof state>) => {
+        if (!scope.active || scope.generation !== generation) return;
+        setState((current) => (current.scope === scope ? { ...current, ...changes } : current));
+      };
+      update({ loading: true, error: null });
+      try {
+        let promise: Promise<O>;
+        if (scope.query) {
+          const lease = acquireQuery<O>(
+            scope.engine,
+            scope.commandName,
+            scope.args,
+            scope.key,
+            refresh,
+          );
+          scope.release = lease.release;
+          promise = lease.promise;
+        } else {
+          const controller = new AbortController();
+          scope.release = () => controller.abort();
+          const target = refresh && !legacy ? manual : scope.engine;
+          promise = target.invoke<O>(scope.commandName, scope.args, {
+            signal: controller.signal,
+          });
+        }
+        const data = await promise;
+        update({ data, loading: false });
+        return data;
+      } catch (err: unknown) {
+        update({ error: err instanceof Error ? err : new Error(String(err)), loading: false });
+        return undefined;
+      } finally {
+        if (scope.generation === generation) {
+          if (scope.query) scope.release?.();
+          scope.release = undefined;
+        }
       }
-      return res;
-    } catch (err: unknown) {
-      if (!ac.signal.aborted && isCurrent()) {
-        const parsedError = err instanceof Error ? err : new Error(String(err));
-        setError(parsedError);
-      }
-      return undefined;
-    } finally {
-      // Always execute the state transition in finally. A stale/aborted request
-      // preserves the current generation's loading state instead of clearing it.
-      setLoading((current) => (!ac.signal.aborted && isCurrent() ? false : current));
-    }
-  }, [engine, commandName, stableInput]);
-
+    },
+    [scope, legacy, manual],
+  );
+  const refetch = useCallback(() => run(true), [run]);
   useEffect(() => {
-    if (options?.enabled === false) {
-      setLoading(false);
-      return;
-    }
-    void execute();
-
+    scope.active = true;
+    if (scope.enabled) void run(false);
     return () => {
-      // 세대 무효화 — unmount/re-run 시 진행 중 실행의 setState 를 막는다.
-      generationRef.current += 1;
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
+      scope.active = false;
+      scope.generation += 1;
+      scope.release?.();
+      scope.release = undefined;
     };
-  }, [execute, options?.enabled]);
+  }, [scope, run]);
 
-  return {
-    data,
-    loading,
-    error,
-    refetch: execute,
-  };
+  return { data: state.data, loading: state.loading, error: state.error, refetch };
 }

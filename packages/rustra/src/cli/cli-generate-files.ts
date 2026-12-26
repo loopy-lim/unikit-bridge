@@ -30,6 +30,7 @@ import {
 } from './manifest.js';
 import { ensureHostDependencies, ensureReactNativeDependency } from './dependencies.js';
 import type { HostEntries } from './host-entries.js';
+import { universalEntries } from './universal-entry.js';
 import { cliVersion, hostDependencyRanges } from './cli-runtime.js';
 import { generatedFileHeader } from './generated-header.js';
 import { planGeneratedCleanup } from './generated-cleanup.js';
@@ -132,6 +133,8 @@ export async function generateFromSchema(
   if (hostEntries?.bun)
     addFile(outputPath, 'bun.ts', generateBunEntryTs(hostEntries.bun, { events: hasEvents }));
   if (hostEntries?.tauri) addFile(outputPath, 'tauri.ts', generateTauriEntryTs());
+  for (const [name, source] of universalEntries(hostEntries, !!reactNativeScaffold))
+    addFile(outputPath, name, source);
   if (cppOutputPath) {
     addFile(cppOutputPath, 'unikit-generated-codecs.hpp', generateFrameCodecsHpp(schema));
     addFile(

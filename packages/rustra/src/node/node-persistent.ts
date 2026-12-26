@@ -2,6 +2,33 @@ import { UnikitCommandError } from '../types/index.js';
 import type { NodeBootstrapOptions, NodeProcessTransport } from './node-core.js';
 import { createNodeLoopTransport } from './node-loop.js';
 
+export async function verifyNodeContract(
+  spawned: NodeProcessTransport,
+  options: NodeBootstrapOptions,
+) {
+  const expected = options.contractHash;
+  if (expected === undefined || options.contractVerification === 'off') return;
+  const actual = await awaitNodeReadiness(
+    () => spawned.getContractHash(),
+    spawned,
+    options,
+    '__unikit_contract',
+    'contract.unenforceable',
+  );
+  if (actual === expected) return;
+  const mismatch = `contract hash mismatch: native="${actual.slice(0, 16)}…" vs expected="${expected.slice(0, 16)}…"`;
+  if (options.contractVerification === 'warn') {
+    console.warn(
+      `[unikit] ${mismatch} — continuing in degraded mode (contractVerification: 'warn'); regenerate the client or rebuild the Rust host`,
+    );
+    return;
+  }
+  throw new UnikitCommandError(
+    'contract.mismatch',
+    `${mismatch} — generated client and native binary are out of sync; regenerate the TypeScript and native codecs, rebuild the Rust archive, then rebuild the native app`,
+  );
+}
+
 export function createNodePersistentTransport(
   command: string,
   options: NodeBootstrapOptions,

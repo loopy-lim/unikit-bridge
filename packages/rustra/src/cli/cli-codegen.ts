@@ -58,6 +58,8 @@ function printExplain(
     config.tauri ? 'tauri.ts' : null,
     config.reactNative ? 'react-native.ts' : null,
   ].filter((entry): entry is string => entry !== null);
+  if (config.reactNative && hostEntries.length > 1) hostEntries.push('index.native.ts');
+  if (hostEntries.length) hostEntries.push('index.ts');
   const rows = explainCodegenSurfaces({
     hasCpp: Boolean(config.cppOutput || config.reactNative),
     hasReactNative: Boolean(config.reactNative),
@@ -74,7 +76,7 @@ function printExplain(
 
 export async function runCodegen(
   args: string[],
-  execution?: { signal?: AbortSignal },
+  execution?: { signal?: AbortSignal; beforeGenerate?: () => Promise<void> },
 ): Promise<void> {
   const signal = execution?.signal;
   signal?.throwIfAborted();
@@ -272,6 +274,8 @@ export async function runCodegen(
     return;
   }
   signal?.throwIfAborted();
+  await execution?.beforeGenerate?.();
+  signal?.throwIfAborted();
   status(options.format, `[unikit] TypeScript/C++: generate --config ${configPath}`);
   try {
     const files = await runGenerate(
@@ -297,7 +301,7 @@ export async function runCodegen(
       console.log(`Generated TypeScript files in ${resolve(dirname(configPath), config.output)}:`);
       for (const file of files) console.log(`  ${file}`);
       const hint = staleBinaryHint(files);
-      if (hint) console.log(hint);
+      if (hint && !execution?.beforeGenerate) console.log(hint);
     }
   } catch (error) {
     throw wrapError(`TypeScript/C++ generation failed for ${configPath}`, error);

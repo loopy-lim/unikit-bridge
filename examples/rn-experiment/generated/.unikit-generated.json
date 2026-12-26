@@ -84,6 +84,14 @@
       "sha256": "b6aa2606f740822c916acb1725a591d87e9123528cd18f2f8e382aed574b7e79"
     },
     {
+      "path": "index.native.ts",
+      "sha256": "b1cbc813dcb0301dd61682955b5f37b63979224dc6be4648875405c9950330d8"
+    },
+    {
+      "path": "index.ts",
+      "sha256": "bb05b71e051d96320e8f6a1590a2ca519170257908261c13eb1f01c9809a3b3c"
+    },
+    {
       "path": "node.ts",
       "sha256": "716a5886293f341a2542a118f2d42429940abcbaba7ba1c42aaf03945e106b3b"
     },

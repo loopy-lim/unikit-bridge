@@ -75,6 +75,7 @@ template<int I> static void buildFrameResponse(const uint8_t* request, size_t si
   } else throw std::runtime_error("unexpected fake command");
   if (p.mode == 1) p.response = errorFrame();
   if (p.mode == 2) p.response = {1};
+  if (p.mode == 5) p.response.resize(9);
 }
 template<int I> static size_t frame(const uint8_t* request, size_t size, uint8_t* out, size_t cap, size_t* length) {
   auto& p = peers[I]; UNIKIT_NATIVE_PEER_COUNT(p.frames);

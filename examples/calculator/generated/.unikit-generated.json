@@ -9,7 +9,7 @@
     },
     {
       "path": "commands.ts",
-      "sha256": "7860a401a1566e1b584f3731b8cbd191f1a8bca6e5b808e7658007ff3ed1b6cf"
+      "sha256": "52d5f3ecd956589179782bb7a4983e86aea18f4ac05c009c1baccbba2aead43a"
     },
     {
       "path": "contract.ts",
@@ -30,6 +30,10 @@
     {
       "path": "frame-registry.ts",
       "sha256": "e87fcb5e4effd39155ee470491ce50e3a215302053b2b74eccba82f773a66dbb"
+    },
+    {
+      "path": "index.ts",
+      "sha256": "a6b0fae14dc47065f6669fe68a7e65f8914769c05dcec847fa56e25d02a122f0"
     },
     {
       "path": "node.ts",

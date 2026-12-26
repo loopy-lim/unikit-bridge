@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInit } from './cli-init.js';
+import { runAdd } from './cli-add.js';
 import { UsageError } from './cli-usage-error.js';
 import { readConfigSync } from './config.js';
 import {
@@ -50,6 +51,55 @@ function seedReactNativeAdapter(project: string): void {
     JSON.stringify({ name: '@unikit-bridge/rustra', version }),
   );
 }
+
+for (const [host, manifest] of [
+  ['node', { packageManager: 'npm@11' }],
+  ['bun', { packageManager: 'bun@1.4.0' }],
+  ['reactNative', { dependencies: { expo: '*' } }],
+  ['reactNative', { dependencies: { 'react-native': '*' } }],
+  ['tauri', { devDependencies: { '@tauri-apps/cli': '*' } }],
+] as const) {
+  test(`add previews ${host} and preserves existing app scripts and files`, async () => {
+    await withTempDir(async (root) => {
+      const original = JSON.stringify({ ...manifest, scripts: { dev: 'my-dev' } });
+      const path = join(root, 'package.json');
+      writeFileSync(path, original);
+      writeFileSync(join(root, 'Cargo.toml'), 'untouched');
+      if (host === 'tauri') {
+        mkdirSync(join(root, 'src-tauri'));
+        writeFileSync(join(root, 'src-tauri/Cargo.toml'), '');
+        writeFileSync(join(root, 'src-tauri/tauri.conf.json'), '{}');
+      }
+      await runAdd(['--dry-run'], root);
+      assert.equal(readFileSync(path, 'utf8'), original);
+      assert.equal(existsSync(join(root, 'unikit')), false);
+      await runAdd(['--yes', '--skip-setup'], root);
+      const config = readConfigSync(join(root, 'unikit.json'));
+      assert.ok(config[host]);
+      assert.equal(config.codegen?.rustManifest, './unikit/Cargo.toml');
+      assert.equal(JSON.parse(readFileSync(path, 'utf8')).scripts.dev, 'my-dev');
+      assert.equal(readFileSync(join(root, 'Cargo.toml'), 'utf8'), 'untouched');
+      assert.match(readFileSync(join(root, 'unikit/src/lib.rs'), 'utf8'), /export\(query\)/);
+      await assert.rejects(runAdd(['--yes', '--skip-setup'], root), /Refusing/);
+    });
+  });
+}
+
+test('add never follows an existing source symlink or overwrites app-owned generated files', async () => {
+  await withTempDir(async (root) => {
+    writeFileSync(join(root, 'package.json'), '{}');
+    mkdirSync(join(root, 'real'));
+    symlinkSync(join(root, 'real'), join(root, 'src'), 'dir');
+    await assert.rejects(runAdd(['--yes', '--skip-setup'], root), /regular directory/);
+    assert.equal(existsSync(join(root, 'unikit')), false);
+  });
+  await withTempDir(async (root) => {
+    writeFileSync(join(root, 'package.json'), '{}');
+    mkdirSync(join(root, 'src/generated'), { recursive: true });
+    await assert.rejects(runAdd(['--yes', '--skip-setup'], root), /Refusing/);
+    assert.equal(existsSync(join(root, 'unikit')), false);
+  });
+});
 
 test('runInit refuses to overwrite an existing scaffold and --force replaces it', async () => {
   await withTempDir(async (root) => {
@@ -155,17 +205,17 @@ test('Bun scaffold template selects the FFI host, dependency and native crate en
   assert.match(files.cargoToml, /crate-type\s*=\s*\["rlib", "cdylib"\]/);
   assert.match(files.libRs, /unikit_bridge::native_entry!\(package\)/);
   assert.match(files.libRs, /OnceLock/);
-  assert.match(files.appTs, /import \{ echo, unikit \} from '\.\/generated\/bun\.js'/);
-  assert.match(files.appTs, /finally\s*\{\s*unikit\.dispose\(\)/);
+  assert.match(files.appTs, /import \{ echo \} from '\.\/generated\/index\.js'/);
 });
 
-test('Node and Bun scaffold templates offer setup/start and clean up the selected runtime', () => {
+test('Node and Bun offer setup/start and demos need only the generated command', () => {
   for (const hosts of [{ reactNative: false }, { bun: true, reactNative: false }]) {
     const files = renderInitProjectFiles(templateVersions('0.11.3', '^0.12.0', '^0.11.0'), hosts);
     const manifest = JSON.parse(files.packageJson);
     assert.equal(manifest.scripts.setup, 'rustra setup --config unikit.json');
     assert.equal(manifest.scripts.start, 'rustra setup --config unikit.json --run');
-    assert.match(files.appTs, /finally\s*\{\s*unikit\.dispose\(\)/);
+    assert.match(files.appTs, /import \{ echo \} from '\.\/generated\/index\.js'/);
+    assert.doesNotMatch(files.appTs, /unikit\./);
   }
 });
 
@@ -177,7 +227,7 @@ test('--host bun creates a validated Bun-only config and matching app entry', as
     assert.deepEqual(config.bun, {});
     assert.equal(config.node, undefined);
     assert.equal(config.reactNative, undefined);
-    assert.match(readFileSync(join(project, 'src/index.ts'), 'utf8'), /generated\/bun\.js/);
+    assert.match(readFileSync(join(project, 'src/index.ts'), 'utf8'), /generated\/index\.js/);
   });
 });
 
@@ -429,6 +479,10 @@ test(
         quiet: true,
       });
       const entry = join(project, 'src/generated/node.ts');
+      assert.match(
+        readFileSync(join(project, 'src/generated/index.ts'), 'utf8'),
+        /export \* from '\.\/node\.js'/,
+      );
       assert.ok(written.some((file) => file.endsWith('node.ts')));
       assert.match(readFileSync(entry, 'utf8'), /args: \["serve"\],\s+persistent: true/);
       const configPath = join(project, 'unikit.json');
@@ -588,12 +642,28 @@ for (const host of ['node', 'bun'])
             import assert from 'node:assert/strict';
             import { echo, unikit } from './src/generated/node.ts';
             try {
+              const mixed = await Promise.allSettled([
+                echo({ message: 'before' }), echo({ message: 42 }), echo({ message: 'after' }),
+              ]);
+              assert.deepEqual(mixed[0], { status: 'fulfilled', value: { message: 'before' } });
+              assert.equal(mixed[1].status, 'rejected');
+              assert.equal(mixed[1].reason.code, 'command.invalid_args');
+              assert.deepEqual(mixed[2], { status: 'fulfilled', value: { message: 'after' } });
               const engine = await unikit.ready();
               assert.equal(engine.supports.batch, 'single-crossing');
+              assert.equal((await engine.invoke('__unikit_capabilities')).autoBatch, 'settled-v1');
               const entries = ['first', '둘째', 'last'].map(message => ({ command: echo.commandId, args: { message } }));
               assert.deepEqual(await engine.invokeBatch(entries), entries.map(entry => entry.args));
               await assert.rejects(engine.invokeBatch([{ command: 'echo', args: null }, { command: 'missing' }]),
                 error => error.code === 'command.invalid_args');
+              for (const message of [JSON.rawJSON('1e400'), JSON.rawJSON('"\\\\uD800"')]) {
+                const [before, , after] = await Promise.all([
+                  echo({ message: 'first' }),
+                  assert.rejects(echo({ message }), { code: 'command.invalid_args' }),
+                  echo({ message: 'last' }),
+                ]);
+                assert.deepEqual([before.message, after.message], ['first', 'last']);
+              }
               const invalid = { message: String.fromCharCode(0xd800) };
               const [, valid] = await Promise.all([
                 assert.rejects(echo(invalid), { code: 'command.invalid_args' }),

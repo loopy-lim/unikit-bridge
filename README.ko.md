@@ -29,25 +29,28 @@ fn add_numbers(input: AddNumbersInput) -> Result<AddNumbersOutput> {
 생성한다 — 같은 계약, 같은 바이너리 와이어:
 
 ```ts
-import { addNumbers, unikit } from './generated/node.js';
+import { addNumbers } from './generated/node.js';
 
-try {
-  const { sum } = await addNumbers({ a: 42, b: 58 });
-  console.log(sum);
-} finally {
-  unikit.dispose();
-}
+const { sum } = await addNumbers({ a: 42, b: 58 });
+console.log(sum);
 ```
 
-구조체 없이 쓰고 싶다면? 같은 코어에 일반 Rust 함수도 그대로 등록된다:
+### 이 저장소 버전에서 일반 함수 쓰기
+
+새 프로젝트에는 자동 등록 설정이 들어 있다. `rustra dev --config unikit.json`을 실행하고 `src/lib.rs`에 함수를 추가한 뒤 저장한다.
 
 ```rust
-fn add(a: i32, b: i32) -> i32 { a + b }
-
-let package = Package::builder("app.functions")
-    .function("add", add)
-    .build();
+#[unikit::export]
+fn greet(name: String) -> String { format!("Hello, {name}!") }
 ```
+
+```ts
+import { greet } from './generated/index.js';
+
+console.log(await greet('World'));
+```
+
+기존 앱은 `rustra add --dry-run`으로 변경 내역을 확인한 뒤 `rustra add`를 실행한다. 생성된 진입점이 호스트를 선택한다. [설치·재연결·React 조회](docs/getting-started.ko.md#기존-앱과-일반-함수)에는 아래 배포판 예제보다 새로운 CLI와 Rust 크레이트(0.13.1 이상)가 필요하다.
 
 `PackageBuilder::function`은 매크로 없이 0~12개 위치 인자 함수를 등록한다 —
 래퍼 구조체도 `#[bridge_type]`도 필요 없다. async 핸들러나 상태 주입이
@@ -126,7 +129,9 @@ setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 
 `bun run try:bun`을 실행한다 — 독립 예제를 만들고 체크아웃 패키지를 설치한 뒤
 첫 Rust 호출을 실행한다.
 
-이 체크아웃에서 만든 Node 프로젝트는 첫 호출에 Rust를 자동으로 연결하고 이후에도 같은 프로세스와 상태를 쓴다. `unikit.dispose()`는 매번 호출하지 말고 앱 종료 시 한 번만 호출한다. 여러 요청을 한 번에 보내려면 [Node 배치 예제](docs/getting-started.ko.md#node)를 참고한다.
+Node, Bun FFI, Tauri, React Native에서 `Promise.all()`처럼 작은 요청을 동시에 보내면 [지원하는 호스트](docs/compatibility-matrix.ko.md#invokebatch-시맨틱)에서는 자동으로 묶어 전송한다. `.batch()`를 쓸 필요가 없고, 한 호출이 실패해도 나머지는 실행된다.
+
+이 체크아웃에서 만든 [Node 프로젝트](docs/getting-started.ko.md#node)는 첫 호출에 Rust에 연결하고 이후에도 같은 프로세스와 상태를 쓴다. 진행 중인 요청이나 이벤트 구독이 없으면 연결이 스크립트 종료를 막지 않는다.
 
 내부 동작은 이렇다: 스캐폴드의 Rust 프로브가 `schema.json`을 발행하고,
 `rustra codegen`이 그 단일 파일에서 모든 TS 표면을 렌더링한다. 설정은 프로젝트
@@ -202,14 +207,10 @@ bun add @unikit-bridge/rustra@0.15.0
 아래 코드는 모두 같은 Rust `addNumbers` 명령을 호출한다.
 
 ```ts
-import { addNumbers, unikit } from './generated/node.js';
+import { addNumbers } from './generated/node.js';
 
-try {
-  const { value } = await addNumbers({ a: 20, b: 22 });
-  console.log(value);
-} finally {
-  unikit.dispose();
-}
+const results = await Promise.all([addNumbers({ a: 20, b: 22 }), addNumbers({ a: 1, b: 2 })]);
+console.log(results);
 ```
 
 이벤트 없이 호출마다 별도 프로세스가 필요하면 `"node": {}`로 설정한다. 직접 전송 계층을 제어하려면 `createNodeLoopTransport` 또는 N-API Frame을 쓴다. 실제 코드는

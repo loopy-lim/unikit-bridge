@@ -36,6 +36,22 @@ export async function planGeneratedCleanup(
   const recorded = new Map(
     (manifest?.files ?? []).map((file) => [resolve(output, file.path), file.sha256]),
   );
+  for (const name of ['index.ts', 'index.native.ts']) {
+    const path = resolve(output, name);
+    if (!expected.has(path)) continue;
+    try {
+      const stat = await lstat(path);
+      if (
+        !stat.isFile() ||
+        (!recorded.has(path) &&
+          (await readFile(path, 'utf8')) !==
+            files.find((file) => resolve(file.path) === path)?.content)
+      )
+        throw new Error(`Refusing to replace an unowned entry: ${path}. Move it or change output.`);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  }
   const obsolete = new Set([...recorded.keys()].filter((path) => !expected.has(path)));
   // Older releases overwrote the manifest while leaving these files behind.
   // Detect that state too, but require the old manifest hash before removing it.

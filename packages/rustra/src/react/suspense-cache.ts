@@ -90,6 +90,57 @@ export function invalidateCommands(commandName?: string, engine?: EngineClient):
   }
 }
 
+type Flight = { controller: AbortController; readers: number };
+const flights = new WeakMap<SuspenseEntry, Flight>();
+
+export function acquireQuery<O>(
+  engine: EngineClient,
+  commandName: string,
+  input: unknown,
+  inputKey: string,
+  refresh: boolean,
+): { promise: Promise<O>; release: () => void } {
+  const cache = getCache(engine);
+  const key = JSON.stringify(['query', commandName, inputKey]);
+  const previous = cache.entries.get(key)?.entry;
+  if (previous && previous.status !== 'pending' && (refresh || previous.status === 'rejected')) {
+    remove(cache, key);
+  }
+  let started: Flight | undefined;
+  const entry = resolveSuspenseEntry<O>(
+    key,
+    commandName,
+    () => {
+      const controller = new AbortController();
+      started = { controller, readers: 0 };
+      const { signal } = controller;
+      const invocation = engine.invoke<O>(commandName, input, { signal });
+      const aborted = new Promise<never>((_, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('Query cancelled')), {
+          once: true,
+        });
+      });
+      return Promise.race([invocation, aborted]);
+    },
+    engine,
+  );
+  if (started) flights.set(entry, started);
+  const flight = flights.get(entry);
+  if (!flight || entry.status !== 'pending') return { promise: entry.promise, release: () => {} };
+  flight.readers += 1;
+  return {
+    promise: entry.promise,
+    release() {
+      if (--flight.readers !== 0) return;
+      queueMicrotask(() => {
+        if (flight.readers !== 0 || entry.status === 'fulfilled') return;
+        if (cache.entries.get(key)?.entry === entry) remove(cache, key);
+        flight.controller.abort();
+      });
+    },
+  };
+}
+
 export function resolveSuspenseEntry<O>(
   key: string,
   commandName: string,
@@ -108,7 +159,9 @@ export function resolveSuspenseEntry<O>(
     return existing.entry as SuspenseEntry<O>;
   }
   if (cache.entries.size >= cache.policy.maxEntries) {
-    const evictable = [...cache.entries].find(([, record]) => record.entry.status !== 'pending');
+    const evictable = [...cache.entries].find(
+      ([, { entry }]) => entry.status !== 'pending' || flights.get(entry)?.readers === 0,
+    );
     if (evictable) remove(cache, evictable[0]);
     else throw new Error('Unikit suspense cache capacity reached while all requests are pending');
   }

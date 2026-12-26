@@ -34,6 +34,57 @@ pub unsafe extern "C" fn unikit_ffi_invoke_frame(
     alloc_response(resp, out_len)
 }
 
+/// Invoke up to 64 independent frames in order. Each request and reply is
+/// prefixed by its little-endian u32 length. Free the result with `unikit_ffi_free`.
+/// A null result is a transport failure, not permission to replay commands.
+///
+/// # Safety
+/// `payload` must be readable for `len` bytes. `out_len` must be a separate,
+/// writable `usize`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn unikit_ffi_invoke_frame_batch(
+    payload: *const u8,
+    len: usize,
+    out_len: *mut usize,
+) -> *mut u8 {
+    if out_len.is_null() {
+        return std::ptr::null_mut();
+    }
+    unsafe { *out_len = 0 };
+    if payload.is_null() || len == 0 || len > 64 * (4 + 256) {
+        return std::ptr::null_mut();
+    }
+    let mut bytes = unsafe { std::slice::from_raw_parts(payload, len) };
+    let mut frames = Vec::new();
+    while !bytes.is_empty() {
+        let Some((size, tail)) = bytes.split_first_chunk::<4>() else {
+            return std::ptr::null_mut();
+        };
+        let size = u32::from_le_bytes(*size) as usize;
+        if frames.len() >= 64 || !(2..=256).contains(&size) || size > tail.len() {
+            return std::ptr::null_mut();
+        }
+        let (frame, rest) = tail.split_at(size);
+        frames.push(frame);
+        bytes = rest;
+    }
+    let Some(package) = get_package() else {
+        return std::ptr::null_mut();
+    };
+    let mut results = Vec::with_capacity(len);
+    for frame in frames {
+        let reply = package
+            .invoke_frame(frame)
+            .unwrap_or_else(|error| crate::encode_frame_error(&error));
+        if results.len().saturating_add(4).saturating_add(reply.len()) > u32::MAX as usize {
+            return std::ptr::null_mut();
+        }
+        results.extend_from_slice(&(reply.len() as u32).to_le_bytes());
+        results.extend_from_slice(&reply);
+    }
+    alloc_response(results, out_len)
+}
+
 /// Direct single-byte-field invocation. Success transfers the handler's owned
 /// output vector without a postcard response frame; errors transfer a UTF-8
 /// `UnikitError` display string. Return value: 0 success, 1 command error,

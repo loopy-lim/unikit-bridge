@@ -6,6 +6,7 @@ import {
   type EngineSupports,
 } from '../types/index.js';
 import type { Pointer } from 'bun:ffi';
+import { withFrameAutoBatch } from '../types/frame-auto-batch.js';
 import {
   bunLibraryCandidates,
   selectVerifiedLibrary,
@@ -80,16 +81,39 @@ export async function createBunFfiEngine(options: BunFfiEngineOptions): Promise<
   } as const;
   const open = (library: string) => {
     try {
+      const handle = dlopen(library, {
+        ...definitions,
+        ...ownedDefinitions,
+        unikit_ffi_invoke_frame_batch: definitions.unikit_ffi_invoke_frame,
+      });
+      return {
+        handle,
+        invokeOwned: handle.symbols.unikit_ffi_invoke_frame_owned,
+        freeOwned: handle.symbols.unikit_ffi_free_owned_bytes,
+        batch: handle.symbols.unikit_ffi_invoke_frame_batch,
+      };
+    } catch {
+      return openWithoutBatch(library);
+    }
+  };
+  const openWithoutBatch = (library: string) => {
+    try {
       const handle = dlopen(library, { ...definitions, ...ownedDefinitions });
       return {
         handle,
         invokeOwned: handle.symbols.unikit_ffi_invoke_frame_owned,
         freeOwned: handle.symbols.unikit_ffi_free_owned_bytes,
+        batch: undefined,
       };
     } catch {
       // Older cores lack the optional pair. Reopen the complete legacy surface;
       // failures there still participate in the usual candidate diagnostics.
-      return { handle: dlopen(library, definitions), invokeOwned: undefined, freeOwned: undefined };
+      return {
+        handle: dlopen(library, definitions),
+        invokeOwned: undefined,
+        freeOwned: undefined,
+        batch: undefined,
+      };
     }
   };
   const {
@@ -224,8 +248,37 @@ export async function createBunFfiEngine(options: BunFfiEngineOptions): Promise<
       // 같은 버퍼를 덮어쓴다(dispatch 계약 — 응답은 즉시 디코드됨).
       return callerBuffer.buffer;
     };
+    const batch = binding.batch;
     const native = {
       invokeFrame: invokeFrameInto,
+      invokeFrameBatch: batch
+        ? (frames: ArrayBuffer[]) => {
+            assertOpen();
+            const bytes = new Uint8Array(
+              frames.reduce((total, frame) => total + 4 + frame.byteLength, 0),
+            );
+            const request = new DataView(bytes.buffer);
+            let offset = 0;
+            for (const frame of frames) {
+              request.setUint32(offset, frame.byteLength, true);
+              bytes.set(new Uint8Array(frame), offset + 4);
+              offset += 4 + frame.byteLength;
+            }
+            const response = new DataView(copyOwned(batch(bytes, BigInt(bytes.length), outLength)));
+            offset = 0;
+            const results: Uint8Array[] = [];
+            while (offset < response.byteLength && results.length < frames.length) {
+              if (offset + 4 > response.byteLength) break;
+              const size = response.getUint32(offset, true);
+              if (size < 8 || size > response.byteLength - offset - 4) break;
+              results.push(new Uint8Array(response.buffer, offset + 4, size));
+              offset += size + 4;
+            }
+            if (offset !== response.byteLength || results.length !== frames.length)
+              throw new UnikitCommandError('invoke.malformed', 'Invalid Bun frame batch');
+            return results;
+          }
+        : undefined,
       getSchema: () => {
         assertOpen();
         outLength[0] = 0n;
@@ -242,7 +295,13 @@ export async function createBunFfiEngine(options: BunFfiEngineOptions): Promise<
         return Number(handle.symbols.unikit_ffi_schema_generation());
       },
     };
-    const engine = createFrameEngine(native, frameCodecs, engineOptions);
+    const engine = withFrameAutoBatch(
+      createFrameEngine(native, frameCodecs, engineOptions),
+      native,
+      frameCodecs,
+      assertOpen,
+      engineOptions.maxPayloadBytes,
+    );
     // A02 — Bun FFI Frame 엔진의 지표. FFI 바인딩에 invokeAsync/invokeCancel·
     // invokeTypedBatch 심볼이 없어 코어의 전파/단일 횡단 조건은 도달 불가 —
     // 관측값은 shallow 취소 + per-entry 배치(상수 주석 참고).

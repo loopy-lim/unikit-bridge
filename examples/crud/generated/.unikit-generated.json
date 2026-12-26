@@ -20,6 +20,10 @@
       "sha256": "ce3a0bd5583d56a8c164c9ff52bac49da29de2b9ce30aab00820dbf9ec29e050"
     },
     {
+      "path": "index.ts",
+      "sha256": "bb05b71e051d96320e8f6a1590a2ca519170257908261c13eb1f01c9809a3b3c"
+    },
+    {
       "path": "node.ts",
       "sha256": "eaad5786285f865f6b0f8e67b06f349a741304da88efed981a2438d34cede005"
     },
