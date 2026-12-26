@@ -195,6 +195,9 @@ test('dev inputs preserve Rust sources when Cargo target-dir shares the project 
     const afterSource = devInputFingerprint(paths);
     changes.length = 0;
     execFileSync('cargo', ['build', '--quiet', '--manifest-path', manifest], { cwd: root });
+    const cache = join(root, 'debug', 'incremental.kache-auto');
+    mkdirSync(cache, { recursive: true });
+    writeFileSync(join(cache, 'work-products.bin'), 'cache data');
     await new Promise((resolve) => setTimeout(resolve, 250));
     assert.equal(
       devInputFingerprint(paths),

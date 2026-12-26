@@ -301,6 +301,7 @@ function cargoOutputExclusions(
       'deps',
       'build',
       'incremental',
+      'incremental.kache-auto',
       'examples',
       '.fingerprint',
       '.cargo-lock',
