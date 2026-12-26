@@ -124,7 +124,11 @@ test('landing medians match the published mobile cohorts and controlled Node run
     const { body } = render('benchmarks', ko);
     for (const result of [android, ios]) {
       for (const lane of [result.unikit, result.nitro, result.nitroAsync]) {
-        for (const value of lane) assert.ok(body.includes(`${value.toFixed(3)} (`));
+        assert.deepEqual(
+          lane.map(({ mode }) => mode),
+          ['single', 'promiseAll', 'batch'],
+        );
+        for (const { value } of lane) assert.ok(body.includes(`${value.toFixed(3)} (`));
       }
     }
   }

@@ -25,6 +25,8 @@ export async function measureAdd(lanes: Record<'unikit' | 'nitro' | 'nitroAsync'
         if (mode === 'single') {
           for (let i = 0; i < calls; i++) {
             const index = i % width;
+            // 단건 지연을 재므로 다음 호출은 이전 Promise가 끝난 뒤에 시작한다.
+            // react-doctor-disable-next-line async-await-in-loop
             const result = await lane.single(inputs[index]);
             if (result.value !== expected[index])
               throw Error(`${name} single mismatch at ${index}`);

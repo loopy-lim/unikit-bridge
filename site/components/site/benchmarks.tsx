@@ -25,7 +25,7 @@ export function Benchmarks({ data }: { data: BenchmarkSummary }) {
     { name: 'Nitro 네이티브 Promise', values: nitroAsync },
     { name: 'Nitro 동기 + Promise.resolve', values: nitro },
   ];
-  const max = Math.max(...unikit, ...nitro, ...nitroAsync);
+  const max = Math.max(...rows.flatMap(({ values }) => values.map(({ value }) => value)));
 
   return (
     <section className="evidence" id="benchmarks" aria-labelledby="benchmark-title">
@@ -35,7 +35,7 @@ export function Benchmarks({ data }: { data: BenchmarkSummary }) {
           <p aria-live="polite">
             {platform.label}에서 Unikit의 네이티브 배치 처리량은 개별 호출 32건을{' '}
             <code>Promise.all</code>로 묶었을 때의{' '}
-            <strong>{(unikit[1] / unikit[2]).toFixed(2)}배</strong>였습니다.
+            <strong>{(unikit[1].value / unikit[2].value).toFixed(2)}배</strong>였습니다.
           </p>
           <a href={`/docs/benchmarks#${platform.anchor}`}>
             측정 조건과 실행 기록 <ArrowRight />
@@ -78,8 +78,8 @@ export function Benchmarks({ data }: { data: BenchmarkSummary }) {
               {rows.map(({ name, values }) => (
                 <tr key={name}>
                   <th scope="row">{name}</th>
-                  {values.map((value, i) => (
-                    <td key={i}>
+                  {values.map(({ mode, value }) => (
+                    <td key={mode}>
                       {value.toFixed(3)}
                       <span aria-hidden="true" style={{ width: `${(value / max) * 100}%` }} />
                     </td>

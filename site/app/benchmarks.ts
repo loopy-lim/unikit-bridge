@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import android from '../../docs/benchmark-receipts/single-call-android.json';
+import ios from '../../docs/benchmark-receipts/single-call-ios.json';
+import node from '../../docs/benchmark-receipts/node-scaffold-batches.json';
 
 type Lane = 'unikit' | 'nitro' | 'nitroAsync';
 type Run = {
-  variant?: string;
   cases: { mode: string; nsPerItem: Record<Lane, { p50: number }> }[];
 };
 
@@ -15,18 +16,15 @@ function median(values: number[]) {
   return (values[mid] + values[values.length - 1 - mid]) / 2;
 }
 
-function mobile(platform: 'android' | 'ios') {
-  const path = `../docs/benchmark-receipts/single-call-${platform}.json`;
-  const { runs }: { runs: Run[] } = JSON.parse(readFileSync(path, 'utf8'));
-  const launches = runs.filter((run) => platform === 'ios' || run.variant === 'fixed-fields');
+function mobile(launches: Run[]) {
   function timings(lane: Lane) {
     return ['single', 'promiseAll', 'batch'].map((mode) => {
       const samples = launches.map(({ cases }) => {
         const result = cases.find((item) => item.mode === mode);
-        if (!result) throw new Error(`Missing ${mode} in ${path}`);
+        if (!result) throw new Error(`Missing ${mode} in mobile benchmark`);
         return result.nsPerItem[lane].p50;
       });
-      return median(samples) / 1000;
+      return { mode, value: median(samples) / 1000 };
     });
   }
   return {
@@ -38,14 +36,16 @@ function mobile(platform: 'android' | 'ios') {
 }
 
 export function benchmarkSummary() {
-  const path = '../docs/benchmark-receipts/node-scaffold-batches.json';
-  const { controlled } = JSON.parse(readFileSync(path, 'utf8'));
-  const rounds: { mode: string; ms: number }[] = controlled.rounds;
-  const time = (mode: string) => median(rounds.filter((r) => r.mode === mode).map((r) => r.ms));
+  const promiseAll: number[] = [];
+  const generatedBatch: number[] = [];
+  for (const { mode, ms } of node.controlled.rounds) {
+    if (mode === 'promiseAll') promiseAll.push(ms);
+    if (mode === 'generatedBatch') generatedBatch.push(ms);
+  }
   return {
-    android: mobile('android'),
-    ios: mobile('ios'),
-    nodeRatio: time('promiseAll') / time('generatedBatch'),
+    android: mobile(android.runs.filter((run) => run.variant === 'fixed-fields')),
+    ios: mobile(ios.runs),
+    nodeRatio: median(promiseAll) / median(generatedBatch),
   };
 }
 

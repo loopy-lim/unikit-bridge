@@ -7,10 +7,17 @@ const add = ({ a, b }: BenchAddInput) => ({ value: a + b });
 test('native batches do the same work as independent calls, with one invocation per group', async () => {
   let singles = 0;
   let batches = 0;
+  let pending = 0;
+  const peak = [0, 0];
+  const { calls, rounds, warmup, width } = addProtocol;
+  const callsPerMode = 3 * (rounds + warmup) * calls;
   const lane = {
-    single(input: BenchAddInput) {
-      singles++;
-      return Promise.resolve(add(input));
+    async single(input: BenchAddInput) {
+      const mode = singles++ < callsPerMode ? 0 : 1;
+      peak[mode] = Math.max(peak[mode], ++pending);
+      await Promise.resolve();
+      pending--;
+      return add(input);
     },
     batch(inputs: BenchAddInput[]) {
       batches++;
@@ -18,10 +25,10 @@ test('native batches do the same work as independent calls, with one invocation 
     },
   };
   const cases = await measureAdd({ unikit: lane, nitro: lane, nitroAsync: lane });
-  const { calls, rounds, warmup, width } = addProtocol;
   expect(cases.map(({ mode }) => mode)).toEqual(['single', 'promiseAll', 'batch']);
-  expect(singles).toBe(3 * 2 * (rounds + warmup) * calls);
-  expect(batches).toBe((3 * (rounds + warmup) * calls) / width);
+  expect(peak).toEqual([1, width]);
+  expect(singles).toBe(2 * callsPerMode);
+  expect(batches).toBe(callsPerMode / width);
   const reversed = {
     ...lane,
     batch: (inputs: BenchAddInput[]) => Promise.resolve(inputs.map(add).reverse()),
