@@ -123,6 +123,9 @@ Node 런타임 테스트에 필요한 계산기 디버그 바이너리와 컴파
 `test:ts:node`에서 준비한다. `test:packages`를 단독 실행하면 둘 다 직접 빌드한다.
 `test:all`은 `test:ts:bun`의 디버그 빌드를 재사용하고 계산기 TypeScript를 컴파일한다.
 
+CI의 `ts-checks`도 코드 생성·바인딩·온보딩 검사에서 첫 빌드 결과를 재사용한다.
+`test:codegen-fresh` 같은 단독 명령은 여전히 CLI를 직접 빌드한다.
+
 로컬에서 미러링되지 않는 CI 전용 스텝: react-doctor, calculator/crud
 `--noEmit` tsc 체크, bare RN 픽스처 codegen/typecheck, C++ 생성 코덱 테스트.
 느린 실행을 예상하라 — 릴리스 빌드 두 번(`test:runtime:node`,

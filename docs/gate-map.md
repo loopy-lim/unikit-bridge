@@ -154,8 +154,9 @@ dedup on 2026-09-21):
 - The `:check` variants run the codegen/bindings/onboarding/packages checks
   without re-building the CLI/workspace: the umbrella builds once up front
   instead of the previous workspace build ×2 / CLI build ×5 pattern. The
-  standalone parents (`test:codegen-fresh`, …) keep building themselves for
-  isolated use and CI compatibility.
+  `ts-checks` CI job also reuses its initial build for codegen, bindings and
+  onboarding. The standalone commands (`test:codegen-fresh`, …) still build
+  the CLI when run in isolation.
 - The chain is Linux-safe: it never builds the Tauri example (the `test:runtime`
   legs stop at node/bun; CI's `ts-runtime` job covers `test:runtime:tauri`).
 

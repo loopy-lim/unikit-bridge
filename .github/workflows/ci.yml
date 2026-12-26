@@ -463,9 +463,9 @@ jobs:
         # 갱신 후 커밋. Rust schema 발행(cargo run)이 필요해 잡 상단의 Rust
         # 툴체인/rust-cache 를 재사용하므로 "Build all packages" 이후에 둔다.
         # 이 잡(ts-checks) 자체가 gate 필수 잡이라 별도 gate 편입은 불필요하다.
-        run: bun run test:codegen-fresh
+        run: bun run test:codegen-fresh:check
       - name: UniFFI Swift and Kotlin binding freshness
-        run: bun run test:bindings-fresh
+        run: bun run test:bindings-fresh:check
       - name: Architecture boundaries gate
         # 모듈 경계/파일 라인 상한 위반을 게이트한다.
         run: bun run test:architecture
@@ -481,7 +481,7 @@ jobs:
         # 신규 사용자 여정을 임시 디렉토리에서 실동행 검증 — 산문이 아니라
         # 게이트로 계약한다. init 스캐폴드가 repo CLI의 dist를 소비하므로
         # bun run build 이후 실행되어야 한다.
-        run: bun run test:onboarding
+        run: bun run test:onboarding:check
       - name: Watch rebuild and compile failure recovery (Node and Bun)
         run: |
           bun run test:onboarding:watch --host node
