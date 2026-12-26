@@ -25,7 +25,8 @@ fn drop_oldest_on_overflow() {
     bus.emit("c", "3");
     let events = bus.take_pending_events();
     assert_eq!(events.len(), 2);
-    assert_eq!(events[0].name, "b");
+    assert_eq!((events[0].name.as_str(), events[0].seq), ("b", 1));
+    assert_eq!((events[1].name.as_str(), events[1].seq), ("c", 2));
     assert_eq!(bus.dropped_count(), 1);
 }
 
@@ -119,16 +120,4 @@ fn sequential_sink_calls_preserve_order() {
         })
         .collect();
     assert_eq!(values, vec![0, 1, 2, 3, 4]);
-}
-
-#[test]
-fn bus_drop_oldest_unaffected_by_sink_code() {
-    let bus = EventBus::with_capacity(2);
-    bus.emit("a", "1");
-    bus.emit("b", "2");
-    bus.emit("c", "3");
-    let events = bus.take_pending_events();
-    assert_eq!(events.len(), 2);
-    assert_eq!(events[0].name, "b");
-    assert_eq!(bus.dropped_count(), 1);
 }
