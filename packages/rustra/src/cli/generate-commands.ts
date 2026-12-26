@@ -113,13 +113,24 @@ export function generateCommandsTs(schema: PackageSchema): string {
   if (imports.length > 0) {
     output += `import type { ${imports} } from './types.js';\n`;
   }
+  const commandNames = new Set(schema.commands.map((c) => commandFunctionName(c.name)));
+  let batchAlias = 'createGeneratedBatch';
+  while (typeNames.has(batchAlias) || commandNames.has(batchAlias)) batchAlias = `$${batchAlias}`;
+  const batchImport =
+    batchAlias === 'createGeneratedBatch' ? batchAlias : `createGeneratedBatch as ${batchAlias}`;
   const generatedHelpers = new Set<string>(['invokeGenerated']);
   for (const command of schema.commands) {
+    if (command.functionArgs !== undefined || command.inputType === '()') {
+      generatedHelpers.add(batchImport);
+      continue;
+    }
     if (bufferCommandField(command, definitions)) {
+      generatedHelpers.add(batchImport);
       generatedHelpers.add('invokeGeneratedBytes');
       continue;
     }
     const fields = generatedFieldRoute(command, definitions);
+    if (!fields || fields.length > 2) generatedHelpers.add(batchImport);
     if (fields) {
       // 1·2-필드 명령은 팩토리(createGeneratedFieldsN)로 — 라우트 해결 결과를 세대
       // 캐시해 warm 디스패치 비용을 줄인다(2026-09-24 마이크로벤치 warm 20.8%,
@@ -153,6 +164,10 @@ export function generateCommandsTs(schema: PackageSchema): string {
       command.outputType === '()'
         ? 'void'
         : surfaceTypeExpr(command.outputType, command.outputSchema, typeDefinitions);
+    const normalizeBatch = outType === 'void' ? ', () => undefined' : '';
+    const properties = (input: string) =>
+      `${fnName}.commandId = '${command.name}';\n` +
+      `${fnName}.batch = ${batchAlias}<${input}, ${outType}>('${command.name}'${normalizeBatch});\n\n`;
     setCodegenContext(command.name);
     if (typeof command.description === 'string') {
       output += generatedJsDoc(command.description);
@@ -178,14 +193,16 @@ export function generateCommandsTs(schema: PackageSchema): string {
       output +=
         `export function ${fnName}(${[...params, 'options?: InvokeOptions'].join(', ')}): Promise<${outType}> {\n` +
         `  return invokeGenerated<${outType}>(${command.commandId}, '${command.name}', ${payload}, options)${normalize};\n` +
-        `}\n${fnName}.commandId = '${command.name}';\n\n`;
+        `}\n` +
+        properties(args.length ? `readonly [${params.join(', ')}]` : 'null');
       continue;
     }
     if (command.inputType === '()') {
       output +=
         `export function ${fnName}(options?: InvokeOptions): Promise<${outType}> {\n` +
         `  return invokeGenerated<${outType}>(${command.commandId}, '${command.name}', undefined, options);\n` +
-        `}\n${fnName}.commandId = '${command.name}';\n\n`;
+        `}\n` +
+        properties('undefined');
     } else {
       // (S1) struct 기반 명령도 입력 타입이 Rust 내부명(예: Vec_of_String)이면
       // 인라인 표현으로 정화한다.
@@ -195,7 +212,8 @@ export function generateCommandsTs(schema: PackageSchema): string {
         output +=
           `export function ${fnName}(input: ${inType}, options?: InvokeOptions): Promise<${outType}> {\n` +
           `  return invokeGeneratedBytes<${outType}>(${command.commandId}, '${command.name}', input, input[${JSON.stringify(bufferField.name)}], options);\n` +
-          `}\n${fnName}.commandId = '${command.name}';\n\n`;
+          `}\n` +
+          properties(inType);
         continue;
       }
       const fields = generatedFieldRoute(command, definitions);
@@ -218,13 +236,15 @@ export function generateCommandsTs(schema: PackageSchema): string {
         output +=
           `export function ${fnName}(input: ${inType}, options?: InvokeOptions): Promise<${outType}> {\n` +
           `  return invokeGeneratedFields${fields.length}<${outType}>(${command.commandId}, '${command.name}', input, ${fieldArgs}, options);\n` +
-          `}\n${fnName}.commandId = '${command.name}';\n\n`;
+          `}\n` +
+          properties(inType);
         continue;
       }
       output +=
         `export function ${fnName}(input: ${inType}, options?: InvokeOptions): Promise<${outType}> {\n` +
         `  return invokeGenerated<${outType}>(${command.commandId}, '${command.name}', input, options);\n` +
-        `}\n${fnName}.commandId = '${command.name}';\n\n`;
+        `}\n` +
+        properties(inType);
     }
   }
 

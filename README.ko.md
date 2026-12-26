@@ -29,9 +29,14 @@ fn add_numbers(input: AddNumbersInput) -> Result<AddNumbersOutput> {
 생성한다 — 같은 계약, 같은 바이너리 와이어:
 
 ```ts
-import { addNumbers } from './generated/node.js';
+import { addNumbers, unikit } from './generated/node.js';
 
-const { sum } = await addNumbers({ a: 42, b: 58 });
+try {
+  const { sum } = await addNumbers({ a: 42, b: 58 });
+  console.log(sum);
+} finally {
+  unikit.dispose();
+}
 ```
 
 구조체 없이 쓰고 싶다면? 같은 코어에 일반 Rust 함수도 그대로 등록된다:
@@ -121,6 +126,8 @@ setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 
 `bun run try:bun`을 실행한다 — 독립 예제를 만들고 체크아웃 패키지를 설치한 뒤
 첫 Rust 호출을 실행한다.
 
+이 체크아웃에서 만든 Node 프로젝트는 첫 호출에 Rust를 자동으로 연결하고 이후에도 같은 프로세스와 상태를 쓴다. `unikit.dispose()`는 매번 호출하지 말고 앱 종료 시 한 번만 호출한다. 여러 요청을 한 번에 보내려면 [Node 배치 예제](docs/getting-started.ko.md#node)를 참고한다.
+
 내부 동작은 이렇다: 스캐폴드의 Rust 프로브가 `schema.json`을 발행하고,
 `rustra codegen`이 그 단일 파일에서 모든 TS 표면을 렌더링한다. 설정은 프로젝트
 루트의 `unikit.json`이다:
@@ -128,8 +135,8 @@ setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 
 ```json
 {
   "schema": "./generated/schema.json",
-  "output": "./generated",
-  "node": {}
+  "output": "./src/generated",
+  "node": { "persistent": true }
 }
 ```
 
@@ -195,7 +202,6 @@ bun add @unikit-bridge/rustra@0.15.0
 아래 코드는 모두 같은 Rust `addNumbers` 명령을 호출한다.
 
 ```ts
-// Node 배치 작업 — 기본 one-shot 경로는 저빈도 CLI에 적합하다.
 import { addNumbers, unikit } from './generated/node.js';
 
 try {
@@ -206,8 +212,7 @@ try {
 }
 ```
 
-요청이 계속 들어오는 서버에서는 `createNodeLoopTransport`를, 마이크로초 단위 호출이
-필요하면 N-API Frame fast-path를 선택한다. 실제 코드는
+이벤트 없이 호출마다 별도 프로세스가 필요하면 `"node": {}`로 설정한다. 직접 전송 계층을 제어하려면 `createNodeLoopTransport` 또는 N-API Frame을 쓴다. 실제 코드는
 [`node-app.ts`](examples/calculator/apps/node-app.ts)와 성능별 선택을 담은
 [`node-performance.ts`](examples/calculator/apps/node-performance.ts)에 있다.
 Bun FFI, Tauri WebView, React Native JSI equivalents는

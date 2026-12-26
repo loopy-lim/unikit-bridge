@@ -38,6 +38,7 @@ namespace margelo::nitro::nitrobench { struct ParityQuery; }
 
 #include "AddResult.hpp"
 #include "AddPayload.hpp"
+#include <vector>
 #include "StringPayload.hpp"
 #include "BytesPayload.hpp"
 #include "BufferPayload.hpp"
@@ -82,11 +83,13 @@ namespace margelo::nitro::nitrobench {
       // Methods
       virtual double add(double a, double b) = 0;
       virtual AddResult benchAdd(const AddPayload& value) = 0;
+      virtual std::vector<AddResult> benchAddBatch(const std::vector<AddPayload>& values) = 0;
       virtual StringPayload echoString(const StringPayload& value) = 0;
       virtual BytesPayload echoBytes(const BytesPayload& value) = 0;
       virtual BufferPayload echoBuffer(const BufferPayload& value) = 0;
       virtual PairPayload echoPair(const PairPayload& value) = 0;
       virtual std::shared_ptr<Promise<AddResult>> benchAddAsync(const AddPayload& value) = 0;
+      virtual std::shared_ptr<Promise<std::vector<AddResult>>> benchAddBatchAsync(const std::vector<AddPayload>& values) = 0;
       virtual std::shared_ptr<Promise<StringPayload>> echoStringAsync(const StringPayload& value) = 0;
       virtual std::shared_ptr<Promise<PairPayload>> echoPairAsync(const PairPayload& value) = 0;
       virtual std::shared_ptr<Promise<BufferPayload>> echoBufferAsync(const BufferPayload& value) = 0;

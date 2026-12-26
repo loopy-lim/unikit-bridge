@@ -121,6 +121,14 @@ extern "C" {
   // 등록된 Rust 패키지가 해당 cmd_id 의 raw handler 를 실제로 보유하면 1.
   uint8_t unikit_ffi_has_raw(uint16_t command_id);
 
+#if defined(__APPLE__)
+  __attribute__((weak_import))
+#elif defined(__GNUC__)
+  __attribute__((weak))
+#endif
+  uint8_t* unikit_ffi_invoke_scalar_batch(uint16_t command_id, uint8_t* rows,
+                                           size_t len, size_t* error_len);
+
   // Stable live schema/hash query symbols (from unikit crate).
   uint8_t* unikit_ffi_get_schema(size_t* out_len);
   uint8_t* unikit_ffi_contract_hash(size_t* out_len);
@@ -182,6 +190,7 @@ struct CoreTable {
   // 폴백한다(핫코어 바인딩은 심볼 부재를 실패가 아닌 null 로 처리).
   uint8_t* (*invoke_frame_owned)(const uint8_t* payload, size_t payload_len,
                                  uint8_t* buf, size_t capacity, size_t* out_len);
+  decltype(&unikit_ffi_invoke_scalar_batch) invoke_scalar_batch = nullptr;
 };
 
 /// 현재 테이블 — 절대 nullptr 이 아니다(정적 모드는 링크 심볼 테이블).

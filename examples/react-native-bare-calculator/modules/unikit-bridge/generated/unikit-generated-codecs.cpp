@@ -2190,6 +2190,65 @@ bool has_raw_codec(uint16_t cmd_id) {
   }
 }
 
+template<uint16_t Id, auto Encode, size_t N>
+static void encode_rows(Runtime& rt, std::vector<Value>& inputs, uint8_t* rows, const std::array<PropNameID, N>& names) {
+  for (size_t i = 0; i < inputs.size(); ++i) {
+    rc::Writer writer;
+    auto item = std::move(inputs[i]).asObject(rt);
+    Encode(rt, item, writer, names.data());
+    if (writer.size() > scalar_batch_stride - 3) throw JSError(rt, "UnikitJSI: invalid scalar batch input");
+    auto* row = rows + i * scalar_batch_stride;
+    row[0] = static_cast<uint8_t>(writer.size() + 2);
+    row[1] = Id & 0xff; row[2] = Id >> 8;
+    std::memcpy(row + 3, writer.data(), writer.size());
+  }
+}
+void encode_scalar_batch(Runtime& rt, uint16_t id, const Array& inputs, size_t count, uint8_t* rows) {
+  std::vector<Value> snapshot;
+  snapshot.reserve(count);
+  for (size_t i = 0; i < count; ++i) snapshot.emplace_back(inputs.getValueAtIndex(rt, i));
+  switch (id) {
+    case 1: return encode_rows<1, encode_body_addNumbers, 2>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "a"), jsi::PropNameID::forAscii(rt, "b")});
+    case 23: return encode_rows<23, encode_body_benchAdd, 2>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "a"), jsi::PropNameID::forAscii(rt, "b")});
+    case 4: return encode_rows<4, encode_body_clamp, 3>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "max"), jsi::PropNameID::forAscii(rt, "min"), jsi::PropNameID::forAscii(rt, "value")});
+    case 10: return encode_rows<10, encode_body_divide, 2>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "a"), jsi::PropNameID::forAscii(rt, "b")});
+    case 11: return encode_rows<11, encode_body_emitDemo, 2>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "ticks"), jsi::PropNameID::forAscii(rt, "stepDelayMs")});
+    case 17: return encode_rows<17, encode_body_gauge, 2>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "limit"), jsi::PropNameID::forAscii(rt, "offset")});
+    case 3: return encode_rows<3, encode_body_isEven, 1>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "n")});
+    case 2: return encode_rows<2, encode_body_multiply, 2>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "a"), jsi::PropNameID::forAscii(rt, "b")});
+    case 22: return encode_rows<22, encode_body_resourceClose, 1>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "handle")});
+    case 13: return encode_rows<13, encode_body_secureCompute, 2>(rt, snapshot, rows, {jsi::PropNameID::forAscii(rt, "a"), jsi::PropNameID::forAscii(rt, "b")});
+    default: throw JSError(rt, "UnikitJSI: no scalar batch input codec");
+  }
+}
+template<auto Decode, size_t N>
+static Array decode_rows(Runtime& rt, const uint8_t* rows, size_t count, const std::array<PropNameID, N>& names) {
+  Array results(rt, count);
+  for (size_t i = 0; i < count; ++i) {
+    const auto* row = rows + i * scalar_batch_stride;
+    if (row[0] < 8 || row[0] >= scalar_batch_stride || row[1] != 1) throw JSError(rt, "UnikitJSI: invalid scalar batch output");
+    rc::Reader reader(row + 9, row[0] - 8);
+    Object result(rt);
+    results.setValueAtIndex(rt, i, Decode(rt, result, reader, names.data()));
+  }
+  return results;
+}
+Array decode_scalar_batch(Runtime& rt, uint16_t id, const uint8_t* rows, size_t count) {
+  switch (id) {
+    case 1: return decode_rows<decode_body_addNumbers, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "value")});
+    case 23: return decode_rows<decode_body_benchAdd, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "value")});
+    case 4: return decode_rows<decode_body_clamp, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "value")});
+    case 10: return decode_rows<decode_body_divide, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "value")});
+    case 11: return decode_rows<decode_body_emitDemo, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "emitted")});
+    case 17: return decode_rows<decode_body_gauge, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "next")});
+    case 3: return decode_rows<decode_body_isEven, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "result")});
+    case 2: return decode_rows<decode_body_multiply, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "value")});
+    case 22: return decode_rows<decode_body_resourceClose, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "closed")});
+    case 13: return decode_rows<decode_body_secureCompute, 1>(rt, rows, count, {jsi::PropNameID::forAscii(rt, "value")});
+    default: throw JSError(rt, "UnikitJSI: no scalar batch output codec");
+  }
+}
+
 void encode_raw_slots(Runtime& rt, uint16_t cmd_id, const Value* argv, size_t argc, uint64_t* slots) {
   switch (cmd_id) {
     case 1: {

@@ -5,7 +5,7 @@
   "files": [
     {
       "path": "commands.ts",
-      "sha256": "6532a8b9aac50136bfc2a18fcb0ef408669e54a5c97e463b0b5ed908b6a19c7e"
+      "sha256": "671b2edc851b45d8135b8735c6dba85d9544b7f6654e2c2ada2644354b95a261"
     },
     {
       "path": "contract.ts",

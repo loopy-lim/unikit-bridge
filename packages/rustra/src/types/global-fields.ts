@@ -11,12 +11,19 @@ import {
   type GeneratedFieldsRoute,
 } from './global-state.js';
 import { ensureConfigured, isLazyConfigured, invokeGenerated } from './global-config.js';
+import { createGeneratedBatch } from './global-batch.js';
 import { UnikitCommandError, UnikitErrorCode } from './errors.js';
 import type { InvokeOptions } from './public.js';
 
-function invokeRoute<T>(route: GeneratedFieldsRoute, args: unknown, fields: unknown[]): Promise<T> {
+function invokeRoute<T>(
+  route: GeneratedFieldsRoute,
+  args: unknown,
+  first: unknown,
+  second?: unknown,
+  third?: unknown,
+): Promise<T> {
   try {
-    return Promise.resolve(route(args, fields[0], fields[1], fields[2]) as T);
+    return Promise.resolve(route(args, first, second, third) as T);
   } catch (error) {
     // 거절 사유는 항상 Error 계열로 고정한다(non-Error 투기 방지).
     return Promise.reject(error instanceof Error ? error : new Error(String(error)));
@@ -27,15 +34,17 @@ function invokeFields<T>(
   commandId: number,
   command: string,
   args: unknown,
-  fields: unknown[],
   count: 1 | 2 | 3,
-  options?: InvokeOptions,
+  options: InvokeOptions | undefined,
+  first: unknown,
+  second?: unknown,
+  third?: unknown,
 ): Promise<T> {
   const engine = runtime.engine;
   if (!engine) {
     if (isLazyConfigured())
       return ensureConfigured().then(() =>
-        invokeFields<T>(commandId, command, args, fields, count, options),
+        invokeFields<T>(commandId, command, args, count, options, first, second, third),
       );
     return Promise.reject(
       new UnikitCommandError(
@@ -52,12 +61,12 @@ function invokeFields<T>(
       runtime.generatedFieldsRoutes[commandId] = route;
     }
     if (route && route.command === command && route.fieldCount === count)
-      return invokeRoute<T>(route.invoke, args, fields);
+      return invokeRoute<T>(route.invoke, args, first, second, third);
     const syncInvoke = engine[invokeGeneratedFieldsSync];
     if (syncInvoke) {
       try {
         return Promise.resolve(
-          syncInvoke<T>(commandId, command, args, count, fields[0], fields[1], fields[2]),
+          syncInvoke<T>(commandId, command, args, count, first, second, third),
         );
       } catch (error) {
         return Promise.reject(error instanceof Error ? error : new Error(String(error)));
@@ -75,7 +84,7 @@ export function invokeGeneratedFields1<T>(
   field0: unknown,
   options?: InvokeOptions,
 ): Promise<T> {
-  return invokeFields(commandId, command, args, [field0], 1, options);
+  return invokeFields(commandId, command, args, 1, options, field0);
 }
 /** @internal — codegen import contract; see note atop global-fields.ts. */
 export function invokeGeneratedFields2<T>(
@@ -86,7 +95,7 @@ export function invokeGeneratedFields2<T>(
   field1: unknown,
   options?: InvokeOptions,
 ): Promise<T> {
-  return invokeFields(commandId, command, args, [field0, field1], 2, options);
+  return invokeFields(commandId, command, args, 2, options, field0, field1);
 }
 /** @internal — codegen import contract; see note atop global-fields.ts. */
 export function invokeGeneratedFields3<T>(
@@ -98,7 +107,7 @@ export function invokeGeneratedFields3<T>(
   field2: unknown,
   options?: InvokeOptions,
 ): Promise<T> {
-  return invokeFields(commandId, command, args, [field0, field1, field2], 3, options);
+  return invokeFields(commandId, command, args, 3, options, field0, field1, field2);
 }
 
 /** @internal — codegen import contract; see note atop global-fields.ts. */
@@ -118,11 +127,12 @@ export function createGeneratedFields1<TInput extends object, TOutput>(
       route = runtime.engine[resolveGeneratedFieldsSync]?.(commandId, command, 1) ?? null;
       routeGeneration = runtime.engineGeneration;
     }
-    if (route) return invokeRoute<TOutput>(route, input, [field0]);
+    if (route) return invokeRoute<TOutput>(route, input, field0);
     return invokeGeneratedFields1<TOutput>(commandId, command, input, field0);
   }) as GeneratedCommand<TInput, TOutput>;
   Object.defineProperty(generated, 'name', { configurable: true, value: functionName });
   generated.commandId = command;
+  generated.batch = createGeneratedBatch(command);
   return generated;
 }
 
@@ -145,10 +155,11 @@ export function createGeneratedFields2<TInput extends object, TOutput>(
       route = runtime.engine[resolveGeneratedFieldsSync]?.(commandId, command, 2) ?? null;
       routeGeneration = runtime.engineGeneration;
     }
-    if (route) return invokeRoute<TOutput>(route, input, [field0, field1]);
+    if (route) return invokeRoute<TOutput>(route, input, field0, field1);
     return invokeGeneratedFields2<TOutput>(commandId, command, input, field0, field1);
   }) as GeneratedCommand<TInput, TOutput>;
   Object.defineProperty(generated, 'name', { configurable: true, value: functionName });
   generated.commandId = command;
+  generated.batch = createGeneratedBatch(command);
   return generated;
 }

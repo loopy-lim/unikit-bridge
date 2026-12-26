@@ -21,7 +21,7 @@ import { subscribeEvent } from './node-events.js';
 import {
   awaitNodeReadiness,
   createNodePersistentTransport,
-  verifyNodeEventRuntime,
+  negotiateNodeRuntime,
 } from './node-persistent.js';
 
 /** 계약 검증 기각 코드(감사 A1) — 다른 코드의 실패는 후보 폴백 없이 즉시 전파. */
@@ -242,14 +242,13 @@ export function createNodeBootstrap(options: NodeBootstrapOptions = {}): NodeBoo
         throw wrapUnenforceable(error);
       }
       assertActive();
-      if (options.persistent) {
-        await verifyNodeEventRuntime(spawned, options);
-        assertActive();
-      }
+      const wireBatch = options.persistent
+        ? await negotiateNodeRuntime(spawned, options)
+        : undefined;
+      assertActive();
       attachEvents(spawned);
       eventFailure = undefined;
-      const dispatchBatch =
-        typeof spawned.invokeBatch === 'function' ? spawned.invokeBatch.bind(spawned) : undefined;
+      const dispatchBatch = spawned.invokeBatch?.bind(spawned) ?? wireBatch;
       const engine = createNodeEngine({
         invokeBatch: dispatchBatch
           ? (entries) => {

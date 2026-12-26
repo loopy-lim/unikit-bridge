@@ -29,11 +29,11 @@
     },
     {
       "path": "../modules/unikit-jsi/generated/unikit-generated-codecs.cpp",
-      "sha256": "4cb9807367ab64fc715c6d5a14b0acdcb88b17070131a46db55148ca1b93f955"
+      "sha256": "0a20f49158657afb4aea99f287b90e873f0e305eae29363b352ef7f8d6dad4f0"
     },
     {
       "path": "../modules/unikit-jsi/generated/unikit-generated-codecs.hpp",
-      "sha256": "6ab2abd28e8425f4b1cc38aaa8c89cc233b6b3128b8015bd525c94ad496967c6"
+      "sha256": "e09939713a5284b0294d0a92b463583c6f29998dc3b4898845677d01221da065"
     },
     {
       "path": "../modules/unikit-jsi/ios/build-rust-ios.sh",
@@ -65,11 +65,11 @@
     },
     {
       "path": "../modules/unikit-jsi/UnikitBridge.podspec",
-      "sha256": "759e5bba7d600448d0de6e4a2dd71980ec42d1a72181a5bfa549eadfd539b42d"
+      "sha256": "cd20824f76f745c0bca3cc9aaaa688e2e3d965aae10f3d84a3aeddf8c66704b7"
     },
     {
       "path": "commands.ts",
-      "sha256": "e7c2ce38807e4cbe5759988bf941aae8a5021f05cd53fee9d61f8ad9bfe64705"
+      "sha256": "7860a401a1566e1b584f3731b8cbd191f1a8bca6e5b808e7658007ff3ed1b6cf"
     },
     {
       "path": "contract.ts",

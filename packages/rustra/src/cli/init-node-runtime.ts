@@ -38,11 +38,19 @@ fn run_serve_stdio() -> unikit_bridge::Result<()> {
 }
 
 fn invoke_response(package: &unikit_bridge::Package, input: &str) -> Value {
-    let request: Value = match serde_json::from_str(input) {
+    let mut request: Value = match serde_json::from_str(input) {
         Ok(request) => request,
-        Err(error) => return error_response(unikit_bridge::UnikitError::invalid_args(error)),
+        Err(error) => {
+            #[derive(serde::Deserialize)]
+            struct RequestId { id: u64 }
+            let mut response = error_response(unikit_bridge::UnikitError::invalid_args(error));
+            if let Ok(request) = serde_json::from_str::<RequestId>(input) {
+                response["id"] = Value::from(request.id);
+            }
+            return response;
+        }
     };
-    let mut response = match handle_request(package, &request) {
+    let mut response = match handle_request(package, &mut request) {
         Ok(response) => response,
         Err(error) => error_response(error),
     };
@@ -55,14 +63,14 @@ fn error_response(error: unikit_bridge::UnikitError) -> Value {
     json!({ "ok": false, "error": detail })
 }
 
-fn handle_request(package: &unikit_bridge::Package, request: &Value) -> unikit_bridge::Result<Value> {
+fn handle_request(package: &unikit_bridge::Package, request: &mut Value) -> unikit_bridge::Result<Value> {
     let command = request.get("command").and_then(Value::as_str)
         .ok_or_else(|| unikit_bridge::UnikitError::invalid_args("missing command"))?;
     if command == "__unikit_contract" {
         return Ok(json!({ "ok": true, "result": package.generate_typescript()?.contract_hash }));
     }
     if command == "__unikit_capabilities" {
-        return Ok(json!({ "ok": true, "result": { "events": "polling" } }));
+        return Ok(json!({ "ok": true, "result": { "events": "polling", "batch": "invoke-v1" } }));
     }
     if command == "__drainEvents" {
         let events: Vec<Value> = package.event_bus().take_pending_events().into_iter().map(|event| {
@@ -71,9 +79,32 @@ fn handle_request(package: &unikit_bridge::Package, request: &Value) -> unikit_b
         }).collect();
         return Ok(json!({ "ok": true, "events": events }));
     }
-    let args = request.get("args").cloned().unwrap_or_else(|| json!({}));
-    let result = package.invoke_json(command, args)?;
-    Ok(json!({ "ok": true, "result": result }))
+    let result = if command == "__unikit_batch" {
+        let entries = request.get_mut("args").and_then(Value::as_array_mut)
+            .ok_or_else(|| unikit_bridge::UnikitError::invalid_args("expected batch entries"))?;
+        let mut results = Vec::with_capacity(entries.len());
+        let mut first_error = None;
+        for entry in entries {
+            match invoke_command(package, entry) {
+                Ok(value) => results.push(value),
+                Err(error) => { first_error.get_or_insert(error); }
+            }
+        }
+        if let Some(error) = first_error { return Err(error); }
+        Value::Array(results)
+    } else {
+        invoke_command(package, request)?
+    };
+    let mut response = json!({ "ok": true });
+    response["result"] = result;
+    Ok(response)
+}
+
+fn invoke_command(package: &unikit_bridge::Package, request: &mut Value) -> unikit_bridge::Result<Value> {
+    let args = request.get_mut("args").map(Value::take).unwrap_or_else(|| json!({}));
+    let command = request.get("command").and_then(Value::as_str)
+        .ok_or_else(|| unikit_bridge::UnikitError::invalid_args("missing command"))?;
+    package.invoke_json(command, args)
 }
 `;
 }

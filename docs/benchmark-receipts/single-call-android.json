@@ -1,0 +1,3663 @@
+{
+  "device": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+  "apkSha256": {
+    "cached-route": "6e0fccbd6baf54929c8e42902ebbd5effe0c79a358568dc932c8e0ab88f784e1",
+    "fixed-fields": "c37df62744b536705a09a676c033b3c11eb7bf27cf5587017e33697d27979897"
+  },
+  "runs": [
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292428980-9x0c7hf8auh",
+      "startedAt": "2026-12-26T13:40:28.761Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2887.36132813483,
+              "p95": 4546.033203098432,
+              "mean": 3014.433051213751
+            },
+            "nitro": {
+              "p50": 2109.144531232232,
+              "p95": 3476.4140625043183,
+              "mean": 2087.4439019154224
+            },
+            "nitroAsync": {
+              "p50": 2603.4316406366997,
+              "p95": 6798.398437524611,
+              "mean": 2800.2992621559824
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2213.1894531298713,
+              "p95": 16386.51367187549,
+              "mean": 3913.0083550370887
+            },
+            "nitro": {
+              "p50": 1125.5664062446158,
+              "p95": 1882.1601562422074,
+              "mean": 1261.2296006864199
+            },
+            "nitroAsync": {
+              "p50": 1627.0703125087493,
+              "p95": 2867.792968743288,
+              "mean": 1703.027777769724
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 300.4257812904143,
+              "p95": 3326.564453118408,
+              "mean": 467.7196180517108
+            },
+            "nitro": {
+              "p50": 295.5722655997306,
+              "p95": 436.6191406006692,
+              "mean": 290.5748697862186
+            },
+            "nitroAsync": {
+              "p50": 365.7050781384896,
+              "p95": 5762.082031196769,
+              "mean": 904.831814229586
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "4594",
+      "pair": 1
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292430552-l4k8v2onx6",
+      "startedAt": "2026-12-26T13:40:30.170Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 4421.992187531032,
+              "p95": 14454.535156289694,
+              "mean": 6172.907443578248
+            },
+            "nitro": {
+              "p50": 3214.9453124930005,
+              "p95": 9454.740234389192,
+              "mean": 3697.682400163178
+            },
+            "nitroAsync": {
+              "p50": 3492.3222656289,
+              "p95": 10490.449218764297,
+              "mean": 4552.891818570339
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2087.0722656241014,
+              "p95": 17706.035156265898,
+              "mean": 3856.9826388873535
+            },
+            "nitro": {
+              "p50": 1840.3027343651956,
+              "p95": 13768.033203120922,
+              "mean": 4411.570203997271
+            },
+            "nitroAsync": {
+              "p50": 2178.9628906390135,
+              "p95": 9248.74609370363,
+              "mean": 3281.5587022633335
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 371.84960933700495,
+              "p95": 1888.7519531176622,
+              "mean": 437.6477864601232
+            },
+            "nitro": {
+              "p50": 363.92578124377906,
+              "p95": 578.0957031333855,
+              "mean": 372.64496527692853
+            },
+            "nitroAsync": {
+              "p50": 370.91015627765955,
+              "p95": 7588.099609336041,
+              "mean": 792.9900173577506
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "4723",
+      "pair": 1
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292432378-hzvm9jtopy8",
+      "startedAt": "2026-12-26T13:40:32.040Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 4168.509765634099,
+              "p95": 10552.753906267753,
+              "mean": 4976.7207031266025
+            },
+            "nitro": {
+              "p50": 2846.5234374834836,
+              "p95": 13835.308593741047,
+              "mean": 4022.221571185961
+            },
+            "nitroAsync": {
+              "p50": 6103.109374976157,
+              "p95": 16388.76171875836,
+              "mean": 5895.758463537958
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1871.8085937621254,
+              "p95": 2877.107421909386,
+              "mean": 1874.6584201431283
+            },
+            "nitro": {
+              "p50": 1352.1230468995782,
+              "p95": 5350.156250017335,
+              "mean": 1992.8147786553536
+            },
+            "nitroAsync": {
+              "p50": 2066.6464843657195,
+              "p95": 3423.835937496733,
+              "mean": 1983.0332031208147
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 395.8203125193904,
+              "p95": 480.90234378150853,
+              "mean": 389.95171441532267
+            },
+            "nitro": {
+              "p50": 377.0546874761749,
+              "p95": 508.06054690610836,
+              "mean": 374.1317274261746
+            },
+            "nitroAsync": {
+              "p50": 405.82031249414285,
+              "p95": 5462.751953132283,
+              "mean": 815.3891059079241
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "4812",
+      "pair": 2
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292433732-peota512k3",
+      "startedAt": "2026-12-26T13:40:33.526Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2735.96679687671,
+              "p95": 4110.962890592873,
+              "mean": 2895.4817708242645
+            },
+            "nitro": {
+              "p50": 1995.1640624640277,
+              "p95": 2818.914062515887,
+              "mean": 1980.7086588406896
+            },
+            "nitroAsync": {
+              "p50": 2334.0019531019607,
+              "p95": 3631.214843721864,
+              "mean": 2460.4588758639543
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2053.1425781200596,
+              "p95": 3362.507812482818,
+              "mean": 2131.57248263782
+            },
+            "nitro": {
+              "p50": 1064.671874985379,
+              "p95": 1962.1914062781798,
+              "mean": 1258.8706597145776
+            },
+            "nitroAsync": {
+              "p50": 1741.9335937347569,
+              "p95": 2383.878906243808,
+              "mean": 1727.0269097195978
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 258.1406250214968,
+              "p95": 728.9824218901231,
+              "mean": 302.83604601145777
+            },
+            "nitro": {
+              "p50": 243.15039064504163,
+              "p95": 775.3984374971878,
+              "mean": 328.1816406273366
+            },
+            "nitroAsync": {
+              "p50": 286.59179685064373,
+              "p95": 2663.3476562665237,
+              "mean": 433.2931857662617
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "4897",
+      "pair": 2
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292435157-kpytqr3b0r",
+      "startedAt": "2026-12-26T13:40:34.921Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2594.353515576131,
+              "p95": 4022.14257809419,
+              "mean": 2785.145073779126
+            },
+            "nitro": {
+              "p50": 1776.0781250331092,
+              "p95": 2542.417968754762,
+              "mean": 1903.4210069498336
+            },
+            "nitroAsync": {
+              "p50": 2239.0566406329526,
+              "p95": 3252.6367187415417,
+              "mean": 2401.2608506893685
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2518.232421891753,
+              "p95": 15869.605468765258,
+              "mean": 3536.419053823971
+            },
+            "nitro": {
+              "p50": 1127.757812469099,
+              "p95": 3178.51171877237,
+              "mean": 1391.5192057286024
+            },
+            "nitroAsync": {
+              "p50": 1669.5136719135917,
+              "p95": 4332.605468789552,
+              "mean": 2208.3832465303503
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 238.55078126189255,
+              "p95": 10396.48437500773,
+              "mean": 1076.622721361294
+            },
+            "nitro": {
+              "p50": 244.1484375026448,
+              "p95": 502.30859375233194,
+              "mean": 274.85720485742604
+            },
+            "nitroAsync": {
+              "p50": 240.46875000749424,
+              "p95": 620.4785156569415,
+              "mean": 297.37500000869153
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "4980",
+      "pair": 3
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292436556-j835znnfzh",
+      "startedAt": "2026-12-26T13:40:36.358Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2507.0976562346914,
+              "p95": 3459.722656202757,
+              "mean": 2650.908203125684
+            },
+            "nitro": {
+              "p50": 2515.042968752823,
+              "p95": 3728.527343753285,
+              "mean": 2380.234049484089
+            },
+            "nitroAsync": {
+              "p50": 3155.5585937326214,
+              "p95": 4690.582031230406,
+              "mean": 3005.9947916735528
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2026.4726562118085,
+              "p95": 2690.939453145802,
+              "mean": 1854.5258246452552
+            },
+            "nitro": {
+              "p50": 1601.9648437577416,
+              "p95": 2432.8183593524955,
+              "mean": 1483.9535590422454
+            },
+            "nitroAsync": {
+              "p50": 1851.6503906198523,
+              "p95": 2934.126953107352,
+              "mean": 1807.3205295050027
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 372.0253906180915,
+              "p95": 1284.162109357112,
+              "mean": 385.608289936575
+            },
+            "nitro": {
+              "p50": 372.5917968608883,
+              "p95": 894.3125000087093,
+              "mean": 356.83138021151234
+            },
+            "nitroAsync": {
+              "p50": 307.60742185975687,
+              "p95": 2570.107421888679,
+              "mean": 444.5990668323753
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "5065",
+      "pair": 3
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292438313-dimmyvt3sxg",
+      "startedAt": "2026-12-26T13:40:37.983Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2566.3105469106995,
+              "p95": 9668.304687465934,
+              "mean": 3608.0281032961157
+            },
+            "nitro": {
+              "p50": 2694.4023437636133,
+              "p95": 9033.716796864155,
+              "mean": 3074.4543185758425
+            },
+            "nitroAsync": {
+              "p50": 3641.1953125252694,
+              "p95": 17754.035156201553,
+              "mean": 5176.23600260385
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2385.8945312440483,
+              "p95": 8347.136718725778,
+              "mean": 3098.6408420182615
+            },
+            "nitro": {
+              "p50": 1896.2460937927972,
+              "p95": 4192.521484412737,
+              "mean": 1987.011718752127
+            },
+            "nitroAsync": {
+              "p50": 2190.216796918776,
+              "p95": 9921.257812493423,
+              "mean": 3037.1661241367233
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 278.56835936290736,
+              "p95": 4472.500000019863,
+              "mean": 718.9697265662037
+            },
+            "nitro": {
+              "p50": 273.38281245192775,
+              "p95": 699.6503906293583,
+              "mean": 330.8634982551616
+            },
+            "nitroAsync": {
+              "p50": 278.58984373096973,
+              "p95": 1234.2636718472022,
+              "mean": 372.7935112781072
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "5150",
+      "pair": 4
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292439816-csny9txce3t",
+      "startedAt": "2026-12-26T13:40:39.525Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3259.8574218809517,
+              "p95": 9647.251953083469,
+              "mean": 3666.541449661053
+            },
+            "nitro": {
+              "p50": 2134.095703127059,
+              "p95": 3636.6542968266913,
+              "mean": 2178.881835937495
+            },
+            "nitroAsync": {
+              "p50": 2376.9140624949614,
+              "p95": 12573.023437482789,
+              "mean": 3322.9797091994183
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2689.0410156283906,
+              "p95": 9195.876953128845,
+              "mean": 3366.5975477453635
+            },
+            "nitro": {
+              "p50": 1647.6542968462127,
+              "p95": 11798.271484394718,
+              "mean": 2785.949110242806
+            },
+            "nitroAsync": {
+              "p50": 2287.6445312363103,
+              "p95": 5983.96289063885,
+              "mean": 2701.150933167658
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 350.5195312527576,
+              "p95": 5937.175781241422,
+              "mean": 764.0240885520042
+            },
+            "nitro": {
+              "p50": 327.8593749769243,
+              "p95": 547.2753906587968,
+              "mean": 345.4332682287663
+            },
+            "nitroAsync": {
+              "p50": 448.37695315891324,
+              "p95": 1666.5195312270953,
+              "mean": 502.0099826411853
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "5233",
+      "pair": 4
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292441517-7wv69wgamn2",
+      "startedAt": "2026-12-26T13:40:41.221Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3603.878906233149,
+              "p95": 4985.958984377703,
+              "mean": 3495.254340284267
+            },
+            "nitro": {
+              "p50": 2150.964843735892,
+              "p95": 3206.0449218533904,
+              "mean": 2238.8514539923362
+            },
+            "nitroAsync": {
+              "p50": 3159.6289062463256,
+              "p95": 10239.27539063152,
+              "mean": 3474.319010428593
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3721.404296925357,
+              "p95": 18774.30468749708,
+              "mean": 4940.2859157983885
+            },
+            "nitro": {
+              "p50": 1600.224609376255,
+              "p95": 7300.47070311457,
+              "mean": 1886.8830295117632
+            },
+            "nitroAsync": {
+              "p50": 2589.4394531178477,
+              "p95": 23967.822265660743,
+              "mean": 4347.032335071313
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 381.0253906522121,
+              "p95": 5999.480468744878,
+              "mean": 669.8181423637884
+            },
+            "nitro": {
+              "p50": 301.3652343497597,
+              "p95": 704.0332030783247,
+              "mean": 349.6108940939596
+            },
+            "nitroAsync": {
+              "p50": 316.806640626055,
+              "p95": 748.8437499887368,
+              "mean": 343.24045138747454
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "5318",
+      "pair": 5
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292442929-ibc1jutd7a",
+      "startedAt": "2026-12-26T13:40:42.732Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2308.0937500026266,
+              "p95": 3283.142578084153,
+              "mean": 2360.257703991743
+            },
+            "nitro": {
+              "p50": 1769.2128906219295,
+              "p95": 2662.369140637111,
+              "mean": 1863.5180121356777
+            },
+            "nitroAsync": {
+              "p50": 2109.2832031399666,
+              "p95": 3272.8496094023285,
+              "mean": 2398.644205739073
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1481.8789062474025,
+              "p95": 3613.4082031367143,
+              "mean": 1612.8192274322828
+            },
+            "nitro": {
+              "p50": 1122.3378906493053,
+              "p95": 1850.6718749904394,
+              "mean": 1262.0220269070614
+            },
+            "nitroAsync": {
+              "p50": 2064.8847656161706,
+              "p95": 15913.166015650404,
+              "mean": 3064.944444440066
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 240.3515625246655,
+              "p95": 592.7109374965767,
+              "mean": 281.7387152794658
+            },
+            "nitro": {
+              "p50": 229.21875000747605,
+              "p95": 2971.169921920591,
+              "mean": 436.8393012188992
+            },
+            "nitroAsync": {
+              "p50": 237.4765624608699,
+              "p95": 271.36718750853106,
+              "mean": 242.68174912991628
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "5403",
+      "pair": 5
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292444314-bzwdv04dmyw",
+      "startedAt": "2026-12-26T13:40:44.102Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2553.8261718338617,
+              "p95": 4477.878906243404,
+              "mean": 2581.230902775486
+            },
+            "nitro": {
+              "p50": 2257.7246093646863,
+              "p95": 3072.4550780973914,
+              "mean": 2187.925455722785
+            },
+            "nitroAsync": {
+              "p50": 2675.2441406188154,
+              "p95": 3242.8710937324468,
+              "mean": 2555.0339626742402
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1573.7499999772808,
+              "p95": 2404.5820312608157,
+              "mean": 1675.832139754776
+            },
+            "nitro": {
+              "p50": 1170.3378906418038,
+              "p95": 3563.783203105686,
+              "mean": 1512.4998914978328
+            },
+            "nitroAsync": {
+              "p50": 1643.5859374723805,
+              "p95": 2969.666015644634,
+              "mean": 1812.8499348917003
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 250.6855469164293,
+              "p95": 399.126953141149,
+              "mean": 268.8587239592582
+            },
+            "nitro": {
+              "p50": 254.59960937723736,
+              "p95": 2188.2988281163307,
+              "mean": 460.5872395776108
+            },
+            "nitroAsync": {
+              "p50": 238.00390624728607,
+              "p95": 792.7148437829601,
+              "mean": 306.95594618477014
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "5489",
+      "pair": 6
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292445921-7xwwvqdri7e",
+      "startedAt": "2026-12-26T13:40:45.621Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3495.6679687638825,
+              "p95": 10409.476562472264,
+              "mean": 4219.574978306027
+            },
+            "nitro": {
+              "p50": 2584.273437491902,
+              "p95": 24398.980468788523,
+              "mean": 3774.517578124106
+            },
+            "nitroAsync": {
+              "p50": 2401.724609342182,
+              "p95": 10975.380859406414,
+              "mean": 3213.3579644045717
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2870.710937486365,
+              "p95": 10149.5566406129,
+              "mean": 3635.3282335173594
+            },
+            "nitro": {
+              "p50": 1281.4628906312464,
+              "p95": 2052.3613281397957,
+              "mean": 1409.2825520890528
+            },
+            "nitroAsync": {
+              "p50": 2038.054687488966,
+              "p95": 10769.58593745303,
+              "mean": 2967.923285581265
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 367.9160156480066,
+              "p95": 651.6484374969878,
+              "mean": 348.088541664361
+            },
+            "nitro": {
+              "p50": 356.21484374814827,
+              "p95": 4996.134765633542,
+              "mean": 608.4934895859028
+            },
+            "nitroAsync": {
+              "p50": 370.86914068140686,
+              "p95": 2364.0175781451944,
+              "mean": 452.7599826455268
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "5577",
+      "pair": 6
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292447521-p693apg15q",
+      "startedAt": "2026-12-26T13:40:47.292Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3132.0781250201435,
+              "p95": 15330.646484358113,
+              "mean": 4088.624782980334
+            },
+            "nitro": {
+              "p50": 2014.2812499557294,
+              "p95": 5376.632812499338,
+              "mean": 2208.299479169303
+            },
+            "nitroAsync": {
+              "p50": 2422.0937499990214,
+              "p95": 5129.900390613784,
+              "mean": 2695.8566623231186
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1915.2675781697326,
+              "p95": 3712.2480468951835,
+              "mean": 2128.341145834156
+            },
+            "nitro": {
+              "p50": 1121.0449218310714,
+              "p95": 4795.64257813081,
+              "mean": 1465.7411024232815
+            },
+            "nitroAsync": {
+              "p50": 1626.8164062012147,
+              "p95": 4053.5878906098333,
+              "mean": 1988.5901692665202
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 289.6230468536487,
+              "p95": 870.1054687207943,
+              "mean": 366.57866752420887
+            },
+            "nitro": {
+              "p50": 262.15039059707124,
+              "p95": 723.7187500095388,
+              "mean": 285.9282769078517
+            },
+            "nitroAsync": {
+              "p50": 248.5917968897411,
+              "p95": 1341.732421906272,
+              "mean": 400.50108506761717
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "5664",
+      "pair": 7
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292448854-oirgzu8y81",
+      "startedAt": "2026-12-26T13:40:48.654Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2150.3554687569704,
+              "p95": 11272.421874991778,
+              "mean": 3028.904513892409
+            },
+            "nitro": {
+              "p50": 2047.1328124926913,
+              "p95": 7399.974609370474,
+              "mean": 2411.518771699169
+            },
+            "nitroAsync": {
+              "p50": 2057.0761718659014,
+              "p95": 7589.466796900979,
+              "mean": 2614.1163194368905
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1522.0117187482174,
+              "p95": 3058.3476562355827,
+              "mean": 1755.1956380164786
+            },
+            "nitro": {
+              "p50": 1304.4160156141515,
+              "p95": 2504.57226565004,
+              "mean": 1432.9459635386381
+            },
+            "nitroAsync": {
+              "p50": 1712.4667968460017,
+              "p95": 5137.591796824381,
+              "mean": 1960.1194661428656
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 280.15429688821314,
+              "p95": 477.63281253310197,
+              "mean": 313.3990885481176
+            },
+            "nitro": {
+              "p50": 280.074218721893,
+              "p95": 742.7968749880165,
+              "mean": 313.2265624969932
+            },
+            "nitroAsync": {
+              "p50": 266.2402343389658,
+              "p95": 564.4941406330872,
+              "mean": 303.77539061356
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "5750",
+      "pair": 7
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292450338-ekx1cvn5hwp",
+      "startedAt": "2026-12-26T13:40:50.134Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2090.4394531271464,
+              "p95": 6846.671874995991,
+              "mean": 2454.024739591887
+            },
+            "nitro": {
+              "p50": 1912.6054687603755,
+              "p95": 4574.486328124294,
+              "mean": 2309.647026913177
+            },
+            "nitroAsync": {
+              "p50": 2312.337890600702,
+              "p95": 4345.6601562184005,
+              "mean": 2449.954427075025
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1925.226562491389,
+              "p95": 6226.210937484211,
+              "mean": 2180.487955734457
+            },
+            "nitro": {
+              "p50": 1543.8457031109465,
+              "p95": 10226.476562479547,
+              "mean": 3234.9206814090944
+            },
+            "nitroAsync": {
+              "p50": 1479.919921905548,
+              "p95": 2926.3613280932077,
+              "mean": 1642.9811197882473
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 366.54687500004,
+              "p95": 644.7421874895554,
+              "mean": 355.8326822851793
+            },
+            "nitro": {
+              "p50": 364.609375026248,
+              "p95": 424.4863281428479,
+              "mean": 344.3353949769011
+            },
+            "nitroAsync": {
+              "p50": 383.45312503906825,
+              "p95": 901.1210937046599,
+              "mean": 382.7763671893081
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "5835",
+      "pair": 8
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292451743-rv4e3ycjowo",
+      "startedAt": "2026-12-26T13:40:51.509Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3109.30273434451,
+              "p95": 9195.740234360983,
+              "mean": 3677.855685768666
+            },
+            "nitro": {
+              "p50": 1990.8789062696997,
+              "p95": 5837.574218730879,
+              "mean": 2472.9188368092355
+            },
+            "nitroAsync": {
+              "p50": 3180.0195312712276,
+              "p95": 12140.82617184431,
+              "mean": 3936.839192707313
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2202.955078132618,
+              "p95": 4415.166015633076,
+              "mean": 2291.2146267452094
+            },
+            "nitro": {
+              "p50": 1177.9296875147338,
+              "p95": 2966.023437465992,
+              "mean": 1382.6947699600269
+            },
+            "nitroAsync": {
+              "p50": 2003.8320312778524,
+              "p95": 3291.7304687885007,
+              "mean": 1979.6338975671306
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 237.92578122083796,
+              "p95": 5166.357421842349,
+              "mean": 541.6093750025336
+            },
+            "nitro": {
+              "p50": 224.26757811899733,
+              "p95": 420.8652343891117,
+              "mean": 269.5270182281699
+            },
+            "nitroAsync": {
+              "p50": 236.57617185790514,
+              "p95": 3513.5332030904465,
+              "mean": 455.6049262242191
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "5919",
+      "pair": 8
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292453106-s15myyuba3",
+      "startedAt": "2026-12-26T13:40:52.889Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2703.6992187277065,
+              "p95": 4869.804687473334,
+              "mean": 2900.991536452895
+            },
+            "nitro": {
+              "p50": 1755.591796893441,
+              "p95": 4498.033203105933,
+              "mean": 2067.071289060449
+            },
+            "nitroAsync": {
+              "p50": 2736.8828124849642,
+              "p95": 3235.0624999821775,
+              "mean": 2525.112304684601
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1826.781249974374,
+              "p95": 8058.9023437482865,
+              "mean": 2468.823025174692
+            },
+            "nitro": {
+              "p50": 1518.646484328201,
+              "p95": 5222.06640624745,
+              "mean": 1742.656032986487
+            },
+            "nitroAsync": {
+              "p50": 1882.7050781169419,
+              "p95": 4661.857421865534,
+              "mean": 2042.7737630244437
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 361.7324218794238,
+              "p95": 633.9042968761532,
+              "mean": 334.4741753450206
+            },
+            "nitro": {
+              "p50": 354.29882814241864,
+              "p95": 1993.4042969111943,
+              "mean": 413.34592014171295
+            },
+            "nitroAsync": {
+              "p50": 367.19335935231356,
+              "p95": 757.1582031005164,
+              "mean": 354.31011284319743
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "6003",
+      "pair": 9
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292454539-wvpfxt1piup",
+      "startedAt": "2026-12-26T13:40:54.316Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2546.468750040276,
+              "p95": 6386.08203126978,
+              "mean": 2745.5366753549188
+            },
+            "nitro": {
+              "p50": 2080.558593775095,
+              "p95": 7184.669921855402,
+              "mean": 2390.9597439152703
+            },
+            "nitroAsync": {
+              "p50": 2225.6328124967695,
+              "p95": 6349.978515629573,
+              "mean": 2700.7459852465367
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2012.4003906403232,
+              "p95": 6292.470703101571,
+              "mean": 2193.684244784006
+            },
+            "nitro": {
+              "p50": 1534.3984375135733,
+              "p95": 4063.4316406453763,
+              "mean": 1694.1640624944891
+            },
+            "nitroAsync": {
+              "p50": 1992.9335937831638,
+              "p95": 12308.230468761394,
+              "mean": 2789.2553168429554
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 376.0761719036054,
+              "p95": 3179.765624963693,
+              "mean": 491.85883247244215
+            },
+            "nitro": {
+              "p50": 363.3945312344622,
+              "p95": 1506.2011718782742,
+              "mean": 434.21137152992947
+            },
+            "nitroAsync": {
+              "p50": 374.5898437728101,
+              "p95": 429.71093745336475,
+              "mean": 343.9697265529655
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "6086",
+      "pair": 9
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292455900-ptfhhuqx42p",
+      "startedAt": "2026-12-26T13:40:55.721Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2325.3710937183314,
+              "p95": 3357.1464844044385,
+              "mean": 2423.689344621178
+            },
+            "nitro": {
+              "p50": 1992.9902343847061,
+              "p95": 2973.4199218864887,
+              "mean": 2067.3365885323215
+            },
+            "nitroAsync": {
+              "p50": 2452.953124986834,
+              "p95": 5558.791015630504,
+              "mean": 2678.169487846086
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1494.6562499744687,
+              "p95": 3045.998046900422,
+              "mean": 1686.3899739594974
+            },
+            "nitro": {
+              "p50": 1383.4902343887734,
+              "p95": 2020.2089843905924,
+              "mean": 1361.8152126721523
+            },
+            "nitroAsync": {
+              "p50": 1572.6132812687865,
+              "p95": 2688.3554687060496,
+              "mean": 1644.1980251739906
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 236.2617187259275,
+              "p95": 368.81640625097134,
+              "mean": 252.74338107313574
+            },
+            "nitro": {
+              "p50": 227.24218752046,
+              "p95": 481.03710935265553,
+              "mean": 251.37239583412136
+            },
+            "nitroAsync": {
+              "p50": 239.39453120647158,
+              "p95": 475.4999999931897,
+              "mean": 279.2264539834832
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "6173",
+      "pair": 10
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292457386-b6x3oz76p87",
+      "startedAt": "2026-12-26T13:40:57.159Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2999.5058594067814,
+              "p95": 8270.76562501361,
+              "mean": 3490.2429470472875
+            },
+            "nitro": {
+              "p50": 1999.2128906096696,
+              "p95": 5263.628906277518,
+              "mean": 2335.9377170177395
+            },
+            "nitroAsync": {
+              "p50": 2216.748046862449,
+              "p95": 4835.814453144849,
+              "mean": 2624.5233289930384
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2209.2343749591237,
+              "p95": 4290.576171911198,
+              "mean": 2286.8572048556266
+            },
+            "nitro": {
+              "p50": 1444.6777344119255,
+              "p95": 5367.376953131497,
+              "mean": 1770.450303821589
+            },
+            "nitroAsync": {
+              "p50": 2023.5546874687316,
+              "p95": 6020.259765648461,
+              "mean": 2376.7728949558714
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 289.58398439726807,
+              "p95": 1287.1972656398611,
+              "mean": 370.1398654590725
+            },
+            "nitro": {
+              "p50": 253.7363281476246,
+              "p95": 484.65820310639174,
+              "mean": 283.79850260762396
+            },
+            "nitroAsync": {
+              "p50": 266.51562501456283,
+              "p95": 498.68749999859574,
+              "mean": 296.3863932323976
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "6259",
+      "pair": 10
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292458826-hqupxid36g5",
+      "startedAt": "2026-12-26T13:40:58.570Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3370.9824218703943,
+              "p95": 17023.48437498813,
+              "mean": 4495.835286456263
+            },
+            "nitro": {
+              "p50": 2467.0839844134207,
+              "p95": 5689.974609424553,
+              "mean": 2476.5677083406795
+            },
+            "nitroAsync": {
+              "p50": 2990.152343727459,
+              "p95": 8310.6249999787,
+              "mean": 3258.6558159708707
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2474.3417968693393,
+              "p95": 6490.222656225342,
+              "mean": 2840.8681640680943
+            },
+            "nitro": {
+              "p50": 1111.4980468960312,
+              "p95": 9807.390624985146,
+              "mean": 1857.4045138879883
+            },
+            "nitroAsync": {
+              "p50": 1737.4726562593423,
+              "p95": 3221.210937510932,
+              "mean": 1878.1401909677697
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 264.048828171326,
+              "p95": 11296.568359341563,
+              "mean": 888.4749348838897
+            },
+            "nitro": {
+              "p50": 233.62304688134827,
+              "p95": 543.2636718865069,
+              "mean": 264.8236762152262
+            },
+            "nitroAsync": {
+              "p50": 243.8164062255055,
+              "p95": 2279.015624992553,
+              "mean": 373.3185763760755
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "6343",
+      "pair": 11
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292460310-xl0fn57oxc",
+      "startedAt": "2026-12-26T13:41:00.010Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3025.7832031566068,
+              "p95": 10290.132812542652,
+              "mean": 3350.4995659793876
+            },
+            "nitro": {
+              "p50": 2617.5781250117325,
+              "p95": 10149.949218714482,
+              "mean": 3053.265516491087
+            },
+            "nitroAsync": {
+              "p50": 2848.304687518066,
+              "p95": 7322.994140622541,
+              "mean": 3141.679904520818
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2305.0605468597496,
+              "p95": 5733.394531262093,
+              "mean": 2658.6225043369423
+            },
+            "nitro": {
+              "p50": 1914.6210937606156,
+              "p95": 9572.519531218404,
+              "mean": 3176.0019531330067
+            },
+            "nitroAsync": {
+              "p50": 2506.960937466829,
+              "p95": 11704.363281239694,
+              "mean": 4004.8007812490346
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 293.8515625032778,
+              "p95": 595.1972656248472,
+              "mean": 336.99522569147825
+            },
+            "nitro": {
+              "p50": 298.93749996290353,
+              "p95": 1254.400390621413,
+              "mean": 427.3190104224038
+            },
+            "nitroAsync": {
+              "p50": 269.2343749686188,
+              "p95": 10844.5703125426,
+              "mean": 915.1929253492755
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "6430",
+      "pair": 11
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292462126-918p3gzsqw",
+      "startedAt": "2026-12-26T13:41:01.857Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2964.144531290458,
+              "p95": 9633.121093713726,
+              "mean": 3499.702799479741
+            },
+            "nitro": {
+              "p50": 2284.767578089486,
+              "p95": 9950.103515620867,
+              "mean": 2988.187065963327
+            },
+            "nitroAsync": {
+              "p50": 3392.017578107698,
+              "p95": 6460.302734410561,
+              "mean": 3337.599283854489
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2078.853515627088,
+              "p95": 11204.716796896719,
+              "mean": 2929.7737630239826
+            },
+            "nitro": {
+              "p50": 1617.9511719087714,
+              "p95": 4989.423828135386,
+              "mean": 1868.2061631996778
+            },
+            "nitroAsync": {
+              "p50": 2175.2265625423206,
+              "p95": 15776.18945316317,
+              "mean": 3268.416883685177
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 382.5722656074504,
+              "p95": 2726.5527343729445,
+              "mean": 510.57237412995465
+            },
+            "nitro": {
+              "p50": 373.80468745595863,
+              "p95": 1921.8808593564063,
+              "mean": 560.9594183889991
+            },
+            "nitroAsync": {
+              "p50": 391.2792968776557,
+              "p95": 1003.6171875071886,
+              "mean": 425.06998697275674
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "6518",
+      "pair": 12
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292463573-owua26lj5ar",
+      "startedAt": "2026-12-26T13:41:03.223Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 4146.066406292448,
+              "p95": 11309.77734374028,
+              "mean": 4929.426106770053
+            },
+            "nitro": {
+              "p50": 3295.078125006512,
+              "p95": 11915.716796863762,
+              "mean": 4690.0029296794955
+            },
+            "nitroAsync": {
+              "p50": 4175.123046820772,
+              "p95": 8717.38085936613,
+              "mean": 4123.441514754707
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2870.4355469244547,
+              "p95": 17344.339843759826,
+              "mean": 5433.468098952213
+            },
+            "nitro": {
+              "p50": 1667.0859375267355,
+              "p95": 8591.775390641487,
+              "mean": 2275.730251735947
+            },
+            "nitroAsync": {
+              "p50": 2118.0488281515863,
+              "p95": 14337.83203128769,
+              "mean": 3616.7618272600066
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 390.14453125219006,
+              "p95": 1510.5058594144793,
+              "mean": 469.9087456572215
+            },
+            "nitro": {
+              "p50": 359.18749995289545,
+              "p95": 1155.6992187706783,
+              "mean": 395.7902560753407
+            },
+            "nitroAsync": {
+              "p50": 373.90234376744047,
+              "p95": 534.1660155977479,
+              "mean": 359.1973741221308
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "6606",
+      "pair": 12
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292465138-1f02icvi5xu",
+      "startedAt": "2026-12-26T13:41:04.869Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3554.5683593909416,
+              "p95": 5214.416015633105,
+              "mean": 3474.1589626858313
+            },
+            "nitro": {
+              "p50": 2479.3105469029797,
+              "p95": 3659.078124996995,
+              "mean": 2380.4913194472488
+            },
+            "nitroAsync": {
+              "p50": 3058.072265616829,
+              "p95": 4089.515625025797,
+              "mean": 2982.6120876761147
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2342.9628906228572,
+              "p95": 8702.082031277314,
+              "mean": 2925.821506077379
+            },
+            "nitro": {
+              "p50": 1310.1875000529617,
+              "p95": 13065.349609348686,
+              "mean": 3062.5777994796654
+            },
+            "nitroAsync": {
+              "p50": 1982.111328118208,
+              "p95": 8533.837890638551,
+              "mean": 2443.136501739218
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 377.07617190108067,
+              "p95": 919.455078133069,
+              "mean": 385.8004557331343
+            },
+            "nitro": {
+              "p50": 387.07421873596104,
+              "p95": 2022.4785156415237,
+              "mean": 494.87293837084206
+            },
+            "nitroAsync": {
+              "p50": 376.83984379555113,
+              "p95": 444.1328125039945,
+              "mean": 350.20562065647533
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "6693",
+      "pair": 13
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292466495-35dzi654382",
+      "startedAt": "2026-12-26T13:41:06.294Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2928.9609374814063,
+              "p95": 3935.9042968953872,
+              "mean": 2769.345920127206
+            },
+            "nitro": {
+              "p50": 2599.79101559793,
+              "p95": 4516.820312460368,
+              "mean": 2497.0329861054724
+            },
+            "nitroAsync": {
+              "p50": 3050.5781249985375,
+              "p95": 4490.244140640698,
+              "mean": 2972.5131293408444
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1285.4355468903123,
+              "p95": 2792.39843752066,
+              "mean": 1493.2571614628564
+            },
+            "nitro": {
+              "p50": 1162.9414062213073,
+              "p95": 2577.111328093906,
+              "mean": 1274.185655379117
+            },
+            "nitroAsync": {
+              "p50": 1400.3378906295438,
+              "p95": 2582.8652343307112,
+              "mean": 1511.5853949636303
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 265.16406245491453,
+              "p95": 432.2949218362737,
+              "mean": 293.2836371453757
+            },
+            "nitro": {
+              "p50": 239.021484389923,
+              "p95": 4924.087890628925,
+              "mean": 557.2746310759966
+            },
+            "nitroAsync": {
+              "p50": 248.70898437256983,
+              "p95": 642.0214843387839,
+              "mean": 292.8972439204042
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "6778",
+      "pair": 13
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292467932-z3gsiu7e8po",
+      "startedAt": "2026-12-26T13:41:07.738Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2197.613281282429,
+              "p95": 3361.6679687611395,
+              "mean": 2358.1753472209734
+            },
+            "nitro": {
+              "p50": 2713.7343749927823,
+              "p95": 9439.847656267375,
+              "mean": 2713.462673612968
+            },
+            "nitroAsync": {
+              "p50": 2813.726562521879,
+              "p95": 5604.089843757265,
+              "mean": 2861.7738715202754
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1706.3984375340624,
+              "p95": 5782.121093716341,
+              "mean": 2182.732855895135
+            },
+            "nitro": {
+              "p50": 1585.1562499733518,
+              "p95": 3358.574218736976,
+              "mean": 1706.2693142311975
+            },
+            "nitroAsync": {
+              "p50": 1861.94335935852,
+              "p95": 3094.7812500130567,
+              "mean": 1811.0886501669181
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 233.85546876397711,
+              "p95": 679.1035156084035,
+              "mean": 303.266710072118
+            },
+            "nitro": {
+              "p50": 234.26562501072112,
+              "p95": 673.3906250246946,
+              "mean": 317.7166883795558
+            },
+            "nitroAsync": {
+              "p50": 256.7695312905016,
+              "p95": 1327.0761718899848,
+              "mean": 350.5214843799978
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "6864",
+      "pair": 14
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292469318-bb69djiq7lm",
+      "startedAt": "2026-12-26T13:41:09.112Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3622.173828148334,
+              "p95": 9918.009765669922,
+              "mean": 4134.1659071210615
+            },
+            "nitro": {
+              "p50": 2082.9238281407925,
+              "p95": 5914.378906254569,
+              "mean": 2488.93359374986
+            },
+            "nitroAsync": {
+              "p50": 2624.5449219004513,
+              "p95": 4316.621093721551,
+              "mean": 2703.6673177115567
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1979.705078099414,
+              "p95": 2655.4414062047726,
+              "mean": 1987.0614149352962
+            },
+            "nitro": {
+              "p50": 1044.3007812455107,
+              "p95": 2601.257812500535,
+              "mean": 1272.347330737173
+            },
+            "nitroAsync": {
+              "p50": 1548.6992187447868,
+              "p95": 2861.960937536878,
+              "mean": 1675.6074218828114
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 239.8457031063117,
+              "p95": 441.6660156607577,
+              "mean": 264.6557074652062
+            },
+            "nitro": {
+              "p50": 225.48242185393974,
+              "p95": 529.7246094073671,
+              "mean": 260.1803385415577
+            },
+            "nitroAsync": {
+              "p50": 272.0917968872527,
+              "p95": 1051.9687500050168,
+              "mean": 317.8464626816751
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "6948",
+      "pair": 14
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292470621-7eiq8q9937m",
+      "startedAt": "2026-12-26T13:41:10.418Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2712.6386718805406,
+              "p95": 4974.511718785379,
+              "mean": 2929.388888895169
+            },
+            "nitro": {
+              "p50": 1809.9726562468277,
+              "p95": 3203.6953124929823,
+              "mean": 1917.162217877275
+            },
+            "nitroAsync": {
+              "p50": 2335.8593750231194,
+              "p95": 4556.697265627463,
+              "mean": 2491.8575303824277
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2140.863281226757,
+              "p95": 3580.7304687978103,
+              "mean": 2283.483615447798
+            },
+            "nitro": {
+              "p50": 1053.3222656476937,
+              "p95": 1636.3867187578762,
+              "mean": 1208.3804253488022
+            },
+            "nitroAsync": {
+              "p50": 1552.2246093837566,
+              "p95": 5349.101562501346,
+              "mean": 1926.6306423572942
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 309.3105468678914,
+              "p95": 1912.095703119121,
+              "mean": 401.31163194701
+            },
+            "nitro": {
+              "p50": 271.79882812333744,
+              "p95": 825.8222655967984,
+              "mean": 319.02419704010754
+            },
+            "nitroAsync": {
+              "p50": 347.68359375902946,
+              "p95": 570.8339843408794,
+              "mean": 330.42697481909676
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "7031",
+      "pair": 15
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292471992-0yjsgxhx7n5o",
+      "startedAt": "2026-12-26T13:41:11.806Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2287.214843761376,
+              "p95": 4729.05078123631,
+              "mean": 2538.895073785044
+            },
+            "nitro": {
+              "p50": 2107.6777343864705,
+              "p95": 4791.8457031528305,
+              "mean": 2315.727539063851
+            },
+            "nitroAsync": {
+              "p50": 2246.0019530967656,
+              "p95": 3818.031250034437,
+              "mean": 2545.9363064296917
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1359.7929687421129,
+              "p95": 4282.45507811198,
+              "mean": 1617.0848524331582
+            },
+            "nitro": {
+              "p50": 1078.1914062363285,
+              "p95": 3731.5000000148757,
+              "mean": 1345.7323133599807
+            },
+            "nitroAsync": {
+              "p50": 1422.5097655753416,
+              "p95": 3645.207031240716,
+              "mean": 1769.1412760459318
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 265.77148435080744,
+              "p95": 547.8828124978463,
+              "mean": 315.87641058510803
+            },
+            "nitro": {
+              "p50": 277.3769531358994,
+              "p95": 689.962890589868,
+              "mean": 315.1941189243088
+            },
+            "nitroAsync": {
+              "p50": 240.58789063019503,
+              "p95": 388.3046875330365,
+              "mean": 282.6528862840405
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "7115",
+      "pair": 15
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292473383-7vvopfntcv7",
+      "startedAt": "2026-12-26T13:41:13.180Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2472.246093702779,
+              "p95": 4062.6093750120162,
+              "mean": 2603.9279513838655
+            },
+            "nitro": {
+              "p50": 2395.0507812742217,
+              "p95": 5849.978515641396,
+              "mean": 2547.019748264903
+            },
+            "nitroAsync": {
+              "p50": 2879.1425781378166,
+              "p95": 4136.1445312873,
+              "mean": 2804.6221788176554
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1380.164062481981,
+              "p95": 3646.730468744863,
+              "mean": 1678.7107204928968
+            },
+            "nitro": {
+              "p50": 1347.740234336925,
+              "p95": 2264.3769531214275,
+              "mean": 1354.3531900918676
+            },
+            "nitroAsync": {
+              "p50": 1335.0781249528154,
+              "p95": 2012.6386718857248,
+              "mean": 1450.8837890616633
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 242.09374998918065,
+              "p95": 497.90624996148836,
+              "mean": 285.9536675240785
+            },
+            "nitro": {
+              "p50": 229.455078169849,
+              "p95": 399.02929688651056,
+              "mean": 272.1657986089415
+            },
+            "nitroAsync": {
+              "p50": 241.4882812331598,
+              "p95": 3364.26953128921,
+              "mean": 506.5723741274218
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "7199",
+      "pair": 16
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292474875-tsgnbhtf4uj",
+      "startedAt": "2026-12-26T13:41:14.656Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3716.8828125118125,
+              "p95": 4477.193359377907,
+              "mean": 3616.1346571140657
+            },
+            "nitro": {
+              "p50": 2558.0312500324,
+              "p95": 3357.949218752765,
+              "mean": 2476.9754774291014
+            },
+            "nitroAsync": {
+              "p50": 3094.6445312451942,
+              "p95": 3694.34179685868,
+              "mean": 2964.4122178796
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2027.431640613031,
+              "p95": 6887.822265639443,
+              "mean": 2361.93684895309
+            },
+            "nitro": {
+              "p50": 1266.2773437455144,
+              "p95": 5481.457031237369,
+              "mean": 1869.5885416598733
+            },
+            "nitroAsync": {
+              "p50": 1680.0410156179169,
+              "p95": 6116.222656260106,
+              "mean": 2503.4926215299593
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 338.3867187380929,
+              "p95": 483.77539064858865,
+              "mean": 325.07269965107196
+            },
+            "nitro": {
+              "p50": 359.5800781113212,
+              "p95": 1510.6621094105321,
+              "mean": 404.33702256829446
+            },
+            "nitroAsync": {
+              "p50": 370.8105468831491,
+              "p95": 1142.5683593984104,
+              "mean": 394.89008246581153
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "7286",
+      "pair": 16
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292476295-guj7yhbf1g",
+      "startedAt": "2026-12-26T13:41:16.067Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3122.919921850098,
+              "p95": 5211.363281262038,
+              "mean": 3187.2881944442124
+            },
+            "nitro": {
+              "p50": 1848.4238281644139,
+              "p95": 7345.789062526364,
+              "mean": 2423.508680563045
+            },
+            "nitroAsync": {
+              "p50": 2368.2226562300457,
+              "p95": 3699.839843761765,
+              "mean": 2498.300238708376
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1816.2148437568248,
+              "p95": 2797.093749961732,
+              "mean": 1969.6692708319258
+            },
+            "nitro": {
+              "p50": 1114.48828124594,
+              "p95": 1681.9003906221042,
+              "mean": 1170.875542530641
+            },
+            "nitroAsync": {
+              "p50": 1502.7949219188486,
+              "p95": 2097.5039062705036,
+              "mean": 1527.4316406311705
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 247.67187494489917,
+              "p95": 551.716796906021,
+              "mean": 296.8731553936424
+            },
+            "nitro": {
+              "p50": 268.47265621654515,
+              "p95": 4653.519531302663,
+              "mean": 531.1837022550966
+            },
+            "nitroAsync": {
+              "p50": 290.13476557793183,
+              "p95": 4030.2832031215985,
+              "mean": 544.9380425343659
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "7370",
+      "pair": 17
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292477914-tbrh323b18d",
+      "startedAt": "2026-12-26T13:41:17.580Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3902.347656207894,
+              "p95": 20481.095703132723,
+              "mean": 6080.802517352089
+            },
+            "nitro": {
+              "p50": 3290.0703124596475,
+              "p95": 8686.386718750327,
+              "mean": 4013.769097219387
+            },
+            "nitroAsync": {
+              "p50": 4071.7480468401845,
+              "p95": 11277.763671841967,
+              "mean": 4752.47916666414
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2041.832031238755,
+              "p95": 7642.283203097122,
+              "mean": 2277.3772786403392
+            },
+            "nitro": {
+              "p50": 1665.894531242884,
+              "p95": 6894.261718741745,
+              "mean": 1883.048394101176
+            },
+            "nitroAsync": {
+              "p50": 2094.8417968611466,
+              "p95": 4063.5273437601427,
+              "mean": 2098.7672526157694
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 374.0390624784595,
+              "p95": 620.0292968969734,
+              "mean": 357.0977647547756
+            },
+            "nitro": {
+              "p50": 366.11523438523363,
+              "p95": 1333.9843749804459,
+              "mean": 423.90700953850074
+            },
+            "nitroAsync": {
+              "p50": 372.2597656405924,
+              "p95": 443.1347656463913,
+              "mean": 338.0345052177189
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "7454",
+      "pair": 17
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292479677-hwnu1azu6uu",
+      "startedAt": "2026-12-26T13:41:19.319Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3124.798828139319,
+              "p95": 20711.50976564695,
+              "mean": 6052.116970494125
+            },
+            "nitro": {
+              "p50": 3097.8144531559337,
+              "p95": 12664.248046917237,
+              "mean": 4762.5673828153795
+            },
+            "nitroAsync": {
+              "p50": 3313.0996093291287,
+              "p95": 17206.64257811677,
+              "mean": 4926.658528647623
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1434.69726560852,
+              "p95": 3388.3574218407375,
+              "mean": 1613.390190969868
+            },
+            "nitro": {
+              "p50": 1076.2929687757605,
+              "p95": 2287.6035156400576,
+              "mean": 1252.7855902849044
+            },
+            "nitroAsync": {
+              "p50": 1412.8222655926947,
+              "p95": 2051.871093783575,
+              "mean": 1509.94118923917
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 278.23632814261146,
+              "p95": 419.8300781013131,
+              "mean": 300.1098090433313
+            },
+            "nitro": {
+              "p50": 235.30273438154836,
+              "p95": 379.6367187760552,
+              "mean": 275.52452257534947
+            },
+            "nitroAsync": {
+              "p50": 279.48828125090586,
+              "p95": 1923.5234374832544,
+              "mean": 388.47298175584103
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "7550",
+      "pair": 18
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292481215-3v3aot7icrs",
+      "startedAt": "2026-12-26T13:41:20.881Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3488.2910156284197,
+              "p95": 17663.63085937428,
+              "mean": 4779.048394109648
+            },
+            "nitro": {
+              "p50": 2768.8378906987055,
+              "p95": 20726.71289056416,
+              "mean": 5048.460720495819
+            },
+            "nitroAsync": {
+              "p50": 3181.679687486394,
+              "p95": 14723.240234388868,
+              "mean": 4766.483940961229
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2606.0136718797366,
+              "p95": 11807.349609398443,
+              "mean": 3235.8428819634355
+            },
+            "nitro": {
+              "p50": 1641.4707031344733,
+              "p95": 3740.2480468244903,
+              "mean": 1761.5981987799184
+            },
+            "nitroAsync": {
+              "p50": 2101.5722657011793,
+              "p95": 11136.447265585048,
+              "mean": 2866.045030398507
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 243.21093758317147,
+              "p95": 571.4023437803917,
+              "mean": 282.56282552597946
+            },
+            "nitro": {
+              "p50": 262.4433593609865,
+              "p95": 755.5156250873551,
+              "mean": 326.4955512160365
+            },
+            "nitroAsync": {
+              "p50": 257.53124998573185,
+              "p95": 429.28125003527384,
+              "mean": 269.07096353549304
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "7638",
+      "pair": 18
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292483105-my32wrzjilr",
+      "startedAt": "2026-12-26T13:41:22.803Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3776.25195312703,
+              "p95": 9482.429687523108,
+              "mean": 3977.932400175632
+            },
+            "nitro": {
+              "p50": 2498.742187526659,
+              "p95": 13918.195312498938,
+              "mean": 3072.2406683973227
+            },
+            "nitroAsync": {
+              "p50": 2936.476562581447,
+              "p95": 7335.81249994586,
+              "mean": 3286.6149088590646
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2585.7011718244394,
+              "p95": 8219.771484277771,
+              "mean": 2923.003797737541
+            },
+            "nitro": {
+              "p50": 1461.8007812714495,
+              "p95": 3486.8437500108485,
+              "mean": 1641.3162977452582
+            },
+            "nitroAsync": {
+              "p50": 2486.804687464428,
+              "p95": 14278.423828159248,
+              "mean": 3278.5660807172058
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 389.4804686979114,
+              "p95": 671.162109370016,
+              "mean": 372.0729166553206
+            },
+            "nitro": {
+              "p50": 408.63671870283724,
+              "p95": 5946.353515582814,
+              "mean": 881.5373263612653
+            },
+            "nitroAsync": {
+              "p50": 382.3964843832073,
+              "p95": 653.0195313416698,
+              "mean": 377.62575955311047
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "7725",
+      "pair": 19
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292484590-da5j7beqzbf",
+      "startedAt": "2026-12-26T13:41:24.332Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3092.21874999821,
+              "p95": 4006.175781228194,
+              "mean": 2909.7501084783694
+            },
+            "nitro": {
+              "p50": 2662.310546838853,
+              "p95": 8056.632812554199,
+              "mean": 2734.182725703249
+            },
+            "nitroAsync": {
+              "p50": 3066.7011718605863,
+              "p95": 3849.1035155630016,
+              "mean": 2904.3559027791666
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2000.2109374672727,
+              "p95": 6293.173828112231,
+              "mean": 2632.2064887204356
+            },
+            "nitro": {
+              "p50": 1593.4921874531938,
+              "p95": 4471.148437460215,
+              "mean": 1731.6809895709816
+            },
+            "nitroAsync": {
+              "p50": 2447.7499999875363,
+              "p95": 8139.035156318641,
+              "mean": 3138.808702273208
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 357.4062499183128,
+              "p95": 1821.2832031849757,
+              "mean": 483.122395817443
+            },
+            "nitro": {
+              "p50": 371.3007812393698,
+              "p95": 868.1093750055879,
+              "mean": 364.0638020796258
+            },
+            "nitroAsync": {
+              "p50": 292.46093743040547,
+              "p95": 2468.5097656629296,
+              "mean": 464.4886067555692
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "7808",
+      "pair": 19
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292486587-cwj604t7qd9",
+      "startedAt": "2026-12-26T13:41:26.199Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3514.785156198741,
+              "p95": 24907.845703069142,
+              "mean": 5376.667534726998
+            },
+            "nitro": {
+              "p50": 3522.59374994901,
+              "p95": 24469.191406296886,
+              "mean": 7319.656141482433
+            },
+            "nitroAsync": {
+              "p50": 3534.1386718528156,
+              "p95": 12483.636718798152,
+              "mean": 5006.552842890717
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2966.787109357938,
+              "p95": 13741.697265572839,
+              "mean": 3623.099392351984
+            },
+            "nitro": {
+              "p50": 2187.0820312415162,
+              "p95": 14475.335937504497,
+              "mean": 3786.2668185842567
+            },
+            "nitroAsync": {
+              "p50": 2918.0253906133657,
+              "p95": 4054.3710937299693,
+              "mean": 2832.2023654444215
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 350.52148439262965,
+              "p95": 729.9023437781216,
+              "mean": 371.3513455068096
+            },
+            "nitro": {
+              "p50": 374.0195312502692,
+              "p95": 1312.5761719265938,
+              "mean": 388.39029948197395
+            },
+            "nitroAsync": {
+              "p50": 294.08398438590666,
+              "p95": 809.6992187347496,
+              "mean": 373.5550130209554
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "7896",
+      "pair": 20
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292488319-ja2ie52bua",
+      "startedAt": "2026-12-26T13:41:28.104Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 3518.640624974978,
+              "p95": 4561.591796914399,
+              "mean": 3310.653211801511
+            },
+            "nitro": {
+              "p50": 1933.8574218181748,
+              "p95": 3560.2812499746506,
+              "mean": 2201.4787326472488
+            },
+            "nitroAsync": {
+              "p50": 2736.2382812725627,
+              "p95": 4296.013671932997,
+              "mean": 2645.8988715426635
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2535.470703151077,
+              "p95": 4988.7187500416985,
+              "mean": 2618.935112852543
+            },
+            "nitro": {
+              "p50": 1544.142578040919,
+              "p95": 1820.3632812401338,
+              "mean": 1422.7493489645187
+            },
+            "nitroAsync": {
+              "p50": 2109.5761718470385,
+              "p95": 2751.130859337536,
+              "mean": 1940.7444661396767
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 304.8066406563521,
+              "p95": 1126.3085937116557,
+              "mean": 375.77517360887214
+            },
+            "nitro": {
+              "p50": 301.15039066913596,
+              "p95": 1299.8164062310025,
+              "mean": 370.6051432333071
+            },
+            "nitroAsync": {
+              "p50": 305.4941405480349,
+              "p95": 684.1738280627396,
+              "mean": 332.81673176411965
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "7983",
+      "pair": 20
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292489905-oyaagubnmn",
+      "startedAt": "2026-12-26T13:41:29.688Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "b21057500bfa7f622df31b3fad86d95835afbb34d11e318ee5fbe3c68fed888f",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2879.4960937830183,
+              "p95": 6936.744140602968,
+              "mean": 3324.9051649275116
+            },
+            "nitro": {
+              "p50": 2021.0917969052389,
+              "p95": 4011.419921880588,
+              "mean": 2178.3391927038388
+            },
+            "nitroAsync": {
+              "p50": 2334.4101562088326,
+              "p95": 5441.009765604576,
+              "mean": 2770.968424468063
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1968.2773438489676,
+              "p95": 4357.205078122206,
+              "mean": 2128.4354383700097
+            },
+            "nitro": {
+              "p50": 1162.3125000141954,
+              "p95": 3411.878906263155,
+              "mean": 1383.6775173482845
+            },
+            "nitroAsync": {
+              "p50": 1687.4570312666037,
+              "p95": 2881.2363281076614,
+              "mean": 1705.5750868103637
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 244.28515621366387,
+              "p95": 566.2167968694121,
+              "mean": 276.6515842154149
+            },
+            "nitro": {
+              "p50": 264.2636719656366,
+              "p95": 1444.8144530661011,
+              "mean": 336.0580512068939
+            },
+            "nitroAsync": {
+              "p50": 269.78124992638186,
+              "p95": 5738.972656217811,
+              "mean": 591.2276475644123
+            }
+          }
+        }
+      ],
+      "variant": "cached-route",
+      "pid": "8069",
+      "pair": 21
+    },
+    {
+      "contract": "unikit-nitro-add/v1",
+      "runId": "1798292491290-6xr9sl35d1i",
+      "startedAt": "2026-12-26T13:41:31.057Z",
+      "platform": "android",
+      "runtime": "Hermes",
+      "release": true,
+      "nitroVersion": "0.37.2",
+      "fingerprint": "47f294dfccbb4f2867e4c1ba8934c8da29b913e7968c6cd1a0980c29448e988a",
+      "generatedContract": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
+      "scalarBatch": true,
+      "nativeSnapshot": true,
+      "protocol": {
+        "rounds": 18,
+        "warmup": 6,
+        "calls": 512,
+        "width": 32
+      },
+      "cases": [
+        {
+          "mode": "single",
+          "width": 1,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 2374.662109446035,
+              "p95": 3483.2636719102084,
+              "mean": 2453.220594633068
+            },
+            "nitro": {
+              "p50": 2444.1093750056098,
+              "p95": 3746.4687499095817,
+              "mean": 2383.49435764778
+            },
+            "nitroAsync": {
+              "p50": 2775.861328132123,
+              "p95": 3783.4726562095966,
+              "mean": 2660.1395399173575
+            }
+          }
+        },
+        {
+          "mode": "promiseAll",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 1918.9472656080397,
+              "p95": 2431.761718753478,
+              "mean": 1765.5618489382302
+            },
+            "nitro": {
+              "p50": 1292.695312486103,
+              "p95": 1668.5546875123691,
+              "mean": 1312.7102864448009
+            },
+            "nitroAsync": {
+              "p50": 1991.1308594373622,
+              "p95": 5665.808593789734,
+              "mean": 2035.1163194492174
+            }
+          }
+        },
+        {
+          "mode": "batch",
+          "width": 32,
+          "nsPerItem": {
+            "unikit": {
+              "p50": 375.4492187226788,
+              "p95": 875.3496093731883,
+              "mean": 357.6652560658052
+            },
+            "nitro": {
+              "p50": 445.7382812006472,
+              "p95": 2115.859375066975,
+              "mean": 544.4291449710666
+            },
+            "nitroAsync": {
+              "p50": 375.4492187226788,
+              "p95": 1001.1152343167851,
+              "mean": 385.4616970594786
+            }
+          }
+        }
+      ],
+      "variant": "fixed-fields",
+      "pid": "8153",
+      "pair": 21
+    }
+  ]
+}

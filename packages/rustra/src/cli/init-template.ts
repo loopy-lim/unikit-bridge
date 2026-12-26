@@ -74,7 +74,7 @@ export function renderInitProjectFiles(
     $schema: INIT_CONFIG_SCHEMA_PATH,
     schema: './generated/schema.json',
     output: './src/generated',
-    [host]: {},
+    [host]: host === 'node' ? { persistent: true } : {},
   };
   if (hosts.reactNative) configObject.reactNative = { rustManifest: './Cargo.toml' };
   const unikitJson = `${JSON.stringify(configObject)}\n`;

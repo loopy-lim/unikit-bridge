@@ -37,6 +37,7 @@ void processTest(
     try {
       const unsubscribe = bootstrap.subscribeEvent('tick', (payload) => events.push(payload));
       const engine = await bootstrap.ready();
+      assert.equal(engine.supports?.batch, 'per-entry');
       const first = await engine.invoke<{ count: number; pid: number }>('emit');
       const second = await engine.invoke<{ count: number; pid: number }>('emit');
       assert.deepEqual([first.count, second.count], [1, 2]);
@@ -44,7 +45,14 @@ void processTest(
       await waitFor(() => events.length === 2);
       assert.deepEqual(events, [1, 2]);
       unsubscribe();
-      await engine.invoke('emit');
+      const after = await engine.invokeBatch<{ count: number }>([
+        { command: 'emit' },
+        { command: 'emit' },
+      ]);
+      assert.deepEqual(
+        after.map(({ count }) => count),
+        [3, 4],
+      );
       await new Promise((resolve) => setTimeout(resolve, 20));
       assert.deepEqual(events, [1, 2]);
     } finally {
@@ -114,6 +122,45 @@ void test('an old bootstrap unsubscribe cannot remove a replacement using the sa
     for (const handler of handlers) handler({ name: 'tick', payload: '1' });
     assert.deepEqual(seen, [1]);
     next();
+  } finally {
+    bootstrap.dispose();
+  }
+});
+
+void test('persistent batch negotiation preserves arguments, options and failure boundaries', async () => {
+  const calls: string[] = [];
+  const bootstrap = createNodeBootstrap({
+    persistent: true,
+    createTransport: () => ({
+      pid: null,
+      dispose() {},
+      getContractHash: async () => 'valid-contract',
+      invoke(command, args) {
+        if (command === '__unikit_capabilities') return { events: 'polling', batch: 'invoke-v1' };
+        calls.push(command);
+        if (command !== '__unikit_batch') return args;
+        assert.deepEqual(args, [
+          { command: 'first', args: null },
+          { command: 'next', args: {} },
+        ]);
+        return calls.length === 1 ? [null, {}] : [];
+      },
+    }),
+  });
+  try {
+    const engine = await bootstrap.ready();
+    assert.equal(engine.supports?.batch, 'single-crossing');
+    const entries = [{ command: 'first', args: null }, { command: 'next' }];
+    assert.deepEqual(await engine.invokeBatch([]), []);
+    assert.deepEqual(await engine.invokeBatch(entries), [null, {}]);
+    await assert.rejects(engine.invokeBatch(entries), { code: 'invoke.malformed' });
+    await engine.invokeBatch([{ command: 'deadline', options: { timeoutMs: 500 } }]);
+    await assert.rejects(
+      engine.invokeBatch([{ command: 'cancel', options: { signal: AbortSignal.abort() } }]),
+      { code: 'cancelled' },
+    );
+    await engine.invokeBatch([{ command: '__unikit_contract' }]);
+    assert.deepEqual(calls, ['__unikit_batch', '__unikit_batch', 'deadline', '__unikit_contract']);
   } finally {
     bootstrap.dispose();
   }

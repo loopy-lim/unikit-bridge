@@ -78,6 +78,44 @@ impl Package {
         self.invoke_frame_into_command(command.as_ref(), payload, target)
     }
 
+    pub(crate) fn invoke_scalar_batch(
+        &self,
+        command_id: u16,
+        rows: &mut [[u8; 33]],
+    ) -> crate::Result<()> {
+        let command = self.command_by_id(command_id)?;
+        let Some(handler) = command.frame_into_handler.as_ref() else {
+            return Err(UnikitError::invalid_args("missing scalar frame handler"));
+        };
+        if command.raw_handler.is_none()
+            || rows
+                .iter()
+                .any(|row| !(2..=32).contains(&row[0]) || row[1..3] != command_id.to_le_bytes())
+        {
+            return Err(UnikitError::invalid_args("invalid scalar batch frame"));
+        }
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            with_state_context(&self.states, || {
+                let mut output = [0u8; 32];
+                for row in rows {
+                    let frame = &row[1..=usize::from(row[0])];
+                    let limit = crate::limits::max_payload_bytes();
+                    if frame.len() > limit {
+                        return Err(UnikitError::payload_too_large(frame.len(), limit));
+                    }
+                    self.capability_satisfied(&command)?;
+                    let DirectResponse::Written(n @ 8..=32) = handler(frame, &mut output)? else {
+                        return Err(UnikitError::internal("invalid scalar batch response"));
+                    };
+                    row[0] = n as u8;
+                    row[1..=n].copy_from_slice(&output[..n]);
+                }
+                Ok(())
+            })
+        }));
+        catch_handler_panic(outcome)
+    }
+
     fn invoke_frame_into_command(
         &self,
         command: &Command,

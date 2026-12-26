@@ -6,6 +6,9 @@ import type { EngineClient } from './public.js';
  * InternalEngineClient). Plumbing between this package's facade and its
  * engines; not public API.
  */
+export const resolveGeneratedBatchSync = Symbol.for(
+  'dev.unikit.types.v1.resolveGeneratedBatchSync',
+);
 export const resolveSyncBinding = Symbol.for('dev.unikit.types.v0.10.resolveSyncBinding');
 export const invokeByIdSync = Symbol.for('dev.unikit.types.v0.4.0.invokeByIdSync');
 /** @internal — dispatch protocol key, see {@link invokeByIdSync}. */
@@ -29,6 +32,8 @@ export const CODEC_TYPED = 1 << 0;
 export const CODEC_POSITIONAL = 1 << 1;
 export const CODEC_RAW = 1 << 2;
 export const CODEC_BUFFER = 1 << 3;
+export const CODEC_SCALAR_BATCH = 1 << 4;
+export const CODEC_SCALAR_BATCH_SNAPSHOT = 1 << 5;
 
 /** @internal — byte-field detection used by the engine dispatch routes; not public API. */
 export function isNativeByteBuffer(value: unknown): value is Uint8Array | ArrayBuffer {
@@ -41,6 +46,7 @@ export function isNativeByteBuffer(value: unknown): value is Uint8Array | ArrayB
 }
 
 /** @internal — shapes behind the engine fast-path protocol; not public API. */
+export type GeneratedBatchRoute = (inputs: readonly unknown[]) => unknown[];
 export type GeneratedFieldsRoute = (
   args: unknown,
   field0: unknown,
@@ -61,10 +67,14 @@ export type CachedGeneratedBytesRoute = { command: string; invoke: GeneratedByte
 export type GeneratedCommand<TInput, TOutput> = ((
   input: TInput,
   options?: import('./public.js').InvokeOptions,
-) => Promise<TOutput>) & { commandId: string };
+) => Promise<TOutput>) & {
+  commandId: string;
+  batch(inputs: readonly TInput[]): Promise<TOutput[]>;
+};
 
 /** @internal — engine contract extended with the optional sync fast-path symbols; not public API. */
 export type InternalEngineClient = EngineClient & {
+  [resolveGeneratedBatchSync]?(command: string): GeneratedBatchRoute | undefined;
   [resolveSyncBinding]?(command: string): (input: unknown) => unknown;
   [invokeByIdSync]?<T>(commandId: number, command: string, args?: unknown): T;
   [invokeGeneratedFieldsSync]?<T>(

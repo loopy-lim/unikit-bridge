@@ -83,6 +83,8 @@ template<typename Fn> static void host(jsi::Runtime& rt, const char* name, unsig
 static void installTestAPI(jsi::Runtime& rt) {
   unikit_bridge::UnikitHostObject factory(rt);
   rt.global().setProperty(rt, "__bind", factory.getFunction(rt, jsi::PropNameID::forAscii(rt, "bindSyncCommand")));
+  rt.global().setProperty(rt, "__scalarBatch", factory.getFunction(rt, jsi::PropNameID::forAscii(rt, "invokeTypedScalarBatch")));
+  rt.global().setProperty(rt, "__capabilities", factory.getFunction(rt, jsi::PropNameID::forAscii(rt, "getCodecCapabilities")));
   rt.global().setProperty(rt, "__hash", jsi::String::createFromAscii(rt, unikit_bridge::generated::compiled_contract_hash()));
   host(rt, "publish", 1, [](auto&, const auto&, const auto* a, size_t) { publish(static_cast<int>(a[0].asNumber())); return jsi::Value(); });
   host(rt, "assert", 2, [](auto& r, const auto&, const auto* a, size_t n) {
@@ -239,6 +241,24 @@ static void binderTests(jsi::Runtime& rt) {
   )JS");
   run(rt, "compiled identity rejects matching foreign JS and core", R"JS(
     publish(2); rejects(()=>__bind(23,"benchAdd","different",2));
+  )JS");
+  run(rt, "scalar batch snapshots references before a getter mutates the source array", R"JS(
+    assert((__capabilities(23) & 48) === 48);
+    let reads = 0;
+    const inputs = [{get a(){reads++; inputs.length=0; return 1;}, b:2}, {a:3,b:4}];
+    const results = __scalarBatch(23, inputs);
+    assert(reads === 1 && inputs.length === 0);
+    assert(results.length === 2 && results[0].value === 3 && results[1].value === 7);
+    mode(0,2);
+    rejects(()=>__scalarBatch(23, [{a:1,b:2},{a:3,b:4}]));
+  )JS");
+  run(rt, "scalar batch declines before reading inputs after hot-core capability loss", R"JS(
+    assert((__capabilities(23) & 16) !== 0);
+    publish(8);
+    let reads = 0;
+    const input = {get a(){reads++; return 1;}, b:2};
+    assert(__scalarBatch(23, [input, input]) === null);
+    assert(reads === 0 && (__capabilities(23) & 16) === 0);
   )JS");
   run(rt, "raw success, unavailable fallback, error exactly once", R"JS(
     const f=bind(23,"benchAdd",2), obj={a:42,b:58};

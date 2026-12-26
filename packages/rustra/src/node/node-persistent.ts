@@ -58,10 +58,10 @@ export async function awaitNodeReadiness<T>(
   }
 }
 
-export async function verifyNodeEventRuntime(
+export async function negotiateNodeRuntime(
   transport: NodeProcessTransport,
   options: NodeBootstrapOptions,
-) {
+): Promise<NodeProcessTransport['invokeBatch']> {
   try {
     const capabilities = (await awaitNodeReadiness(
       () => transport.invoke('__unikit_capabilities'),
@@ -69,9 +69,17 @@ export async function verifyNodeEventRuntime(
       options,
       '__unikit_capabilities',
       'event.unavailable',
-    )) as { events?: unknown };
+    )) as { events?: unknown; batch?: unknown };
     if (capabilities?.events !== 'polling' && capabilities?.events !== 'push')
       throw new Error('runtime did not advertise event delivery');
+    if (capabilities.batch !== 'invoke-v1') return undefined;
+    return async (entries) => {
+      if (!entries.length) return [];
+      if (entries.some(({ command }) => command.startsWith('__')))
+        return Promise.all(entries.map(({ command, args }) => transport.invoke(command, args)));
+      const requests = entries.map(({ command, args = {} }) => ({ command, args }));
+      return (await transport.invoke('__unikit_batch', requests)) as unknown[];
+    };
   } catch (error) {
     if (error instanceof UnikitCommandError && error.code === 'event.unavailable') throw error;
     throw new UnikitCommandError(

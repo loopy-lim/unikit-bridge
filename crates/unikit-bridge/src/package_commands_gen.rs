@@ -40,15 +40,38 @@ impl Package {
             }
         }
 
-        let imports = type_names.into_iter().collect::<Vec<_>>().join(", ");
+        let imports = type_names
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join(", ");
         let mut output = String::new();
         if !imports.is_empty() {
             output.push_str(&format!("import type {{ {imports} }} from './types.js';\n"));
         }
+        let mut bindings = type_names;
+        bindings.extend(
+            state
+                .commands
+                .keys()
+                .map(|name| command_function_name(name)),
+        );
+        let mut batch_alias = "createGeneratedBatch".to_string();
+        while bindings.contains(&batch_alias) {
+            batch_alias.insert(0, '$');
+        }
+        let batch_import = if batch_alias == "createGeneratedBatch" {
+            batch_alias.clone()
+        } else {
+            format!("createGeneratedBatch as {batch_alias}")
+        };
         let mut generated_helpers = BTreeSet::new();
         generated_helpers.insert("invokeGenerated".to_string());
         for command in state.commands.values() {
-            if generated_byte_field_name(&command.input_schema).is_some() {
+            if command.function_args.is_some() || command.input_type == "()" {
+                generated_helpers.insert(batch_import.to_string());
+            } else if generated_byte_field_name(&command.input_schema).is_some() {
+                generated_helpers.insert(batch_import.to_string());
                 generated_helpers.insert("invokeGeneratedBytes".to_string());
             } else if let Some(fields) =
                 generated_field_names(&command.input_schema, &command.definitions)
@@ -58,6 +81,11 @@ impl Package {
                 } else {
                     format!("invokeGeneratedFields{}", fields.len())
                 });
+                if fields.len() != 2 {
+                    generated_helpers.insert(batch_import.to_string());
+                }
+            } else {
+                generated_helpers.insert(batch_import.to_string());
             }
         }
         output.push_str(&format!(
@@ -100,6 +128,17 @@ impl Package {
             if let Some(desc) = command.description.as_deref() {
                 output.push_str(&format!("/**\n * {}\n */\n", desc.replace('\n', "\n * ")));
             }
+            let function_name = command_function_name(name);
+            let properties = |input: &str| {
+                let normalize = if out_type == "void" {
+                    ", () => undefined"
+                } else {
+                    ""
+                };
+                format!(
+                    "{function_name}.commandId = '{name}';\n{function_name}.batch = {batch_alias}<{input}, {out_type}>('{name}'{normalize});\n\n"
+                )
+            };
             if let Some(arity) = command.function_args {
                 let args = (0..arity).map(|i| format!("arg{i}")).collect::<Vec<_>>();
                 // (S1) positional 파라미터는 튜플 원소를 인라인으로 푼다 —
@@ -119,6 +158,11 @@ impl Package {
                         format!("{arg}: {element}")
                     })
                     .collect::<Vec<_>>();
+                let batch_type = if arity == 0 {
+                    "null".to_string()
+                } else {
+                    format!("readonly [{}]", params.join(", "))
+                };
                 let params = [params, vec!["options?: InvokeOptions".to_string()]].concat();
                 let payload = if arity == 0 {
                     "null".to_string()
@@ -130,35 +174,21 @@ impl Package {
                 } else {
                     ""
                 };
-                let function_name = command_function_name(name);
-                output.push_str(&format!("export function {function_name}({}): Promise<{out_type}> {{\n  return invokeGenerated<{out_type}>({}, '{name}', {payload}, options){normalize};\n}}\n{function_name}.commandId = '{name}';\n\n", params.join(", "), command.command_id));
+                output.push_str(&format!("export function {function_name}({}): Promise<{out_type}> {{\n  return invokeGenerated<{out_type}>({}, '{name}', {payload}, options){normalize};\n}}\n", params.join(", "), command.command_id));
+                output.push_str(&properties(&batch_type));
                 continue;
             }
             if command.input_type == "()" {
                 output.push_str(&format!(
-                    "export function {}(options?: InvokeOptions): Promise<{}> {{\n  return invokeGenerated<{}>({}, '{}', undefined, options);\n}}\n{}.commandId = '{}';\n\n",
-                    command_function_name(name),
-                    out_type,
-                    out_type,
+                    "export function {function_name}(options?: InvokeOptions): Promise<{out_type}> {{\n  return invokeGenerated<{out_type}>({}, '{name}', undefined, options);\n}}\n",
                     command.command_id,
-                    name,
-                    command_function_name(name),
-                    name,
                 ));
             } else if let Some(field) = generated_byte_field_name(&command.input_schema) {
                 let literal = serde_json::to_string(&field)
                     .expect("JSON string serialization for a property name cannot fail");
                 output.push_str(&format!(
-                    "export function {}(input: {}, options?: InvokeOptions): Promise<{}> {{\n  return invokeGeneratedBytes<{}>({}, '{}', input, input[{}], options);\n}}\n{}.commandId = '{}';\n\n",
-                    command_function_name(name),
-                    in_type,
-                    out_type,
-                    out_type,
+                    "export function {function_name}(input: {in_type}, options?: InvokeOptions): Promise<{out_type}> {{\n  return invokeGeneratedBytes<{out_type}>({}, '{name}', input, input[{literal}], options);\n}}\n",
                     command.command_id,
-                    name,
-                    literal,
-                    command_function_name(name),
-                    name,
                 ));
             } else if let Some(fields) =
                 generated_field_names(&command.input_schema, &command.definitions)
@@ -194,31 +224,21 @@ impl Package {
                     .collect::<Vec<_>>()
                     .join(", ");
                 output.push_str(&format!(
-                    "export function {}(input: {}, options?: InvokeOptions): Promise<{}> {{\n  return invokeGeneratedFields{}<{}>({}, '{}', input, {}, options);\n}}\n{}.commandId = '{}';\n\n",
-                    command_function_name(name),
-                    in_type,
-                    out_type,
+                    "export function {function_name}(input: {in_type}, options?: InvokeOptions): Promise<{out_type}> {{\n  return invokeGeneratedFields{}<{out_type}>({}, '{name}', input, {field_args}, options);\n}}\n",
                     fields.len(),
-                    out_type,
                     command.command_id,
-                    name,
-                    field_args,
-                    command_function_name(name),
-                    name,
                 ));
             } else {
                 output.push_str(&format!(
-                    "export function {}(input: {}, options?: InvokeOptions): Promise<{}> {{\n  return invokeGenerated<{}>({}, '{}', input, options);\n}}\n{}.commandId = '{}';\n\n",
-                    command_function_name(name),
-                    in_type,
-                    out_type,
-                    out_type,
+                    "export function {function_name}(input: {in_type}, options?: InvokeOptions): Promise<{out_type}> {{\n  return invokeGenerated<{out_type}>({}, '{name}', input, options);\n}}\n",
                     command.command_id,
-                    name,
-                    command_function_name(name),
-                    name,
                 ));
             }
+            output.push_str(&properties(if in_type == "()" {
+                "undefined"
+            } else {
+                &in_type
+            }));
         }
 
         output

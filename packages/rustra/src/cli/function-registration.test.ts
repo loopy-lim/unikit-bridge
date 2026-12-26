@@ -25,6 +25,13 @@ test('function tuple roots use postcard and positional helpers, with no native o
     generateCommandsTs(schema),
     /add\(arg0: number, arg1: number, options\?: InvokeOptions\): Promise<Out>/,
   );
+  const commands = generateCommandsTs(schema);
+  assert.match(commands, /import \{ createGeneratedBatch, invokeGenerated \}/);
+  assert.ok(
+    commands.includes(
+      "add.batch = createGeneratedBatch<readonly [arg0: number, arg1: number], Out>('add')",
+    ),
+  );
   const source = generateFrameCodecsTs(schema);
   assert.match(source, /args\[0\]/);
   assert.match(source, /encodeInto/);
@@ -39,6 +46,24 @@ test('function tuple roots use postcard and positional helpers, with no native o
     'bufferInputCommands',
   ] as const)
     assert.equal(native[key].length, 0, key);
+});
+
+test('a user command named createGeneratedBatch does not shadow the batch helper', () => {
+  const commands = generateCommandsTs({
+    ...schema,
+    commands: [{ ...add, name: 'createGeneratedBatch' }],
+  });
+  assert.ok(commands.includes('createGeneratedBatch as $createGeneratedBatch'));
+  assert.ok(commands.includes('createGeneratedBatch.batch = $createGeneratedBatch<'));
+});
+
+test('batch helper skips both its default name and aliases taken by imported types', () => {
+  const commands = generateCommandsTs({
+    ...schema,
+    commands: [{ ...add, inputType: '$createGeneratedBatch', outputType: 'createGeneratedBatch' }],
+  });
+  assert.ok(commands.includes('createGeneratedBatch as $$createGeneratedBatch'));
+  assert.ok(commands.includes('add.batch = $$createGeneratedBatch<'));
 });
 
 test('rust-internal root type names are sanitized to inline types with deprecated aliases', () => {

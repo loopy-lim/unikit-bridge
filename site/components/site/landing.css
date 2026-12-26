@@ -321,30 +321,83 @@
   background: var(--wash);
   border-block: 1px solid var(--line);
 }
-.landing figcaption {
+.benchmark-switch {
+  display: flex;
+  gap: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.benchmark-switch button {
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  font-size: var(--code-size);
   font-weight: 600;
-  margin-bottom: 22px;
-}
-.landing figure div {
-  display: grid;
-  grid-template-columns: 58px 1fr 44px;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  font:
-    14px var(--font-site-mono),
-    monospace;
-}
-.landing figure i {
-  background: var(--quiet);
-  height: 14px;
-}
-.landing figure div:last-child i {
-  background: var(--blue);
-  width: calc(100% * 4 / 47);
-}
-.evidence small {
   color: var(--quiet);
+}
+.benchmark-switch [aria-pressed='true'] {
+  color: var(--blue);
+  border-color: currentColor;
+}
+.evidence table {
+  width: 100%;
+  table-layout: fixed;
+  margin: var(--space-5) 0 var(--space-3);
+  font-size: var(--code-size);
+}
+.evidence caption,
+.evidence small,
+.evidence thead {
+  font-size: var(--label-size);
+  color: var(--quiet);
+}
+.evidence caption,
+.evidence th:first-child {
+  text-align: left;
+}
+.evidence tr {
+  border-bottom: 1px solid var(--line);
+}
+.evidence :is(th, td) {
+  padding-block: var(--space-3);
+  font-weight: 500;
+  text-align: right;
+}
+.evidence th:first-child {
+  width: 38%;
+  overflow-wrap: anywhere;
+}
+.evidence td {
+  font-family: var(--font-site-mono), monospace;
+  padding-left: var(--space-4);
+}
+.evidence td span {
+  display: block;
+  height: 4px;
+  margin: var(--space-1) 0 0 auto;
+  background: currentColor;
+}
+.evidence tbody tr:first-child > *,
+.evidence strong {
+  font-weight: 700;
+  color: var(--blue);
+}
+@media (max-width: 460px) {
+  .evidence thead {
+    letter-spacing: -0.04em;
+  }
+  .benchmark-switch {
+    gap: var(--space-3);
+  }
+  .benchmark-switch button,
+  .evidence table,
+  .evidence thead {
+    font-size: 12px;
+  }
+  .evidence th:first-child {
+    width: 33%;
+  }
+  .evidence td {
+    padding-left: var(--space-1);
+  }
 }
 .tree {
   margin-top: 36px;
@@ -425,7 +478,7 @@
 }
 @media (max-width: 720px) {
   .landing nav {
-    gap: 16px;
+    gap: clamp(8px, 10vw - 24px, 16px);
   }
   .landing nav a:nth-child(-n + 2) {
     display: none;

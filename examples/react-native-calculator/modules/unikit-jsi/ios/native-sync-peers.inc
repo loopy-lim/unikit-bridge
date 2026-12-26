@@ -127,6 +127,19 @@ template<int I> static uint32_t buffer(uint16_t id, const uint8_t* bytes, size_t
   *out = allocate(I, true, p.mode == 1 ? reinterpret_cast<const uint8_t*>(error.data()) : bytes, *length);
   return p.mode == 1 ? 1 : 0;
 }
+static uint8_t* scalarAdd(uint16_t id, uint8_t* rows, size_t bytes, size_t* errorSize) {
+  if (id != 23 || bytes % 33) throw std::runtime_error("invalid scalar batch");
+  *errorSize = 0;
+  for (size_t offset = 0; offset < bytes; offset += 33) {
+    auto* row = rows + offset;
+    buildFrameResponse<0>(row + 1, row[0]);
+    auto& response = peers[0].response;
+    if (response.size() > 32) throw std::runtime_error("oversized scalar response");
+    row[0] = static_cast<uint8_t>(response.size());
+    std::memcpy(row + 1, response.data(), response.size());
+  }
+  return nullptr;
+}
 template<int I> static void initTable() {
   auto t = unikit_bridge::core::kStaticCoreTable;
   t.contract_hash = hash<I>; t.get_schema = schema<I>; t.free = release<I,false>;
@@ -166,6 +179,7 @@ static void initializePeers() {
   peers[11].schema = R"({"registryFrozen":true,"schemaGeneration":-1,"commands":[]})";
   initTable<0>(); initTable<1>(); initTable<2>(); initTable<3>(); initTable<4>(); initTable<5>();
   initTable<6>(); initTable<7>(); initTable<8>(); initTable<9>(); initTable<10>(); initTable<11>();
+  tables[0].invoke_scalar_batch = scalarAdd;
 }
 static void publish(int id) {
   if (id < 0 || id >= 12) throw std::runtime_error("invalid peer");

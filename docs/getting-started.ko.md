@@ -819,23 +819,32 @@ export const SCHEMA_VERSION = 1;
 
 ### Node
 
-`unikit.json`에 Node 블록을 추가한다 — `rustra init`은 같은 블록을
-`output: ./src/generated` 로 스캐폴드한다(`src/index.ts` 기준 import는 `./generated/...`).
+이 체크아웃의 `rustra init`은 `unikit.json`에 아래 설정을 넣는다. `src/index.ts`에서 생성된 함수를 가져오면 첫 호출이 자동으로 Rust에 연결된다. 이후 호출은 같은 프로세스와 상태를 사용한다.
 
 ```json
-{ "schema": "./generated/schema.json", "output": "./generated", "node": {} }
+{ "schema": "./generated/schema.json", "output": "./src/generated", "node": { "persistent": true } }
 ```
 
 ```ts
-import { addNumbers } from '../generated/node.js';
+import { echo, unikit } from './generated/node.js';
 
-const result = await addNumbers({ a: 20, b: 22 });
+try {
+  console.log(await echo({ message: 'hello' }));
+  console.log(await echo.batch([{ message: 'one' }, { message: 'two' }]));
+} finally {
+  unikit.dispose();
+}
 ```
 
-코드젠은 Cargo metadata의 기본 binary와 target directory를 고정한다. Release를
-먼저 사용하고 Debug로 폴백하며, transpile 뒤에는 현재 작업 디렉터리의 부모에서 같은
-Cargo target을 찾는다. 배포 디렉터리가 다르면 `UNIKIT_NODE_BINARY`를 지정한다.
-표준 runtime은 `{command, args}` → `{ok, result}` one-shot stdio protocol을 구현해야
+서버에서는 종료 시에만 `unikit.dispose()`를 호출한다. 이 체크아웃의 CLI와 런타임을 함께 업데이트하고 코드를 다시 생성하면 `addNumbers.batch([{ a: 1, b: 2 }, { a: 3, b: 4 }])`처럼 같은 명령을 여러 입력에 적용할 수 있다. 위치 인자를 받는 함수는 `add.batch([[1, 2], [3, 4]])`처럼 튜플을 넘긴다. 결과는 입력 순서대로 반환된다. 서로 다른 명령이나 항목별 옵션이 필요하면 `const engine = await unikit.ready()` 후 `engine.invokeBatch(entries)`를 사용한다.
+
+`(await unikit.ready()).supports?.batch`가 `single-crossing`이면 위 `echo` 배치를 한 번에 전송한다. 구버전 `serve` 호스트는 항목별로 호출한다. 배치가 실패해도 다른 항목의 변경은 남을 수 있다.
+
+기존 프로젝트는 `serve`와 `__unikit_capabilities`를 지원하는 경우에만 `node.persistent`를 `true`로 바꾸고 `bun run start`로 다시 생성한다. `invoke` 전용 바이너리라면 `"node": {}`를 유지한다. 코드젠은 Cargo metadata에서 바이너리와 target 디렉터리를 찾는다. 배포 경로가 다르면 `UNIKIT_NODE_BINARY`를 지정한다.
+
+**호출별 프로세스가 필요한 경우 (`"node": {}`):**
+
+이 runtime은 `{command, args}` → `{ok, result}` one-shot stdio protocol을 구현해야
 한다. 여기에 `__unikit_contract` 예약 명령이 현재 계약 해시를 문자열로 반환해야
 생성 Node 진입점의 fail-fast 검사가 통과한다. calculator와 `rustra init` 스캐폴드의
 `run_invoke_stdio`가 참조 구현이다 — 아래가 그 스캐폴드를 일반화한 완전한 최소
@@ -875,8 +884,7 @@ fn run_invoke_stdio() -> unikit_bridge::Result<()> {
 }
 ```
 
-생성 진입점은 호출마다 이 바이너리를 stdin에 JSON 엔벨로프를 실어 한 번 spawn한다
-(one-shot). 요청이 계속 흐르는 서버라면 `createNodeLoopTransport`를 쓴다 —
+이 예제는 호출마다 새 프로세스를 실행한다. 직접 연결을 관리하려면 `createNodeLoopTransport`를 쓴다 —
 [`node-performance.ts`](../examples/calculator/apps/node-performance.ts) 참고.
 
 **커스텀 transport (napi-rs 등):**

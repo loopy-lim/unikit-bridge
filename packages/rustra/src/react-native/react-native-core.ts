@@ -7,6 +7,7 @@ import type {
   FrameEngine,
   FrameEngineOptions,
   FrameSchemaNative,
+  GeneratedFieldsRoute,
   UnikitNative,
 } from '../types/index.js';
 import {
@@ -21,6 +22,7 @@ import {
   invokeWithTimeout,
   parseUnikitErrorString,
   raceAbort,
+  resolveGeneratedFieldsSync,
   UnikitCommandError,
   UnikitErrorCode,
 } from '../types/index.js';
@@ -234,6 +236,13 @@ function guardBootstrapEngine(engine: FrameEngine, requireActive: () => void): F
       // Internal Frame resolvers return cached native bindings; guarding only
       // the resolver would leave previously captured routes usable after dispose.
       if (typeof result === 'function') {
+        if (key === resolveGeneratedFieldsSync) {
+          const route = result as GeneratedFieldsRoute;
+          return (input: unknown, first: unknown, second?: unknown, third?: unknown) => {
+            requireActive();
+            return route(input, first, second, third);
+          };
+        }
         return (...routeArgs: unknown[]) => {
           requireActive();
           return Reflect.apply(result, undefined, routeArgs);

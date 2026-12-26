@@ -8,8 +8,7 @@ A matrix of the invoke features (signal/cancellation, batch, events) each adapte
 
 Columns are keyed by the low-level engine factories. If you use the generated
 host entry points (the default path), map them to columns like this:
-`generated/node.ts` → the **Node** column (one-shot stdio JSON by default;
-events or `node.persistent: true` select a shared persistent runtime),
+`generated/node.ts` → the **Node** column (new scaffolds set `node.persistent: true`; existing `"node": {}` without events keeps one-shot stdio JSON),
 `generated/bun.ts` → the **Bun** column (its default is the FFI Frame engine —
 see the Frame row and the `supports` table below), `generated/tauri.ts` → the
 **Tauri** column, and `generated/react-native.ts` → the RN **`createFrameEngine`**
@@ -22,7 +21,7 @@ below — it is not an `EngineClient` column.
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `options.signal` (pre-abort)              | ✅ immediate `cancelled`                                                                                                                                                              | ✅ immediate `cancelled`                                                                                                     | ✅ immediate `cancelled`                                                                  | ✅ immediate `cancelled`                                                                    | ✅ immediate `cancelled`                                                                                                                    |
 | `options.signal` (in-flight cancellation) | ⚠️ shallow cancellation (a non-aborted signal runs normally; an abort mid-run discards the result)                                                                                    | ⚠️ shallow cancellation (same)                                                                                               | ⚠️ shallow cancellation (same)                                                            | ⚠️ shallow cancellation (rejects the JS promise only)                                       | ⚠️ conditional propagation — reaches the Rust checkpoint only when the JS codec + `invokeAsync`/`invokeCancel` are confirmed                |
-| `invokeBatch`                             | ✅ per-entry Promise fallback                                                                                                                                                         | ✅ per-entry Promise fallback                                                                                                | ✅ per-entry Promise fallback                                                             | ✅ per-entry Promise fallback                                                               | ✅ single crossing for static commands (`invokeTypedBatch[ById]`); per-entry routing when signal entries are present                        |
+| `invokeBatch`                             | ✅ single crossing on `invoke-v1` hosts; per-entry fallback                                                                                                                           | ✅ per-entry Promise fallback                                                                                                | ✅ per-entry Promise fallback                                                             | ✅ per-entry Promise fallback                                                               | ✅ single crossing for static commands (`invokeTypedBatch[ById]`); per-entry routing when signal entries are present                        |
 | Per-entry batch cancellation              | ✅ shallow cancellation of each `invoke`                                                                                                                                              | ✅ same                                                                                                                      | ✅ same                                                                                   | ✅ same                                                                                     | ⚠️ single-crossing batches do not support cancellation — routed automatically to the per-entry `invoke` path when a signal entry is present |
 | `options.timeoutMs`                       | ✅ direct/global `invoke` race — `transport.timeout` (retryable)                                                                                                                      | ✅ same                                                                                                                      | ✅ same                                                                                   | ⚠️ synchronous native calls cannot be preempted mid-call                                    | ✅ same (a global batch races the whole batch at the per-entry minimum)                                                                     |
 | Events (`subscribeEvent`/`onEvent`)       | ✅ `subscribeEvent(transport, name, cb)` — 0xfffd push frames (polling fallback; loud-fail on event-incapable transports)                                                             | ✅ `createBunEventBridge` — FFI push sink (polling fallback)                                                                 | ✅ `subscribeEvent`/`subscribeTauriEvent`                                                 | ✅ JSI sink push; `pollMs` option adds a JS polling-drain loop for CallInvoker-less hosts † | ✅ `subscribeEvent`/`drainEvents` (CallInvoker auto drain) †                                                                                |
@@ -58,8 +57,10 @@ Every host exposes the same `{ handle, close() }` contract; only the issuer (tra
 
 ## invokeBatch semantics
 
-- Every adapter exposes a Promise-based `invokeBatch`. Node/Bun/RN JSON run each entry through the common `invoke` and preserve order. Tauri uses one IPC wire batch, falling back to per-entry invocation when cancellation or timeout options require it. The Frame engine bundles supported static commands into a single native crossing.
+- Every adapter exposes a Promise-based `invokeBatch`. When a Node `serve` host advertises `batch: "invoke-v1"` via `__unikit_capabilities`, `engine.supports.batch` is `single-crossing`. `__unikit_batch` accepts an array of `{ command, args }`, runs all entries in order and returns an array of results or the first error. There is no rollback. Older hosts, commands beginning with `__`, and per-entry signals or deadlines passed to the engine use the per-entry path.
+- Bun/RN JSON run each entry through the common `invoke` and preserve order. Tauri uses one IPC wire batch, falling back to per-entry invocation when cancellation or timeout options require it. The Frame engine bundles supported static commands into a single native crossing.
 - Static commands without a signal → single JSI crossing (`invokeTypedBatchById` preferred).
+- On supporting RN hosts, generated batches such as `addNumbers.batch(inputs)` use one Rust dispatch after checking current core support for 2–256 calls to the same static scalar command. The route is cached until engine reconfiguration. Snapshot-aware adapters capture element references in native code before reading fields; older adapters keep the JS array copy. Input fields are encoded up front, so avoid side effects in getters. Conversion failure runs no Rust handler. Rust selects the command once, executes in order and stops on the first handler error. Earlier effects are not rolled back or replayed. Synchronous events drain at the batch boundary. Older cores, unsupported shapes and other batch sizes retain the existing JSI batch path.
 - Mixed dynamic commands or a signal present → routed to per-entry `invoke` (each entry's cancellation policy applies).
 
 ## Notes
@@ -121,13 +122,15 @@ Each adapter's engine factory exposes a `supports` object (`@unikit-bridge/rustr
 claims. Apps can branch before any side effect, e.g.
 `engine.supports?.cancellation === 'cooperative'`. The mapping per column:
 
-| `supports` field    | Node        | Bun JSON / Bun FFI Frame  | Tauri       | RN JSON     | RN Frame          |
-| ------------------- | ----------- | ------------------------- | ----------- | ----------- | ----------------- |
-| `cancellation`      | `shallow`   | `shallow` / `shallow`     | `shallow`   | `shallow`   | `cooperative`     |
-| `batch`             | `per-entry` | `per-entry` / `per-entry` | `per-entry` | `per-entry` | `single-crossing` |
-| `events`            | `push`      | `push` / `push`           | `push`      | `none`      | `push`            |
-| `channels`          | `false`     | `false` / `false`         | `false`     | `true`      | `true`            |
-| `timeoutPreemption` | `true`      | `true` / `true`           | `true`      | `false`     | `true`            |
+¹ Node reports `single-crossing` when the host negotiates `invoke-v1`.
+
+| `supports` field    | Node         | Bun JSON / Bun FFI Frame  | Tauri       | RN JSON     | RN Frame          |
+| ------------------- | ------------ | ------------------------- | ----------- | ----------- | ----------------- |
+| `cancellation`      | `shallow`    | `shallow` / `shallow`     | `shallow`   | `shallow`   | `cooperative`     |
+| `batch`             | `per-entry`¹ | `per-entry` / `per-entry` | `per-entry` | `per-entry` | `single-crossing` |
+| `events`            | `push`       | `push` / `push`           | `push`      | `none`      | `push`            |
+| `channels`          | `false`      | `false` / `false`         | `false`     | `true`      | `true`            |
+| `timeoutPreemption` | `true`       | `true` / `true`           | `true`      | `false`     | `true`            |
 
 > **Engine-level only.** These fields describe what the engine _factory_ itself
 > does — never the host platform's transport-level APIs. `channels: false`

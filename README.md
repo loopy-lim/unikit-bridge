@@ -29,9 +29,14 @@ Call from any host. `rustra codegen` emits a type-safe client per platform —
 same contract, same binary wire:
 
 ```ts
-import { addNumbers } from './generated/node.js';
+import { addNumbers, unikit } from './generated/node.js';
 
-const { sum } = await addNumbers({ a: 42, b: 58 });
+try {
+  const { sum } = await addNumbers({ a: 42, b: 58 });
+  console.log(sum);
+} finally {
+  unikit.dispose();
+}
 ```
 
 No structs needed? The same core registers plain Rust functions too:
@@ -126,6 +131,8 @@ To try this repository's checkout instead of the published packages, run
 `bun run try:node` or `bun run try:bun` — it creates a separate example,
 installs the checkout's packages, and runs the first Rust call.
 
+New Node projects from this checkout connect on the first call and reuse the Rust process and its state. Call `unikit.dispose()` once at shutdown, not after each request. To send several commands at once, see the [Node batch example](docs/getting-started.md#node).
+
 Under the hood, the scaffold's Rust probe publishes `schema.json` and
 `rustra codegen` renders every TS surface from it. The config is `unikit.json`
 at the project root:
@@ -133,8 +140,8 @@ at the project root:
 ```json
 {
   "schema": "./generated/schema.json",
-  "output": "./generated",
-  "node": {}
+  "output": "./src/generated",
+  "node": { "persistent": true }
 }
 ```
 
@@ -201,7 +208,6 @@ Generated host entrypoints own the connection, so no transport setup remains in
 product code. All of the following call the same Rust `addNumbers` command.
 
 ```ts
-// Node batch job — the default one-shot path suits low-frequency CLIs.
 import { addNumbers, unikit } from './generated/node.js';
 
 try {
@@ -212,8 +218,7 @@ try {
 }
 ```
 
-For servers with continuous request flow, use `createNodeLoopTransport`; for
-microsecond-scale calls, choose the N-API Frame fast-path. Working code lives in
+For a fresh process per call without events, use `"node": {}`. For direct control over the transport, use `createNodeLoopTransport` or N-API Frame. Working code lives in
 [`node-app.ts`](examples/calculator/apps/node-app.ts) and the per-performance-tier
 picks in [`node-performance.ts`](examples/calculator/apps/node-performance.ts).
 Bun FFI, Tauri WebView, and React Native JSI equivalents are in the
