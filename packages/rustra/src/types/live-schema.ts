@@ -58,7 +58,7 @@ export type FrameSchemaNative = {
    * `invokeTyped` 로 폴백한다.
    */
   invokeTypedById?(cmdId: number, args: unknown): unknown;
-  /** bit 0 = typed, bit 1 = positional, bit 2 = raw scalar, bit 3 = byte buffer. */
+  /** bit 0 = typed, bit 1 = positional, bit 2 = raw scalar, bit 3 = byte buffer, bit 4 = scalar batch. */
   getCodecCapabilities?(cmdId: number): number;
   /** Tier 0 scalar entry. Successful results retain the generated public shape. */
   invokeTypedRaw?(cmdId: number, ...fields: unknown[]): unknown;
@@ -74,6 +74,7 @@ export type FrameSchemaNative = {
    * `invokeTypedBatch` 로 폴백한다.
    */
   invokeTypedBatchById?(cmdIds: number[], args: unknown[]): unknown[];
+  invokeTypedScalarBatch?(cmdId: number, inputs: readonly unknown[]): unknown[] | null;
   /**
    * (T1) 취소 전파 가능한 비동기 invoke — invocation id 를 반환하고, 결과는 콜백으로.
    *

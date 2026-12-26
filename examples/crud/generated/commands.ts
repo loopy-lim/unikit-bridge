@@ -7,7 +7,7 @@
 // ────────────────────────────────────────────────────────────
 
 import type { CreateItemInput, CreateItemOutput, DeleteItemInput, DeleteItemOutput, GetItemInput, GetItemOutput, ListItemsInput, ListItemsOutput, UpdateItemInput, UpdateItemOutput } from './types.js';
-import { createGeneratedFields1, createGeneratedFields2, invokeGenerated } from '@unikit-bridge/rustra/types';
+import { createGeneratedBatch, createGeneratedFields1, createGeneratedFields2, invokeGenerated } from '@unikit-bridge/rustra/types';
 import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/types';
 
 /**
@@ -42,8 +42,10 @@ export function listItems(input: ListItemsInput, options?: InvokeOptions): Promi
   return invokeGenerated<ListItemsOutput>(3, 'listItems', input, options);
 }
 listItems.commandId = 'listItems';
+listItems.batch = createGeneratedBatch<ListItemsInput, ListItemsOutput>('listItems');
 
 export function updateItem(input: UpdateItemInput, options?: InvokeOptions): Promise<UpdateItemOutput> {
   return invokeGenerated<UpdateItemOutput>(4, 'updateItem', input, options);
 }
 updateItem.commandId = 'updateItem';
+updateItem.batch = createGeneratedBatch<UpdateItemInput, UpdateItemOutput>('updateItem');

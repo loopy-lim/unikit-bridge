@@ -112,6 +112,10 @@ export async function runInit(args: string[]): Promise<void> {
       resolve(root, 'unikit.json'),
       ...(hosts.reactNative ? [] : ['--run']),
     ]);
+    if (!hosts.reactNative) {
+      console.log(`\n${resolve(root, 'src/index.ts')}:\n${files.appTs}`);
+      console.log(`Edit src/lib.rs, then run bun run start in ${root}.`);
+    }
     return;
   }
   console.log('\nNext steps:');

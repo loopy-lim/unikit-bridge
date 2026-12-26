@@ -173,6 +173,10 @@ export const scriptcExcludedSymbols: readonly ScriptcExcludedSymbol[] = [
     reason: OUT_POINTER_REASON,
   },
   {
+    symbol: 'unikit_ffi_invoke_scalar_batch',
+    reason: OUT_POINTER_REASON,
+  },
+  {
     symbol: 'unikit_ffi_invoke_postcard',
     reason: OUT_POINTER_REASON,
   },

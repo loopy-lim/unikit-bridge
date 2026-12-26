@@ -2,12 +2,24 @@
 
 # 벤치마크
 
-모든 측정은 Apple Silicon (M-series) 환경에서 수행했다. 달리 표기하지 않은
-수치는 각 표에 적힌 날짜의 영수증이다. Bun FFI는 2026-08-23 Bun 1.4.0에서
-다시 측정했고, React Native headline은 같은 날짜의 이전 Release 실행 기록이다.
-측정 코드가 바뀐 뒤에는 과거 숫자를 현재 checkout의 실행 증거로 간주하지 않는다.
+React Native에서 같은 덧셈을 Unikit과 Nitro로 실행한 결과는 [Android 에뮬레이터](#android-hermes-release-단건과-32건-배치)와 [iOS 시뮬레이터](#ios-시뮬레이터-hermes-release-단건과-32건-배치)에서 각각 확인할 수 있다. 단건, `Promise.all`로 묶은 개별 호출, 네이티브 배치를 구분했다. 서로 다른 기기나 실행 환경의 절대 시간은 직접 비교하지 않는다.
+
+## Node.js 배치 처리량
+
+Linux x86_64에서 Node 26.13.0과 동일한 Rust Release 프로세스로 `echo` 32,768건을 처리했다. 순서를 바꿔 7회 측정한 전체 처리 시간의 중앙값이다. 각 방식에서 64회 예열한 뒤 결과와 순서를 검증했다.
+
+| 호출 방식                 | 32건당 요청 수 |  전체 시간 |
+| ------------------------- | -------------: | ---------: |
+| 순차 `engine.invoke`      |             32 | 203.511 ms |
+| `Promise.all`로 단건 32회 |             32 |  53.622 ms |
+| `engine.invokeBatch`      |              1 |  27.366 ms |
+| 생성된 `echo.batch`       |              1 |  28.572 ms |
+
+`echo.batch`의 처리량은 `Promise.all`의 **1.88배**였다. 양쪽 모두 연결을 재사용했다. 새 Node 프로젝트에서 매번 프로세스를 띄우지 않는 효과는 [별도 실험](benchmark-receipts/node-scaffold-batches.md)에서 측정했다. [측정 원본](benchmark-receipts/node-scaffold-batches.json)
 
 ## 테스트 환경
+
+아래 과거 기록의 기본 환경은 Apple Silicon이다. 각 표의 날짜와 환경을 기준으로 읽는다.
 
 | 항목           | 버전                         |
 | -------------- | ---------------------------- |
@@ -753,12 +765,39 @@ JSON.parse 오버헤드(27.5µs)를 제거했고, JSI 동기 호출로 async bri
 Fast-Path"로 **이름만 교체**된 것이었다 (커밋 d888fc86). 이후 Lynx 제거
 (ecbe69c5)에서도 표가 유지됐다. 레포에 이 경로(순수 C++ fast-path 벤치)의
 측정 코드가 존재하지 않아, 재측정 근거 없이는 성능 주장으로 남을 수 없어
-삭제했다. RN 실측은 위 BenchmarkApp 기록으로 대체하며, Nitro Modules와의
-신규 비교표는 측정 가능한 형태(comparison 대상 앱 구축)로 재수립한 뒤 추가한다.
+삭제했다. 아래 표는 실제 Nitro Modules를 호출해 측정했다.
 
 ## Nitro Modules 비교 — 무엇을 측정하고 무엇을 측정하지 않는가
 
-### 현재 비교의 깊이 (BenchmarkApp + nitro-bench 모듈)
+### Android Hermes Release: 단건과 32건 배치
+
+Android 15 x86_64 에뮬레이터에서 변경 전후 APK를 각각 별도 프로세스로 21회씩 교대 실행했다. 아래 표는 새 APK 안에서 비교한 결과다. 각 셀은 **항목당 평균 소요 시간(µs)의 라운드 p50**을 구한 뒤 실행별 중앙값과 범위를 표시한 것이다. 낮을수록 빠르다. 32건 배치의 개별 요청 지연 시간이 아니다.
+
+| 호출                      |    Unikit 생성 함수 | Nitro 동기 + `Promise.resolve` | Nitro 네이티브 Promise |
+| ------------------------- | ------------------: | -----------------------------: | ---------------------: |
+| 단건 순차 `await`         | 2.554 (2.090–4.422) |            2.515 (1.769–3.523) |    2.879 (2.057–6.103) |
+| `Promise.all`로 단건 32회 | 1.919 (1.285–2.967) |            1.534 (1.076–2.187) |    1.991 (1.335–2.918) |
+| 32건당 네이티브 호출 1회  | 0.294 (0.234–0.396) |            0.299 (0.227–0.446) |    0.279 (0.237–0.406) |
+
+`benchAdd`는 양쪽 모두 `{a,b}`의 `f64` 두 수를 더해 `{value}`로 돌려준다. 라운드당 512개 연산, 예열 6회와 측정 18회, 실행 순서 교대, 반환값과 순서 검증을 포함한다. Nitro 0.37.2의 네이티브 Promise는 같은 C++ 계산 결과를 즉시 resolve한다. 순수 동기 호출이나 백그라운드 작업 비교가 아니다. 두 버전 모두 배치당 JSI 진입과 Rust 실행 요청은 각각 한 번이다. 배치 경로는 바꾸지 않았다.
+
+새 버전은 생성된 단건 함수와 RN 엔진의 수명 검사 래퍼에서 필드를 배열로 모으지 않고 직접 전달한다. 기존 APK를 함께 재측정한 결과 단건 중앙값은 3.260µs(2.594–4.146)에서 2.554µs로 21.7%, `Promise.all`은 2.213µs(1.816–3.721)에서 1.919µs로 13.3% 줄었다. 두 방식 모두 21쌍 중 18쌍이 개선됐다.
+
+새 APK에서 Unikit 단건은 Nitro 네이티브 Promise보다 21회 중 14회 빨랐다. 중앙값은 11.3% 낮았지만 일관된 우위나 동등성을 입증하지는 못했다. Nitro 동기+Promise는 단건 21회 중 16회, `Promise.all` 21회 모두에서 Unikit보다 빨랐다. 코드가 바뀌지 않은 Nitro 동기+Promise의 단건 중앙값도 기존 APK의 2.083µs에서 새 APK의 2.515µs로 변했다. 각 실행에서 Unikit 단건 시간을 Nitro 네이티브 Promise 시간으로 나눈 비율은 21쌍 중 19쌍에서 낮아졌다. 공유 호스트에서 편차가 컸으며 실기기·iOS·다른 명령의 성능을 의미하지 않는다. [단건 교대 실행 기록](benchmark-receipts/single-call-android.json) · [이전 배치 실험](benchmark-receipts/cached-batch-android.json) · [재현 절차](benchmark-receipts/nitro-add-android.md)
+
+### iOS 시뮬레이터 Hermes Release: 단건과 32건 배치
+
+macOS VM의 iPhone 17 시뮬레이터(iOS 26.0.1, x86_64, Xcode 26.0)에서 같은 Release 앱을 21회씩 두 차례 새 프로세스로 실행했다. Android와 동일한 덧셈·예열·순서 교대·결과 검증을 사용했다. 각 셀은 42회 실행별 라운드 p50의 중앙값(범위)이며 단위는 **µs/항목**이다. 앱 시작과 결과 파일 저장 시간은 제외했다.
+
+| 호출                      |    Unikit 생성 함수 | Nitro 동기 + `Promise.resolve` | Nitro 네이티브 Promise |
+| ------------------------- | ------------------: | -----------------------------: | ---------------------: |
+| 단건 순차 `await`         | 2.063 (1.984–3.534) |            1.809 (1.732–3.128) |    2.179 (2.087–3.644) |
+| `Promise.all`로 단건 32회 | 1.365 (1.339–2.432) |            1.122 (1.100–2.008) |    1.487 (1.458–2.508) |
+| 32건당 네이티브 호출 1회  | 0.268 (0.255–0.441) |            0.265 (0.256–0.441) |    0.277 (0.268–0.466) |
+
+Nitro 0.37.2 네이티브 Promise 대비 Unikit의 항목당 중앙값은 순서대로 5.3%, 8.2%, 3.3% 낮았다(42회 중 40·41·35회 더 빠름). 반면 Nitro 동기+Promise 대비 14.0%, 21.7%, 1.3% 높았다. 첫 21회 동안 VM 부하가 높아 21회를 추가했고, 두 차례 모두 세 방식의 중앙값 순위가 같았다. 실기기나 변경 전 iOS 빌드와 비교한 결과는 아니다. [실행 원본](benchmark-receipts/single-call-ios.json) · [재현 절차](benchmark-receipts/nitro-add-ios.md)
+
+### 이전 다중 연산 비교 (2026-08-24, Nitro 0.35.10)
 
 레포 안의 Nitro 비교 장치는 실제 HybridObject와 동일 shape 명령을 사용한다.
 같은 프로세스에서 warmup 500회 + 10K iteration을 호출 단위 순환 순서로 재며,
@@ -767,7 +806,7 @@ avg/stddev/min/max/p50/p95/p99를 구조화 receipt로 남긴다:
 - **대상**: `nitro-bench` 네이티브 모듈(`modules/nitro-bench/`) — nitrogen
   코드젠으로 만든 실제 HybridObject. C++ 구현은 `add(a, b) = a + b`,
   `echo(v) = v` (`ios/HybridNitroBench.cpp`).
-- **버전**: `react-native-nitro-modules` **0.35.10** (설치된 것). 과거 유령
+- **버전**: `react-native-nitro-modules` **0.35.10** (당시 버전). 과거 유령
   표의 "v0.80+" 라벨은 Nitro 버전이 아니라 RN 버전을 가리킨 것으로 보인다.
 - **비율 측정 경로**: `benchAdd({a,b})`, `echoString({value})`,
   `echoBytes({data})`, `echoPair({name,value})`를 양쪽에 동일하게 구현했다.
@@ -787,7 +826,7 @@ avg/stddev/min/max/p50/p95/p99를 구조화 receipt로 남긴다:
   greet/sizeOf/createItem 비교는 연산과 출력 모양이 달라 공정한 비율이 아니었으므로
   위 동등 연산 표로 대체했다.
 
-- bigint/Date/Promise 네이티브/콜백(Function 인자) 경로는 여전히 미측정.
+- 당시에는 bigint, Date, 네이티브 Promise, 콜백을 측정하지 않았다. 위의 Nitro 0.37.2 비교는 덧셈에 한해 네이티브 Promise를 포함한다.
 - 페이로드 크기는 64B, 64KiB, exact 1MiB-wire까지 측정했다. 더 큰 기본 입력은
   `payload.too_large` 계약으로 거부한다.
 - 기능 패리티 — 아래 매트릭스 참고. 지연 비교가 기능 지원을 대신하지 않는다.
@@ -796,7 +835,7 @@ avg/stddev/min/max/p50/p95/p99를 구조화 receipt로 남긴다:
 
 Nitro는 "JS ↔ 네이티브 객체 브릿지", unikit는 "단일 Rust 코어 × 멀티호스트
 RPC 계약"으로 설계 목표가 다르다. 같은 문제만 겹친다(RN에서 Rust/C++ 로직
-부르기). 아래는 설치된 Nitro 0.35.10의 실제 타입 표면(`cpp/jsi/JSIConverter*`)
+부르기). 아래는 당시 Nitro 0.35.10의 실제 타입 표면(`cpp/jsi/JSIConverter*`)
 과 unikit 코드젠/코덱 표면 기준.
 
 #### 타입 시스템

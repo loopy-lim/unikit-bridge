@@ -2,13 +2,24 @@ English | [한국어](./benchmarks.ko.md)
 
 # Benchmarks
 
-All measurements were taken on Apple Silicon (M-series). Unless noted otherwise,
-each figure is the receipt from the date written in its table. Bun FFI was
-re-measured on 2026-08-23 with Bun 1.4.0, and the React Native headline figures
-are from the previous Release runs of the same date. After the measurement code
-changes, past numbers are not treated as execution evidence of the current checkout.
+Compare Unikit and Nitro on the same React Native addition workload in the [Android emulator](#android-hermes-release-single-calls-and-batches-of-32) and [iOS Simulator](#ios-simulator-hermes-release-single-calls-and-batches-of-32). Each table separates sequential calls, individual calls grouped with `Promise.all`, and native batches. Do not compare absolute times across devices or environments.
+
+## Node.js batch throughput
+
+Node 26.13.0 sent 32,768 checked echoes to the same Rust Release process on Linux x86_64. Each row shows median total time across seven rounds with rotating order, 64 warm-up calls per path and checks for values and order.
+
+| Call pattern                | Requests per 32 echoes | Total time |
+| --------------------------- | ---------------------: | ---------: |
+| Sequential `engine.invoke`  |                     32 | 203.511 ms |
+| 32 calls with `Promise.all` |                     32 |  53.622 ms |
+| `engine.invokeBatch`        |                      1 |  27.366 ms |
+| Generated `echo.batch`      |                      1 |  28.572 ms |
+
+`echo.batch` delivered **1.88×** the throughput of `Promise.all`. Both reused the connection. A [separate experiment](benchmark-receipts/node-scaffold-batches.md) measures the effect of avoiding a process launch per call in new Node projects. [Raw runs](benchmark-receipts/node-scaffold-batches.json)
 
 ## Test Environment
+
+The historical results below use Apple Silicon unless noted otherwise. Refer to each table's date and environment.
 
 | Item          | Version                      |
 | ------------- | ---------------------------- |
@@ -793,13 +804,39 @@ Tracing the provenance of these figures showed that the `Lynx (Direct C++ Fast-P
 to "Unikit Direct C++ Fast-Path" in the same commit (d888fc86). The table survived even
 the Lynx removal (ecbe69c5). Since no measurement code for this path (a pure C++
 fast-path bench) exists in the repo, it could not remain as a performance claim without
-evidence to re-measure, so it was removed. RN measurements are replaced by the
-BenchmarkApp records above; a new comparison table against Nitro Modules will be
-re-established once measurable (building the comparison target app) and added.
+evidence to re-measure, so it was removed. The comparison below calls real Nitro Modules.
 
 ## Nitro Modules Comparison — What Is and Is Not Measured
 
-### Depth of the current comparison (BenchmarkApp + nitro-bench module)
+### Android Hermes Release: single calls and batches of 32
+
+Twenty-one paired launches of the old and new APKs on an Android 15 x86_64 emulator, reversing launch order between pairs. The table compares lanes within the new APK. Each cell is the median (range) of the launch-level p50 round averages in **µs per item**. Lower is better. Amortized time is not individual request latency.
+
+| Calls                              |    Unikit generated | Nitro sync + `Promise.resolve` | Nitro native Promise |
+| ---------------------------------- | ------------------: | -----------------------------: | -------------------: |
+| Sequential `await`                 | 2.554 (2.090–4.422) |            2.515 (1.769–3.523) |  2.879 (2.057–6.103) |
+| 32 separate calls in `Promise.all` | 1.919 (1.285–2.967) |            1.534 (1.076–2.187) |  1.991 (1.335–2.918) |
+| One native call per 32 items       | 0.294 (0.234–0.396) |            0.299 (0.227–0.446) |  0.279 (0.237–0.406) |
+
+Both `benchAdd` implementations sum two `f64` fields `{a,b}` and return `{value}`. Each round covers 512 additions, including result and order checks. Six warm-up rounds precede 18 measured rounds with rotating order. Nitro 0.37.2 resolves its native Promise immediately; neither comparator measures background work or pure synchronous calls. Both Unikit builds cross JSI once and issue one Rust dispatch per batch. The batch path is unchanged.
+
+Generated single calls and the RN engine lifetime guard now pass fields directly instead of packing argument arrays. We remeasured the previous APK alongside this build. Sequential median time fell 21.7%, from 3.260 µs (2.594–4.146) to 2.554 µs. `Promise.all` fell 13.3%, from 2.213 µs (1.816–3.721) to 1.919 µs per item. Both improved in 18 of 21 pairs.
+
+In the new APK, Unikit sequential calls were faster than Nitro native Promise in 14 of 21 launches. The median was 11.3% lower, but the data do not establish a consistent advantage or equivalence. Nitro sync + Promise was faster than Unikit in 16 of 21 sequential runs and all 21 `Promise.all` runs. Even the unchanged Nitro sync + Promise control shifted from 2.083 µs per sequential call in the previous APK to 2.515 µs in the new APK. The within-launch ratio of Unikit to Nitro native Promise sequential time fell in 19 of 21 pairs. This shared-host emulator workload does not establish performance on physical devices, iOS or other operations. [Paired launches](benchmark-receipts/single-call-android.json) · [Previous batch comparison](benchmark-receipts/cached-batch-android.json) · [Reproduction](benchmark-receipts/nitro-add-android.md)
+
+### iOS Simulator Hermes Release: single calls and batches of 32
+
+Two series of 21 fresh launches used the same Release app on an iPhone 17 simulator (iOS 26.0.1, x86_64, Xcode 26.0) inside a macOS VM. Both used the Android addition workload, warm-up, order rotation and validation described above. Cells are medians (ranges) of 42 launch-level round p50s in **µs per item**. Startup and receipt writing are outside timing.
+
+| Calls                              |    Unikit generated | Nitro sync + `Promise.resolve` | Nitro native Promise |
+| ---------------------------------- | ------------------: | -----------------------------: | -------------------: |
+| Sequential `await`                 | 2.063 (1.984–3.534) |            1.809 (1.732–3.128) |  2.179 (2.087–3.644) |
+| 32 separate calls in `Promise.all` | 1.365 (1.339–2.432) |            1.122 (1.100–2.008) |  1.487 (1.458–2.508) |
+| One native call per 32 items       | 0.268 (0.255–0.441) |            0.265 (0.256–0.441) |  0.277 (0.268–0.466) |
+
+Unikit median time was 5.3%, 8.2% and 3.3% below Nitro 0.37.2 native Promise respectively (faster in 40, 41 and 35 of 42 launches), but 14.0%, 21.7% and 1.3% above Nitro sync + Promise. VM load was high during the first series, so we repeated it and kept both. The median ordering was the same in both series for all modes. This is neither a physical-device result nor a comparison against a previous iOS build. [Raw launches](benchmark-receipts/single-call-ios.json) · [Reproduction](benchmark-receipts/nitro-add-ios.md)
+
+### Earlier multi-operation comparison (2026-08-24, Nitro 0.35.10)
 
 The in-repo Nitro comparison rig uses commands of the same shape as a real HybridObject.
 Within one process it alternates warmup 500 + 10K iterations in per-call rotating order
@@ -808,7 +845,7 @@ and records avg/stddev/min/max/p50/p95/p99 as a structured receipt:
 - **Target**: the `nitro-bench` native module (`modules/nitro-bench/`) — a real
   HybridObject built with nitrogen codegen. The C++ implementation is
   `add(a, b) = a + b`, `echo(v) = v` (`ios/HybridNitroBench.cpp`).
-- **Version**: `react-native-nitro-modules` **0.35.10** (installed). The "v0.80+" label
+- **Version**: `react-native-nitro-modules` **0.35.10** at the time. The "v0.80+" label
   in past ghost tables appears to have referred to the RN version, not a Nitro version.
 - **Ratio measurement paths**: `benchAdd({a,b})`, `echoString({value})`,
   `echoBytes({data})`, `echoPair({name,value})` are implemented identically on both
@@ -829,7 +866,7 @@ What this comparison does **not** cover (i.e., the above alone does not establis
   shapes, so they were not fair ratios and were replaced by the equivalent-operation
   table above.
 
-- The bigint/Date/Promise native/callback (Function argument) paths remain unmeasured.
+- This older run did not measure bigint, Date, native Promises or callbacks. The Nitro 0.37.2 tables above cover native Promises for addition only.
 - Payload sizes are measured up to 64B, 64KiB, and exact 1MiB-wire. Larger default
   inputs are rejected under the `payload.too_large` contract.
 - Feature parity — see the matrix below. Latency comparison is no substitute for
@@ -840,7 +877,7 @@ What this comparison does **not** cover (i.e., the above alone does not establis
 Nitro is designed as a "JS ↔ native object bridge", unikit as a "single Rust core ×
 multi-host RPC contract" — different design goals. They overlap on only one problem
 (calling Rust/C++ logic from RN). The following is based on the actual type surface of
-the installed Nitro 0.35.10 (`cpp/jsi/JSIConverter*`) and the rustra codegen/codec surface.
+Nitro 0.35.10 at the time of the comparison (`cpp/jsi/JSIConverter*`) and the rustra codegen/codec surface.
 
 #### Type System
 

@@ -21,6 +21,7 @@
 // Optional adapter capability: old generated consumers omit this marker.
 #define UNIKIT_GENERATED_CODEC_CONTRACT_IDENTITY 1
 #define UNIKIT_GENERATED_BOUND_CODEC_CONTEXT 1
+#define UNIKIT_GENERATED_SCALAR_BATCH 1
 
 namespace unikit_bridge::generated {
 
@@ -53,6 +54,9 @@ void encode_buffer_by_id(uint16_t cmd_id, const uint8_t* data, size_t size, unik
 
 void encode_pos_by_id(facebook::jsi::Runtime& rt, uint16_t cmd_id, const facebook::jsi::Value* argv, size_t argc, unikit_bridge::codec::Writer& w);
 
+inline constexpr size_t scalar_batch_stride = 33;
+void encode_scalar_batch(facebook::jsi::Runtime& rt, uint16_t id, const facebook::jsi::Array& inputs, size_t count, uint8_t* rows);
+facebook::jsi::Array decode_scalar_batch(facebook::jsi::Runtime& rt, uint16_t id, const uint8_t* rows, size_t count);
 bool has_raw_codec(uint16_t cmd_id);
 void encode_raw_slots(facebook::jsi::Runtime& rt, uint16_t cmd_id, const facebook::jsi::Value* argv, size_t argc, uint64_t* slots);
 facebook::jsi::Value decode_raw_result(facebook::jsi::Runtime& rt, uint16_t cmd_id, uint64_t slot);

@@ -96,10 +96,12 @@ export function renderPodspec(options: {
   s.dependency 'React-Core'
   install_modules_dependencies(s)
 
+  optional_batch = '-Wl,-U,_unikit_ffi_invoke_scalar_batch'
+  s.user_target_xcconfig = { 'OTHER_LDFLAGS' => "$(inherited) #{optional_batch}" }
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'HEADER_SEARCH_PATHS' => "$(inherited) #{adapter_root}/cpp #{adapter_root}/ios #{generated_root}",
-    'OTHER_LDFLAGS' => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/#{rust_archive}",
+    'OTHER_LDFLAGS' => "$(inherited) #{optional_batch} -force_load $(PODS_TARGET_SRCROOT)/#{rust_archive}",
     'CLANG_CXX_LANGUAGE_STANDARD' => 'c++20',
   }
 end

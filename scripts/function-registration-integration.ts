@@ -127,6 +127,8 @@ int main() {
     `
 import { add, reset, greet, tuple, divide } from './commands.js';
 const n: Promise<number> = add(2, 3);
+const sums: Promise<number[]> = add.batch([[2, 3], [4, 5]] as const);
+const resets: Promise<void[]> = reset.batch([null, null]);
 const v: Promise<void> = reset({ timeoutMs: 100 });
 const s: Promise<string> = greet('Ada');
 tuple([4, 'x'], true); divide(8, 2, {});
@@ -161,13 +163,16 @@ void [n, v, s, wrong];
   )) as {
     frameRegistry: Map<string, FrameCodec<unknown, unknown>>;
   };
-  const commands = (await import(pathToFileURL(join(scratch, 'commands.ts')).href)) as Record<
+  type GeneratedCommands = Record<
     string,
-    (...args: unknown[]) => Promise<unknown>
+    ((...args: unknown[]) => Promise<unknown>) & { batch(inputs: unknown[]): Promise<unknown[]> }
   >;
+  const commands = (await import(
+    pathToFileURL(join(scratch, 'commands.ts')).href
+  )) as GeneratedCommands;
   const rustCommands = (await import(
     pathToFileURL(join(scratch, 'rust-commands.ts')).href
-  )) as Record<string, (...args: unknown[]) => Promise<unknown>>;
+  )) as GeneratedCommands;
   const { createFrameEngine, configure } = (await import(
     pathToFileURL(join(root, 'packages/rustra/dist/types/index.js')).href
   )) as typeof import('../packages/rustra/src/types/index.ts');
@@ -265,6 +270,14 @@ void [n, v, s, wrong];
           assert.equal(invocations - before, 1, `${mode}/${test.name}: duplicate bridge call`);
           checked++;
         }
+        assert.deepEqual(
+          await api.add.batch([
+            [2, 3],
+            [4, 5],
+          ]),
+          [5, 9],
+        );
+        assert.deepEqual(await api.reset.batch([null, null]), [undefined, undefined]);
         await assert.rejects(api.divide(1, 0), { code: 'math.zero' });
         assert.equal(await api.dynamic(), true, `${mode}: zero-argument JSON fallback`);
         checked++;
@@ -283,12 +296,16 @@ void [n, v, s, wrong];
       // fixture 트랜스포트는 run() 동기 실행 결과를 그대로 돌려준다(async 래핑은
       // 에러를 rejection 으로 균질화하는 계약 유지용).
       // eslint-disable-next-line @typescript-eslint/require-await
-      invoke: async (_command: string, payload: unknown) => {
-        const response = JSON.parse(run(fixture, ['json'], JSON.stringify(payload))) as {
-          ok: boolean;
-          error?: unknown;
-          result?: unknown;
-        };
+      invoke: async (command: string, payload: unknown) => {
+        const dispatch = (request: unknown) =>
+          JSON.parse(run(fixture, ['json'], JSON.stringify(request))) as {
+            ok: boolean;
+            error?: unknown;
+            result?: unknown;
+          };
+        if (command === 'unikit_dispatch_batch')
+          return (payload as { requests: unknown[] }).requests.map(dispatch);
+        const response = dispatch(payload);
         if (!response.ok) throw response.error;
         return response.result;
       },
@@ -308,6 +325,14 @@ void [n, v, s, wrong];
             );
             checked++;
           }
+          assert.deepEqual(
+            await api.add.batch([
+              [2, 3],
+              [4, 5],
+            ]),
+            [5, 9],
+          );
+          assert.deepEqual(await api.reset.batch([null, null]), [undefined, undefined]);
           assert.equal(await api.dynamic(), true);
           await assert.rejects(api.divide(1, 0), { code: 'math.zero' });
           checked++;

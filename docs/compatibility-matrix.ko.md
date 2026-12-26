@@ -8,8 +8,7 @@
 ## 매트릭스
 
 열 이름은 저수준 엔진 팩토리를 기준으로 한다. 생성된 호스트 진입점(기본 경로)을
-쓴다면 열 대응은 다음과 같다: `generated/node.ts` → **Node** 열(기본 one-shot stdio
-JSON 엔진. 이벤트가 있거나 `node.persistent: true`면 같은 persistent 런타임 사용), `generated/bun.ts` → **Bun** 열(기본값은 FFI Frame 엔진 — 아래 Frame
+쓴다면 열 대응은 다음과 같다: `generated/node.ts` → **Node** 열(새 스캐폴드는 `node.persistent: true`로 프로세스 재사용. 이벤트가 없는 기존 `"node": {}`는 one-shot stdio JSON), `generated/bun.ts` → **Bun** 열(기본값은 FFI Frame 엔진 — 아래 Frame
 행과 `supports` 표 참고), `generated/tauri.ts` → **Tauri** 열,
 `generated/react-native.ts` → RN **`createFrameEngine`** 열. RN JSON 열은 직접
 커스텀 transport를 `createReactNativeEngine`에 넘길 때만 해당한다. UniFFI
@@ -20,7 +19,7 @@ JSON 엔진. 이벤트가 있거나 `node.persistent: true`면 같은 persistent
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `options.signal` (사전 abort)        | ✅ 즉시 `cancelled`                                                                                                                                                                   | ✅ 즉시 `cancelled`                                                                                                    | ✅ 즉시 `cancelled`                                                                | ✅ 즉시 `cancelled`                                                                     | ✅ 즉시 `cancelled`                                                                           |
 | `options.signal` (진행 중 취소)      | ⚠️ 얕은 취소 (미abort signal 은 정상 실행, 실행 중 abort 는 결과 무시)                                                                                                                | ⚠️ 얕은 취소 (동일)                                                                                                    | ⚠️ 얕은 취소 (동일)                                                                | ⚠️ 얕은 취소 (JS 프라미스만 거부)                                                       | ⚠️ 조건부 전파 — JS 코덱 + `invokeAsync`/`invokeCancel` 확인 시만 Rust 체크포인트까지         |
-| `invokeBatch`                        | ✅ per-entry Promise fallback                                                                                                                                                         | ✅ per-entry Promise fallback                                                                                          | ✅ per-entry Promise fallback                                                      | ✅ per-entry Promise fallback                                                           | ✅ 정적 명령 단일 횡단 (`invokeTypedBatch[ById]`), signal 항목 포함 시 항목별 라우팅          |
+| `invokeBatch`                        | ✅ `invoke-v1` 호스트는 단일 전송, 그 외는 항목별 실행                                                                                                                                | ✅ per-entry Promise fallback                                                                                          | ✅ per-entry Promise fallback                                                      | ✅ per-entry Promise fallback                                                           | ✅ 정적 명령 단일 횡단 (`invokeTypedBatch[ById]`), signal 항목 포함 시 항목별 라우팅          |
 | 배치 항목별 취소                     | ✅ 각 `invoke`의 얕은 취소                                                                                                                                                            | ✅ 동일                                                                                                                | ✅ 동일                                                                            | ✅ 동일                                                                                 | ⚠️ 단일 횡단 배치는 취소 미지원 — signal 항목이 있으면 자동으로 항목별 `invoke` 경로로 라우팅 |
 | `options.timeoutMs`                  | ✅ 직접/글로벌 `invoke` 레이스 — `transport.timeout`(retryable)                                                                                                                       | ✅ 동일                                                                                                                | ✅ 동일                                                                            | ⚠️ 동기 native 호출은 호출 중 선점 불가                                                 | ✅ 동일 (글로벌 배치는 항목 최솟값으로 전체 레이스)                                           |
 | 이벤트 (`subscribeEvent`/`onEvent`)  | ✅ `subscribeEvent(transport, name, cb)` — 0xfffd 푸시 프레임 (폴백 폴링; 이벤트 불능 transport 는 loud-fail)                                                                         | ✅ `createBunEventBridge` — FFI 푸시 싱크 (폴백 폴링)                                                                  | ✅ `subscribeEvent`/`subscribeTauriEvent`                                          | ✅ JSI 싱크 푸시; `pollMs` 옵션으로 CallInvoker 없는 호스트용 JS 폴링 drain 루프 추가 † | ✅ `subscribeEvent`/`drainEvents` (CallInvoker 자동 drain) †                                  |
@@ -111,10 +110,10 @@ function 으로 발급한다(진짜 유니캐스트). CallInvoker 가 있으면 
 
 ## invokeBatch 시맨틱
 
-- 모든 어댑터가 Promise 기반 `invokeBatch`를 노출한다. Node/Bun/Tauri/RN JSON은
-  각 항목을 공통 `invoke`로 실행하고 순서를 보존한다. Frame 엔진은 지원되는
-  정적 명령만 단일 native crossing으로 묶는다.
+- 모든 어댑터가 Promise 기반 `invokeBatch`를 노출한다. Node의 `serve` 호스트가 `__unikit_capabilities`에서 `batch: "invoke-v1"`을 반환하면 `engine.supports.batch`는 `single-crossing`이다. `__unikit_batch`는 `{ command, args }` 배열을 받아 순서대로 모두 실행하고 결과 배열 또는 첫 오류를 반환한다. 실패해도 롤백하지 않는다. 미지원 호스트, `__`로 시작하는 명령, 엔진에 전달한 항목별 signal 또는 timeout은 항목별로 처리한다.
+- Bun/RN JSON은 항목별로 실행하고, Tauri는 취소·시간 제한이 없으면 한 번에 전송한다. Frame 엔진은 지원되는 정적 명령만 단일 native crossing으로 묶는다.
 - 정적 명령 + signal 없음 → 단일 JSI 횡단(`invokeTypedBatchById` 우선).
+- RN에서 `addNumbers.batch(inputs)`처럼 같은 정적 스칼라 명령을 2~256개 호출하면 지원 호스트는 현재 코어의 기능을 확인한 뒤 Rust에 한 번만 실행을 요청한다. 엔진을 다시 설정하면 명령 경로 캐시가 무효화된다. 새 어댑터는 필드를 읽기 전에 네이티브에서 입력 항목 참조를 확보하고, 구버전은 JS 배열 복사를 유지한다. 입력 필드를 먼저 전부 읽고 인코딩하므로 getter에 부수 효과를 두지 않는다. 입력 변환 실패 시 Rust를 실행하지 않는다. Rust는 한 번 선택한 명령을 순서대로 실행하고 첫 명령 오류에서 중단한다. 이미 실행한 항목은 롤백하거나 재시도하지 않으며 동기 이벤트는 배치 경계에서 전달한다. 구버전 코어·지원하지 않는 타입·그 외 크기는 기존 JSI 배치 경로를 사용한다.
 - 동적 명령 혼합 또는 signal 포함 → 항목별 `invoke`로 라우팅(각 항목의 취소 정책 적용).
 
 ## 참고
@@ -173,13 +172,15 @@ JS 콜백을 정리하며, 페이지 이동·파괴·앱 종료에서도 소유�
 부작용 이전에 분기할 수 있다(예:
 `engine.supports?.cancellation === 'cooperative'`). 열별 매핑:
 
-| `supports` 필드     | Node        | Bun JSON / Bun FFI Frame  | Tauri       | RN JSON     | RN Frame          |
-| ------------------- | ----------- | ------------------------- | ----------- | ----------- | ----------------- |
-| `cancellation`      | `shallow`   | `shallow` / `shallow`     | `shallow`   | `shallow`   | `cooperative`     |
-| `batch`             | `per-entry` | `per-entry` / `per-entry` | `per-entry` | `per-entry` | `single-crossing` |
-| `events`            | `push`      | `push` / `push`           | `push`      | `none`      | `push`            |
-| `channels`          | `false`     | `false` / `false`         | `false`     | `true`      | `true`            |
-| `timeoutPreemption` | `true`      | `true` / `true`           | `true`      | `false`     | `true`            |
+¹ Node는 `invoke-v1` 협상 시 `single-crossing`을 보고한다.
+
+| `supports` 필드     | Node         | Bun JSON / Bun FFI Frame  | Tauri       | RN JSON     | RN Frame          |
+| ------------------- | ------------ | ------------------------- | ----------- | ----------- | ----------------- |
+| `cancellation`      | `shallow`    | `shallow` / `shallow`     | `shallow`   | `shallow`   | `cooperative`     |
+| `batch`             | `per-entry`¹ | `per-entry` / `per-entry` | `per-entry` | `per-entry` | `single-crossing` |
+| `events`            | `push`       | `push` / `push`           | `push`      | `none`      | `push`            |
+| `channels`          | `false`      | `false` / `false`         | `false`     | `true`      | `true`            |
+| `timeoutPreemption` | `true`       | `true` / `true`           | `true`      | `false`     | `true`            |
 
 > **engine-level 한정.** 이 필드들은 엔진 _팩토리_ 자체의 능력을 서술한다 —
 > 호스트 플랫폼의 transport 수준 API 에 대한 진술이 아니다. `channels: false`

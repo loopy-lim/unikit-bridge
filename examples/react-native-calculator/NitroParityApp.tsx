@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { SafeAreaView, Text } from 'react-native';
 import { runParity } from './src/nitro-parity/run';
+import { runBatchComparison } from './src/nitro-parity/batch-run';
 import { runDiagnostic } from './src/nitro-parity/diagnostic-run';
 import { runProfileDiagnostic } from './src/nitro-parity/profile-run';
 
@@ -9,11 +10,13 @@ export default function NitroParityApp() {
   const [status, setStatus] = useState('Preparing Nitro parity benchmark');
   useEffect(() => {
     const run =
-      process.env.EXPO_PUBLIC_PARITY_PROFILE === '1'
-        ? runProfileDiagnostic
-        : process.env.EXPO_PUBLIC_PARITY_DIAGNOSTIC === '1'
-          ? runDiagnostic
-          : runParity;
+      process.env.EXPO_PUBLIC_PARITY_BATCH === '1'
+        ? runBatchComparison
+        : process.env.EXPO_PUBLIC_PARITY_PROFILE === '1'
+          ? runProfileDiagnostic
+          : process.env.EXPO_PUBLIC_PARITY_DIAGNOSTIC === '1'
+            ? runDiagnostic
+            : runParity;
     run((message) => {
       console.log(`UNIKIT_PARITY_PROGRESS=${message}`);
       setStatus(message);

@@ -228,6 +228,8 @@ export function createNodeLoopTransport(options: {
 
   const write = (payload: Record<string, unknown>): Promise<LoopResponseFrame> =>
     new Promise((resolve, reject) => {
+      const id = nextId++;
+      const line = `${JSON.stringify({ id, ...payload })}\n`;
       let proc: ChildProcessWithoutNullStreams;
       try {
         proc = ensureProcess();
@@ -236,9 +238,8 @@ export function createNodeLoopTransport(options: {
         reject(error instanceof Error ? error : new Error(String(error)));
         return;
       }
-      const id = nextId++;
       pending.set(id, { resolve, reject, handshake: payload.command === '__hello' });
-      proc.stdin.write(`${JSON.stringify({ id, ...payload })}\n`, (error) => {
+      proc.stdin.write(line, (error) => {
         if (error) {
           pending.delete(id);
           reject(new UnikitCommandError('transport.error', `write failed: ${String(error)}`, true));

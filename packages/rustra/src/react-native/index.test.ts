@@ -16,6 +16,8 @@ import {
   decodeUtf8,
   encodeUtf8,
   exactArrayBuffer,
+  type InternalEngineClient,
+  resolveGeneratedFieldsSync,
 } from '../types/index.js';
 
 const encoder = new TextEncoder();
@@ -1430,6 +1432,60 @@ void test('captured RN engine rejects replacement and old dispose preserves the 
   } finally {
     bootstrap.dispose();
     configure(A05_SLOT_ENGINE);
+  }
+});
+
+void test('cached RN field routes preserve arity, failure and bootstrap ownership', async () => {
+  const { configure, createGeneratedFields1, createGeneratedFields2, invokeGeneratedFields3 } =
+    await import('../types/index.js');
+  const one = createGeneratedFields1<{ a: number }, number>(1, 'one', 'a');
+  const two = createGeneratedFields2<{ a: number; b: number }, number>(2, 'two', 'a', 'b');
+  for (const retirement of ['dispose', 'replace'] as const) {
+    configure(A05_SLOT_ENGINE);
+    const calls: unknown[][] = [];
+    const bootstrap = createUnikitBootstrap({
+      install: async () => {},
+      getNative: () => ({
+        ...createSetupNative(),
+        getCodecCapabilities: () => 1 | 2 | 4,
+        invokeTypedById: () => assert.fail('unexpected fallback'),
+        invokeTypedRaw: (id: number, ...fields: unknown[]) => {
+          calls.push([id, ...fields]);
+          if (fields[0] === -1) throw new Error('raw failed');
+          return fields.length;
+        },
+      }),
+      frameCodecs: new Map(
+        ['one', 'two', 'three'].map((name, i) => [
+          name,
+          {
+            commandId: i + 1,
+            encode: () => new ArrayBuffer(0),
+            decode: () => ({ ok: true as const, result: 0 }),
+          },
+        ]),
+      ),
+    });
+    try {
+      const engine = await bootstrap.ready();
+      const retained = (engine as InternalEngineClient)[resolveGeneratedFieldsSync]!(2, 'two', 2)!;
+      assert.equal(await one({ a: 7 }), 1);
+      assert.equal(await two({ a: 5, b: 9 }), 2);
+      assert.equal(await invokeGeneratedFields3(3, 'three', {}, 1, 2, 3), 3);
+      await assert.rejects(two({ a: -1, b: 0 }), /raw failed/);
+      if (retirement === 'dispose') bootstrap.dispose();
+      else configure(A05_SLOT_ENGINE);
+      assert.throws(() => retained({}, 8, 9), retirement === 'dispose' ? /disposed/ : /replaced/);
+      assert.deepEqual(calls, [
+        [1, 7],
+        [2, 5, 9],
+        [3, 1, 2, 3],
+        [2, -1, 0],
+      ]);
+    } finally {
+      bootstrap.dispose();
+      configure(A05_SLOT_ENGINE);
+    }
   }
 });
 

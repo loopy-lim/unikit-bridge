@@ -2,7 +2,10 @@ import { CancelledError } from './errors.js';
 import { invokeWithTimeoutHandledSignal } from './cancel.js';
 import { raceAbort } from './cancel.js';
 import {
+  CODEC_SCALAR_BATCH,
+  CODEC_SCALAR_BATCH_SNAPSHOT,
   invokeByIdSync,
+  resolveGeneratedBatchSync,
   invokeGeneratedBytesSync,
   invokeGeneratedFieldsSync,
   resolveGeneratedBytesSync,
@@ -123,6 +126,33 @@ export function createFrameEngineSurface(
         );
       }
       return invokeRaw<T>(command, args, options);
+    },
+
+    [resolveGeneratedBatchSync](command) {
+      if (!hasBatchPath) return undefined;
+      const id = ensureStaticIds()?.get(command);
+      if (id === undefined) return undefined;
+      const mask = capabilities.getStaticCommandCapabilities(id);
+      const scalar = !!(mask & CODEC_SCALAR_BATCH) && !!native.invokeTypedScalarBatch;
+      const nativeSnapshot = !!(mask & CODEC_SCALAR_BATCH_SNAPSHOT);
+      return (inputs) => {
+        const count = inputs.length;
+        let results: unknown[] | null = null;
+        let snapshot: unknown[] | undefined;
+        if (scalar && count >= 2 && count <= 256) {
+          if (!nativeSnapshot) snapshot = inputs.slice();
+          results = native.invokeTypedScalarBatch!(id, snapshot ?? inputs);
+        }
+        if (results === null) {
+          snapshot ??= inputs.slice();
+          results = hasBatchByIdPath
+            ? native.invokeTypedBatchById!(new Array<number>(count).fill(id), snapshot)
+            : native.invokeTypedBatch!(new Array<string>(count).fill(command), snapshot);
+        }
+        if (!Array.isArray(results) || results.length !== count)
+          throw new Error('Invalid native batch result count.');
+        return results;
+      };
     },
 
     invokeBatch<T>(entries: BatchEntry[]): Promise<T[]> {

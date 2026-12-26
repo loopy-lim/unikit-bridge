@@ -834,23 +834,32 @@ engine or call `configure()` themselves — the platform entry point installs th
 
 ### Node
 
-Add a Node block to `unikit.json` — `rustra init` scaffolds the same block with
-`output: ./src/generated` (imports from `src/index.ts` are then `./generated/...`).
+`rustra init` from this checkout adds the following block to `unikit.json`. Import the generated function in `src/index.ts`. The first call connects to Rust; subsequent calls reuse the same process and state.
 
 ```json
-{ "schema": "./generated/schema.json", "output": "./generated", "node": {} }
+{ "schema": "./generated/schema.json", "output": "./src/generated", "node": { "persistent": true } }
 ```
 
 ```ts
-import { addNumbers } from '../generated/node.js';
+import { echo, unikit } from './generated/node.js';
 
-const result = await addNumbers({ a: 20, b: 22 });
+try {
+  console.log(await echo({ message: 'hello' }));
+  console.log(await echo.batch([{ message: 'one' }, { message: 'two' }]));
+} finally {
+  unikit.dispose();
+}
 ```
 
-Codegen pins the default binary and target directory from Cargo metadata. It prefers
-Release and falls back to Debug; after transpilation it looks for the same Cargo target
-in the parent of the current working directory. If the deployment directory differs,
-set `UNIKIT_NODE_BINARY`. The standard runtime must implement the one-shot stdio
+On a server, call `unikit.dispose()` only at shutdown. Update the CLI and runtime together and regenerate with this checkout to use `addNumbers.batch([{ a: 1, b: 2 }, { a: 3, b: 4 }])`. Positional functions take tuples: `add.batch([[1, 2], [3, 4]])`. Results follow input order. For mixed commands or per-entry options, get `const engine = await unikit.ready()` and use `engine.invokeBatch(entries)`.
+
+If `(await unikit.ready()).supports?.batch` is `single-crossing`, the `echo` batch above travels in one request. Older `serve` hosts dispatch per entry. A failed batch does not roll back other commands.
+
+For an existing scaffold, set `node.persistent` to `true` and regenerate with `bun run start` only if the binary supports `serve` and `__unikit_capabilities`. Keep `"node": {}` for an `invoke`-only binary. Codegen locates the binary and target directory from Cargo metadata. Set `UNIKIT_NODE_BINARY` for a different deployment path.
+
+**One process per call (`"node": {}`):**
+
+This runtime must implement the one-shot stdio
 protocol `{command, args}` → `{ok, result}`. On top of that, the reserved `__unikit_contract`
 command must return the current contract hash as a string for the generated Node entry
 point's fail-fast check to pass. `run_invoke_stdio` in the calculator and the `rustra init`
@@ -891,8 +900,7 @@ fn run_invoke_stdio() -> unikit_bridge::Result<()> {
 }
 ```
 
-The generated entry spawns this binary once per invoke with the JSON envelope on stdin
-(one-shot). For continuous request flow, use `createNodeLoopTransport` instead — see
+This example starts a new process per call. For manual connection management, use `createNodeLoopTransport` — see
 [`node-performance.ts`](../examples/calculator/apps/node-performance.ts).
 
 **Custom transports (napi-rs, etc.):**

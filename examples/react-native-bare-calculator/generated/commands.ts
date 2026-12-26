@@ -7,7 +7,7 @@
 // ────────────────────────────────────────────────────────────
 
 import type { AddNumbersInput, AddNumbersOutput, BenchAddInput, BenchAddOutput, BenchBytesPayload, BenchPairPayload, BenchStringPayload, ChannelDemoBytesInput, ChannelDemoBytesOutput, ChannelDemoInput, ChannelDemoOutput, ClampInput, ClampOutput, CreateItemInput, CreateItemOutput, DeviceDemoOutput, DivideInput, DivideOutput, EchoGroupsInput, EchoGroupsOutput, EmitDemoInput, EmitDemoOutput, GaugeInput, GaugeOutput, GreetInput, GreetOutput, IsEvenInput, IsEvenOutput, KindEchoInput, KindEchoOutput, MultiplyInput, MultiplyOutput, ParityFindInput, ParityQuery, ParitySearch, ParityStored, ParityTree, PlatformNativeInfoOutput, ProcessItemInput, ProcessItemOutput, RegistryDemoInput, RegistryDemoOutput, ResourceCloseInput, ResourceCloseOutput, ResourceHandleOutput, ResourceOpenInput, ResourceReadInput, ResourceReadOutput, ResourceWriteInput, ResourceWriteOutput, ScoreTotalInput, ScoreTotalOutput, SecureComputeInput, SecureComputeOutput, SizeOfInput, SizeOfOutput, SpanInput, SpanOutput, SumListInput, SumListOutput, TagSetInput, TagSetOutput, ToUpperInput, ToUpperOutput, WideAggInput, WideAggOutput } from './types.js';
-import { createGeneratedFields1, createGeneratedFields2, invokeGenerated, invokeGeneratedBytes, invokeGeneratedFields3 } from '@unikit-bridge/rustra/types';
+import { createGeneratedBatch, createGeneratedFields1, createGeneratedFields2, invokeGenerated, invokeGeneratedBytes, invokeGeneratedFields3 } from '@unikit-bridge/rustra/types';
 import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/types';
 
 /**
@@ -42,6 +42,7 @@ export function add(arg0: number, arg1: number, options?: InvokeOptions): Promis
   return invokeGenerated<number>(39, 'add', [arg0, arg1], options);
 }
 add.commandId = 'add';
+add.batch = createGeneratedBatch<readonly [arg0: number, arg1: number], number>('add');
 
 export const addNumbers = createGeneratedFields2<AddNumbersInput, AddNumbersOutput>(1, 'addNumbers', "a", "b", 'addNumbers');
 
@@ -51,6 +52,7 @@ export function benchEchoBytes(input: BenchBytesPayload, options?: InvokeOptions
   return invokeGeneratedBytes<BenchBytesPayload>(25, 'benchEchoBytes', input, input["data"], options);
 }
 benchEchoBytes.commandId = 'benchEchoBytes';
+benchEchoBytes.batch = createGeneratedBatch<BenchBytesPayload, BenchBytesPayload>('benchEchoBytes');
 
 export const benchEchoPair = createGeneratedFields2<BenchPairPayload, BenchPairPayload>(26, 'benchEchoPair', "name", "value", 'benchEchoPair');
 
@@ -67,6 +69,7 @@ export function clamp(input: ClampInput, options?: InvokeOptions): Promise<Clamp
   return invokeGeneratedFields3<ClampOutput>(4, 'clamp', input, input["max"], input["min"], input["value"], options);
 }
 clamp.commandId = 'clamp';
+clamp.batch = createGeneratedBatch<ClampInput, ClampOutput>('clamp');
 
 export const createItem = createGeneratedFields2<CreateItemInput, CreateItemOutput>(8, 'createItem', "name", "value", 'createItem');
 
@@ -74,6 +77,7 @@ export function deviceDemo(options?: InvokeOptions): Promise<DeviceDemoOutput> {
   return invokeGenerated<DeviceDemoOutput>(32, 'deviceDemo', undefined, options);
 }
 deviceDemo.commandId = 'deviceDemo';
+deviceDemo.batch = createGeneratedBatch<undefined, DeviceDemoOutput>('deviceDemo');
 
 export const divide = createGeneratedFields2<DivideInput, DivideOutput>(10, 'divide', "a", "b", 'divide');
 
@@ -81,6 +85,7 @@ export function echoGroups(input: EchoGroupsInput, options?: InvokeOptions): Pro
   return invokeGenerated<EchoGroupsOutput>(27, 'echoGroups', input, options);
 }
 echoGroups.commandId = 'echoGroups';
+echoGroups.batch = createGeneratedBatch<EchoGroupsInput, EchoGroupsOutput>('echoGroups');
 
 export const emitDemo = createGeneratedFields2<EmitDemoInput, EmitDemoOutput>(11, 'emitDemo', "ticks", "stepDelayMs", 'emitDemo');
 
@@ -95,6 +100,7 @@ export function greetPerson(arg0: string, options?: InvokeOptions): Promise<stri
   return invokeGenerated<string>(40, 'greetPerson', [arg0], options);
 }
 greetPerson.commandId = 'greetPerson';
+greetPerson.batch = createGeneratedBatch<readonly [arg0: string], string>('greetPerson');
 
 export const isEven = createGeneratedFields1<IsEvenInput, IsEvenOutput>(3, 'isEven', "n", 'isEven');
 
@@ -102,6 +108,7 @@ export function kindEcho(input: KindEchoInput, options?: InvokeOptions): Promise
   return invokeGenerated<KindEchoOutput>(33, 'kindEcho', input, options);
 }
 kindEcho.commandId = 'kindEcho';
+kindEcho.batch = createGeneratedBatch<KindEchoInput, KindEchoOutput>('kindEcho');
 
 export const multiply = createGeneratedFields2<MultiplyInput, MultiplyOutput>(2, 'multiply', "a", "b", 'multiply');
 
@@ -109,11 +116,13 @@ export function parityEcho(input: ParityTree, options?: InvokeOptions): Promise<
   return invokeGenerated<ParityTree>(34, 'parityEcho', input, options);
 }
 parityEcho.commandId = 'parityEcho';
+parityEcho.batch = createGeneratedBatch<ParityTree, ParityTree>('parityEcho');
 
 export function parityFind(input: ParityFindInput, options?: InvokeOptions): Promise<ParitySearch> {
   return invokeGenerated<ParitySearch>(35, 'parityFind', input, options);
 }
 parityFind.commandId = 'parityFind';
+parityFind.batch = createGeneratedBatch<ParityFindInput, ParitySearch>('parityFind');
 
 export const parityIndexed = createGeneratedFields1<ParityQuery, ParitySearch>(38, 'parityIndexed', "id", 'parityIndexed');
 
@@ -123,31 +132,37 @@ export function parityStore(input: ParityTree, options?: InvokeOptions): Promise
   return invokeGenerated<ParityStored>(36, 'parityStore', input, options);
 }
 parityStore.commandId = 'parityStore';
+parityStore.batch = createGeneratedBatch<ParityTree, ParityStored>('parityStore');
 
 export function platformNativeInfo(options?: InvokeOptions): Promise<PlatformNativeInfoOutput> {
   return invokeGenerated<PlatformNativeInfoOutput>(30, 'platformNativeInfo', undefined, options);
 }
 platformNativeInfo.commandId = 'platformNativeInfo';
+platformNativeInfo.batch = createGeneratedBatch<undefined, PlatformNativeInfoOutput>('platformNativeInfo');
 
 export function processItem(input: ProcessItemInput, options?: InvokeOptions): Promise<ProcessItemOutput> {
   return invokeGenerated<ProcessItemOutput>(9, 'processItem', input, options);
 }
 processItem.commandId = 'processItem';
+processItem.batch = createGeneratedBatch<ProcessItemInput, ProcessItemOutput>('processItem');
 
 export function readRemembered(options?: InvokeOptions): Promise<number> {
   return invokeGenerated<number>(43, 'readRemembered', null, options);
 }
 readRemembered.commandId = 'readRemembered';
+readRemembered.batch = createGeneratedBatch<null, number>('readRemembered');
 
 export function remember(arg0: number, options?: InvokeOptions): Promise<void> {
   return invokeGenerated<void>(42, 'remember', [arg0], options).then(() => undefined);
 }
 remember.commandId = 'remember';
+remember.batch = createGeneratedBatch<readonly [arg0: number], void>('remember', () => undefined);
 
 export function reset(options?: InvokeOptions): Promise<void> {
   return invokeGenerated<void>(44, 'reset', null, options).then(() => undefined);
 }
 reset.commandId = 'reset';
+reset.batch = createGeneratedBatch<null, void>('reset', () => undefined);
 
 export const resourceClose = createGeneratedFields1<ResourceCloseInput, ResourceCloseOutput>(22, 'resourceClose', "handle", 'resourceClose');
 
@@ -155,6 +170,7 @@ export function resourceOpen(input: ResourceOpenInput, options?: InvokeOptions):
   return invokeGenerated<ResourceHandleOutput>(19, 'resourceOpen', input, options);
 }
 resourceOpen.commandId = 'resourceOpen';
+resourceOpen.batch = createGeneratedBatch<ResourceOpenInput, ResourceHandleOutput>('resourceOpen');
 
 export const resourceRead = createGeneratedFields2<ResourceReadInput, ResourceReadOutput>(20, 'resourceRead', "handle", "key", 'resourceRead');
 
@@ -162,11 +178,13 @@ export function resourceWrite(input: ResourceWriteInput, options?: InvokeOptions
   return invokeGeneratedFields3<ResourceWriteOutput>(21, 'resourceWrite', input, input["handle"], input["key"], input["value"], options);
 }
 resourceWrite.commandId = 'resourceWrite';
+resourceWrite.batch = createGeneratedBatch<ResourceWriteInput, ResourceWriteOutput>('resourceWrite');
 
 export function safeDivide(arg0: number, arg1: number, options?: InvokeOptions): Promise<number> {
   return invokeGenerated<number>(41, 'safeDivide', [arg0, arg1], options);
 }
 safeDivide.commandId = 'safeDivide';
+safeDivide.batch = createGeneratedBatch<readonly [arg0: number, arg1: number], number>('safeDivide');
 
 /**
  * HashMap<String, i64>(동적 맵) — count + (key,value)* 와이어 고정.
@@ -175,6 +193,7 @@ export function scoreTotal(input: ScoreTotalInput, options?: InvokeOptions): Pro
   return invokeGenerated<ScoreTotalOutput>(15, 'scoreTotal', input, options);
 }
 scoreTotal.commandId = 'scoreTotal';
+scoreTotal.batch = createGeneratedBatch<ScoreTotalInput, ScoreTotalOutput>('scoreTotal');
 
 export const secureCompute = createGeneratedFields2<SecureComputeInput, SecureComputeOutput>(13, 'secureCompute', "a", "b", 'secureCompute');
 
@@ -185,6 +204,7 @@ export function sizeOf(input: SizeOfInput, options?: InvokeOptions): Promise<Siz
   return invokeGeneratedBytes<SizeOfOutput>(14, 'sizeOf', input, input["data"], options);
 }
 sizeOf.commandId = 'sizeOf';
+sizeOf.batch = createGeneratedBatch<SizeOfInput, SizeOfOutput>('sizeOf');
 
 /**
  * (String, i64) 튜플 — i64 때문에 complex-binary count + elements 와이어.
@@ -193,16 +213,19 @@ export function span(input: SpanInput, options?: InvokeOptions): Promise<SpanOut
   return invokeGenerated<SpanOutput>(16, 'span', input, options);
 }
 span.commandId = 'span';
+span.batch = createGeneratedBatch<SpanInput, SpanOutput>('span');
 
 export function sumList(input: SumListInput, options?: InvokeOptions): Promise<SumListOutput> {
   return invokeGenerated<SumListOutput>(6, 'sumList', input, options);
 }
 sumList.commandId = 'sumList';
+sumList.batch = createGeneratedBatch<SumListInput, SumListOutput>('sumList');
 
 export function tagSet(input: TagSetInput, options?: InvokeOptions): Promise<TagSetOutput> {
   return invokeGenerated<TagSetOutput>(29, 'tagSet', input, options);
 }
 tagSet.commandId = 'tagSet';
+tagSet.batch = createGeneratedBatch<TagSetInput, TagSetOutput>('tagSet');
 
 export const toUpper = createGeneratedFields1<ToUpperInput, ToUpperOutput>(7, 'toUpper', "s", 'toUpper');
 
@@ -219,3 +242,4 @@ export function wideAgg(input: WideAggInput, options?: InvokeOptions): Promise<W
   return invokeGenerated<WideAggOutput>(28, 'wideAgg', input, options);
 }
 wideAgg.commandId = 'wideAgg';
+wideAgg.batch = createGeneratedBatch<WideAggInput, WideAggOutput>('wideAgg');

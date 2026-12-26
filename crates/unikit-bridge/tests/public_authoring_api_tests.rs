@@ -1489,10 +1489,16 @@ fn ts_generator_handles_unit_output_type() {
     );
     // Should NOT import ()
     assert!(
-        !generated.commands_ts.contains("()"),
-        "commands.ts should not import or reference () type: got\n{}",
+        !generated
+            .commands_ts
+            .lines()
+            .any(|line| line.starts_with("import ") && line.contains("()")),
+        "commands.ts should not import () type: got\n{}",
         generated.commands_ts
     );
+    assert!(generated.commands_ts.contains(
+        "doAction.batch = createGeneratedBatch<VoidInput, void>('doAction', () => undefined)"
+    ));
     // Should generate Promise<void>
     assert!(
         generated.commands_ts.contains(
