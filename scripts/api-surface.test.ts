@@ -5,7 +5,12 @@ import test from 'node:test';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectSurface, compareSurface, serializeSurface } from './api-surface.mjs';
+import {
+  collectRustSurface,
+  collectSurface,
+  compareSurface,
+  serializeSurface,
+} from './api-surface.mjs';
 
 // api-surface.mjs 는 JS 모듈이라 TS 추론 반환({})이 diff 표면을 반영하지 못한다 —
 // 구조 타입 애노테이션으로 고정한다. 단언(as) 이 아니라 애노테이션인 이유: pre-commit
@@ -77,13 +82,19 @@ function withFixture(action: (root: string) => void) {
     rmSync(root, { recursive: true, force: true });
   }
 }
-function hasDrift(root: string, mutate: () => void) {
-  const baseline = collectSurface(root);
-  mutate();
-  const current = collectSurface(root);
-  assert.notDeepEqual(compareSurface(current, baseline), { added: {}, removed: {}, changed: {} });
-  return { baseline, current };
+function driftCheck(collect: (root: string) => object) {
+  return (root: string, mutate: () => void) => {
+    const baseline = collect(root);
+    mutate();
+    assert.notDeepEqual(compareSurface(collect(root), baseline), {
+      added: {},
+      removed: {},
+      changed: {},
+    });
+  };
 }
+const hasDrift = driftCheck(collectSurface);
+const hasRustDrift = driftCheck(collectRustSurface);
 function cli(root: string, args: string[] = []) {
   return spawnSync(process.execPath, [join(REPO_ROOT, 'scripts/api-surface.mjs'), ...args], {
     cwd: root,
@@ -148,21 +159,21 @@ void test('export subpaths, condition targets and subpath declarations are pinne
   }));
 void test('multiline Rust use, reexported struct fields, trait methods, impl signatures, aliases and FFI drift', () =>
   withFixture((root) => {
-    hasDrift(root, () =>
+    hasRustDrift(root, () =>
       put(
         root,
         'crates/unikit-bridge/src/hidden.rs',
         'pub struct Widget { pub id: u64, secret: u8 }\npub trait Service { fn run(&self, value: u32) -> bool; }\nimpl Widget { pub fn id(&self) -> u32 { 1 } }',
       ),
     );
-    hasDrift(root, () =>
+    hasRustDrift(root, () =>
       put(
         root,
         'crates/unikit-bridge/src/hidden.rs',
         'pub struct Widget { pub id: u64, secret: u8 }\npub trait Service { fn run(&self, value: u64) -> bool; }\nimpl Widget { pub fn id(&self) -> u64 { 1 } }',
       ),
     );
-    hasDrift(root, () =>
+    hasRustDrift(root, () =>
       put(
         root,
         'crates/unikit-bridge/src/lib.rs',
@@ -178,14 +189,14 @@ void test('Rust include files, cfg alternatives and macro declarations are colle
       'crates/unikit-bridge/src/fields.rs',
       '#[cfg(feature="a")] pub struct Widget { pub id: u32 }\n#[cfg(not(feature="a"))] pub struct Widget { pub id: u64 }',
     );
-    hasDrift(root, () =>
+    hasRustDrift(root, () =>
       put(
         root,
         'crates/unikit-bridge/src/fields.rs',
         '#[cfg(feature="a")] pub struct Widget { pub id: u16 }\n#[cfg(not(feature="a"))] pub struct Widget { pub id: u64 }',
       ),
     );
-    hasDrift(root, () =>
+    hasRustDrift(root, () =>
       put(
         root,
         'crates/unikit-bridge-macros/src/lib.rs',
@@ -290,7 +301,7 @@ pub type Count = u32;
 pub extern "C" fn unikit_ffi_call(x: u8) -> u8 { x }
 `;
     put(root, path, original);
-    const baseline = collectSurface(root);
+    const baseline = collectRustSurface(root);
     for (const [before, after] of [
       ['pub id: u32', 'pub id: u64'],
       ['Service: Send', 'Service: Send + Sync'],
@@ -305,7 +316,7 @@ pub extern "C" fn unikit_ffi_call(x: u8) -> u8 { x }
     ]) {
       put(root, path, original.replace(before, after));
       assert.notDeepEqual(
-        compareSurface(collectSurface(root), baseline),
+        compareSurface(collectRustSurface(root), baseline),
         { added: {}, removed: {}, changed: {} },
         `${before} → ${after}`,
       );
@@ -383,14 +394,14 @@ void test('Rust private aliases and constants used by public declarations cannot
       'crates/unikit-bridge/src/hidden.rs',
       'type Internal = u32;\nconst N: usize = 4;\npub fn values() -> [Internal; N] { [0; N] }',
     );
-    hasDrift(root, () =>
+    hasRustDrift(root, () =>
       put(
         root,
         'crates/unikit-bridge/src/hidden.rs',
         'type Internal = u64;\nconst N: usize = 4;\npub fn values() -> [Internal; N] { [0; N] }',
       ),
     );
-    hasDrift(root, () =>
+    hasRustDrift(root, () =>
       put(
         root,
         'crates/unikit-bridge/src/hidden.rs',
@@ -430,10 +441,14 @@ void test('source declaration-only exports include both ESM and CommonJS declara
 
 void test('Rust inline literal path follows its module directory rather than a decoy sibling', () =>
   withFixture((root) => {
-    put(root, 'crates/unikit-bridge/src/lib.rs', 'pub mod inline { #[path="api.rs"] pub mod api; }');
+    put(
+      root,
+      'crates/unikit-bridge/src/lib.rs',
+      'pub mod inline { #[path="api.rs"] pub mod api; }',
+    );
     put(root, 'crates/unikit-bridge/src/api.rs', 'pub fn public_api() -> bool { true }');
     put(root, 'crates/unikit-bridge/src/inline/api.rs', 'pub fn public_api() -> u32 { 1 }');
-    hasDrift(root, () =>
+    hasRustDrift(root, () =>
       put(root, 'crates/unikit-bridge/src/inline/api.rs', 'pub fn public_api() -> u64 { 1 }'),
     );
   }));
@@ -452,7 +467,11 @@ void test('source declaration files reject unresolved types and package imports'
 
 void test('Rust path-overridden file and inline modules retain rustc child lookup semantics', () =>
   withFixture((root) => {
-    put(root, 'crates/unikit-bridge/src/lib.rs', '#[path="custom.rs"] pub mod renamed; pub mod ordinary;');
+    put(
+      root,
+      'crates/unikit-bridge/src/lib.rs',
+      '#[path="custom.rs"] pub mod renamed; pub mod ordinary;',
+    );
     put(root, 'crates/unikit-bridge/src/custom.rs', 'pub mod child;');
     put(root, 'crates/unikit-bridge/src/child.rs', 'pub type Value = u32;');
     put(
@@ -461,6 +480,10 @@ void test('Rust path-overridden file and inline modules retain rustc child looku
       '#[path="override"] pub mod inline { #[path="api.rs"] pub mod api; }',
     );
     put(root, 'crates/unikit-bridge/src/override/api.rs', 'pub type Value = u32;');
-    hasDrift(root, () => put(root, 'crates/unikit-bridge/src/child.rs', 'pub type Value = u64;'));
-    hasDrift(root, () => put(root, 'crates/unikit-bridge/src/override/api.rs', 'pub type Value = u64;'));
+    hasRustDrift(root, () =>
+      put(root, 'crates/unikit-bridge/src/child.rs', 'pub type Value = u64;'),
+    );
+    hasRustDrift(root, () =>
+      put(root, 'crates/unikit-bridge/src/override/api.rs', 'pub type Value = u64;'),
+    );
   }));

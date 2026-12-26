@@ -138,14 +138,19 @@ dedup on 2026-09-21):
 
 > `bun run build` → `test:release-coherence` → `lint` → `format:check` →
 > `audit:prod` → `test:ts:node` → `test:ts:bun` → `test:adapters` →
-> `bun run --cwd packages/cli test` → `test:complex-codec-bench` →
+> `test:complex-codec-bench` →
 > `test:bench-gate` → `test:api-surface` → `test:codegen-fresh:check` →
 > `test:bindings-fresh:check` → `test:architecture` → `test:release-tools` →
-> `test:registry-consumer` → `test:runtime:node` → `test:runtime:bun` →
-> `test:types` → `test:packages:check` → `test:onboarding:check` → `test:docs`
+> `test:registry-consumer` → `test:runtime:node` → `test:runtime:crud` →
+> `test:runtime:bun` → `test:runtime:scriptc` → `test:runtime:scriptc:stress` →
+> `test:runtime:alloc-stress` → `test:packages:check` →
+> `test:onboarding:check` → `test:onboarding:watch` (Node, Bun) → `test:docs`
 
-- `test:types` is included (CI runs it in `ts-tests`) — the umbrella used to
-  miss it, so a local green could still be a CI red.
+- `test:packages:check` runs the full package suite, including CLI and type tests, once.
+  The Node runtime tests need both the calculator debug binaries and the compiled
+  frame registry. `test:ts:node` prepares both here. Standalone `test:packages`
+  builds them itself; `test:all` reuses the debug build from `test:ts:bun` and
+  compiles the calculator TypeScript before running the package suite.
 - The `:check` variants run the codegen/bindings/onboarding/packages checks
   without re-building the CLI/workspace: the umbrella builds once up front
   instead of the previous workspace build ×2 / CLI build ×5 pattern. The

@@ -406,8 +406,6 @@ jobs:
           bun-version: 1.4.0
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Build @unikit-bridge/types first
-        run: bun run --cwd packages/rustra build
       - name: Build all packages
         # tsc --noEmit 이 package exports 의 dist 타입 선언을 소비하고
         # onboarding 게이트가 repo CLI dist 를 소비하므로 검사 전에 빌드한다.
@@ -539,8 +537,6 @@ jobs:
           bun-version: 1.4.0
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Build @unikit-bridge/types first
-        run: bun run --cwd packages/rustra build
       - name: Build all packages
         # 예제 테스트/앱이 @unikit-bridge/* 를 package name 으로 import 하고 exports 가
         # dist 를 가리키므로 테스트 전에 workspace 를 빌드한다.
@@ -569,10 +565,6 @@ jobs:
         # examples/tauri-calculator 의존성이 필요 없다(실제 tauri 빌드 스모크는
         # ts-runtime 의 test:runtime:tauri).
         run: bun run test:adapters
-      - name: Test CLI
-        # CLI-only gate before the release dylib — full `packages/rustra test`
-        # pulls Bun FFI / real-dylib cases that need the next build step.
-        run: bun run --cwd packages/rustra test:cli
       - name: Test complex codec receipt
         run: bun run test:complex-codec-bench
       - name: Bench regression gate unit tests
@@ -595,12 +587,6 @@ jobs:
         run: cargo build -p unikit-calculator-example --release
       - name: Test @unikit-bridge/rustra workspace package
         run: bun run --cwd packages/rustra test
-      - name: Build calculator example debug bins
-        # packages/node 의 process transport 테스트는 bun test 에선 skip 되고
-        # node --test(test:node-runtime)에서만 실행된다 — target/debug 의
-        # unikit-calculator-example·loop-stdio 바이너리를 요구하므로 위 release
-        # dylib 와 프로파일이 다른 debug 빌드가 필요하다.
-        run: cargo build -p unikit-calculator-example
       - name: C++ generated codec tests
         # TS/Rust/C++ 3면 PINNED hex 게이트의 C++ 다리 — shim 테스트가 실제로
         # 실행돼야 생성 코덱과 fixture 간 드리프트를 PR 단계에서 잡는다.
@@ -646,8 +632,6 @@ jobs:
           bun-version: 1.4.0
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Build @unikit-bridge/types first
-        run: bun run --cwd packages/rustra build
       - name: Build all packages
         # 컴파일된 예제 앱이 @unikit-bridge/* 를 package name 으로 import 하므로 실행
         # 전에 dist 를 만둔다.

@@ -110,11 +110,18 @@
 
 > `bun run build` → `test:release-coherence` → `lint` → `format:check` →
 > `audit:prod` → `test:ts:node` → `test:ts:bun` → `test:adapters` →
-> `bun run --cwd packages/cli test` → `test:complex-codec-bench` →
-> `test:bench-gate` → `test:api-surface` → `test:codegen-fresh` →
-> `test:bindings-fresh` → `test:architecture` → `test:release-tools` →
-> `test:registry-consumer` → `test:runtime:node` → `test:runtime:bun` →
-> `test:packages` → `test:onboarding` → `test:docs`
+> `test:complex-codec-bench` →
+> `test:bench-gate` → `test:api-surface` → `test:codegen-fresh:check` →
+> `test:bindings-fresh:check` → `test:architecture` → `test:release-tools` →
+> `test:registry-consumer` → `test:runtime:node` → `test:runtime:crud` →
+> `test:runtime:bun` → `test:runtime:scriptc` → `test:runtime:scriptc:stress` →
+> `test:runtime:alloc-stress` → `test:packages:check` →
+> `test:onboarding:check` → `test:onboarding:watch` (Node, Bun) → `test:docs`
+
+CLI와 타입 검사를 포함한 패키지 테스트는 `test:packages:check`에서 한 번 실행한다.
+Node 런타임 테스트에 필요한 계산기 디버그 바이너리와 컴파일된 프레임 레지스트리는
+`test:ts:node`에서 준비한다. `test:packages`를 단독 실행하면 둘 다 직접 빌드한다.
+`test:all`은 `test:ts:bun`의 디버그 빌드를 재사용하고 계산기 TypeScript를 컴파일한다.
 
 로컬에서 미러링되지 않는 CI 전용 스텝: react-doctor, calculator/crud
 `--noEmit` tsc 체크, bare RN 픽스처 codegen/typecheck, C++ 생성 코덱 테스트.
