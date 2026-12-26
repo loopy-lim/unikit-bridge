@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { readdirSync } from 'node:fs';
 import { navigation, paths, render, url } from './content';
 import { diagram } from './diagrams';
+import { benchmarkSummary } from '../benchmarks';
 import MarkdownIt from 'markdown-it';
 
 test('all public Markdown pairs have distinct routes and searchable titles', () => {
@@ -111,6 +112,21 @@ test('both benchmark charts render with readable values in each language', () =>
     assert.equal(body.match(/<figure class="docs-chart">/g)?.length, 2);
     assert.doesNotMatch(body, /xychart-beta/);
     assert.match(body, /<span>Frame<\/span>.*?<b>0\.13<\/b>/);
+  }
+});
+
+test('landing medians match the published mobile cohorts and controlled Node run', () => {
+  const { android, ios, nodeRatio } = benchmarkSummary();
+  assert.equal(android.count, 21);
+  assert.equal(ios.count, 42);
+  assert.equal(nodeRatio.toFixed(2), '1.88');
+  for (const ko of [true, false]) {
+    const { body } = render('benchmarks', ko);
+    for (const result of [android, ios]) {
+      for (const lane of [result.unikit, result.nitro, result.nitroAsync]) {
+        for (const value of lane) assert.ok(body.includes(`${value.toFixed(3)} (`));
+      }
+    }
   }
 });
 

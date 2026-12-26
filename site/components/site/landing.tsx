@@ -15,6 +15,8 @@ import {
   Workflow,
 } from 'lucide-react';
 import { Pipeline } from './pipeline';
+import { Benchmarks } from './benchmarks';
+import type { BenchmarkSummary } from '../../app/benchmarks';
 import { platforms } from './hosts';
 import hljs from 'highlight.js/lib/core';
 import rust from 'highlight.js/lib/languages/rust';
@@ -114,7 +116,7 @@ function Signal() {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({ benchmarks }: { benchmarks: BenchmarkSummary }) {
   const [host, setHost] = useState(hosts[0]);
   const [a, setA] = useState(42);
   const [b, setB] = useState(58);
@@ -135,6 +137,7 @@ console.log(value); // ${a + b}`;
           <nav aria-label="주요 메뉴">
             <a href="#why">동작 원리</a>
             <a href="#start">시작하기</a>
+            <a href="#benchmarks">성능</a>
             <a href="/docs">문서</a>
             <a href={github}>
               GitHub <ArrowUpRight />
@@ -239,6 +242,9 @@ console.log(value); // ${a + b}`;
             <a href="/docs/architecture">
               코드 생성과 명령 실행 비교하기 <ArrowRight />
             </a>
+            <a href="/docs/compatibility-contract">
+              CI에서 스키마 호환성 검사하기 <ArrowRight />
+            </a>
           </div>
           <div className="compare">
             <h3>직접 연결한 Tauri 호출</h3>
@@ -252,35 +258,7 @@ const result = await invoke<Output>(
             <Code text="const result = await addNumbers({ a: 42, b: 58 });" />
           </div>
         </section>
-        <section className="evidence">
-          <div className="wrap block-row">
-            <div>
-              <h2>같은 요청, 다른 크기</h2>
-              <p>덧셈 요청을 JSON과 바이너리 포맷인 Frame으로 비교했습니다.</p>
-              <a href="/docs/benchmarks">
-                측정 조건과 벤치마크 <ArrowRight />
-              </a>
-              <a href="/docs/compatibility-contract">
-                CI에서 스키마 호환성 검사하기 <ArrowRight />
-              </a>
-            </div>
-            <div>
-              <figure>
-                <figcaption>계산기 요청 크기 · 2026-08-22 측정</figcaption>
-                <div>
-                  JSON <i />
-                  47 B
-                </div>
-                <div>
-                  Frame <i />4 B
-                </div>
-              </figure>
-              <small>
-                이전 버전의 요청 바이트 수입니다. 현재 버전의 속도나 왕복 시간을 나타내지 않습니다.
-              </small>
-            </div>
-          </div>
-        </section>
+        <Benchmarks data={benchmarks} />
         <section className="wrap block-row" id="start">
           <div id="install">
             <h2>어디에서 호출할까요?</h2>
