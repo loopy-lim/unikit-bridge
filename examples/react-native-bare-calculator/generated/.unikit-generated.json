@@ -5,11 +5,11 @@
   "files": [
     {
       "path": "../modules/unikit-bridge/android/build-rust-android.sh",
-      "sha256": "a7343a118614eac22287d756bcc6f51b196f41478cd1d775d954cde392ecc040"
+      "sha256": "5ba73c104596b101e7368ddc8d736344d85ebb377394099986b90509e3eeb891"
     },
     {
       "path": "../modules/unikit-bridge/android/build.gradle",
-      "sha256": "8c50299d3b548f725265563b92154eb07cea7d8aeaa71b22ec579cf822c1cf4a"
+      "sha256": "09facc22e75c5677af062f62feffa9f21f8b0306a42d560d94bb3bf041003b00"
     },
     {
       "path": "../modules/unikit-bridge/android/CMakeLists.txt",
@@ -37,7 +37,7 @@
     },
     {
       "path": "../modules/unikit-bridge/ios/build-rust-ios.sh",
-      "sha256": "d2c85c228731c1f611abc17cb2a4dc0ab11bd9a214b059bd86ce1c1f3ae5ff1e"
+      "sha256": "3dc91e803da908910b06dc600b3fc4e7d1123ee831bfc5c83c07454e17ba044e"
     },
     {
       "path": "../modules/unikit-bridge/ios/UnikitBridge.cpp",
