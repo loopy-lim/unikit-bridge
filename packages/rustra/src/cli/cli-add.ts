@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseCliArgs } from './cli-arg-parser.js';
 import { cliManifest, cliVersion } from './cli-runtime.js';
+import { useMinimalBridge } from './react-native-minimal.js';
 import { runSetup } from './cli-setup.js';
 import { acceptsDependency } from './dependencies.js';
 import { UsageError } from './cli-usage-error.js';
@@ -41,7 +42,7 @@ function selectHost(root: string, manifest: Manifest, requested?: string): Host 
   return ['bun.lock', 'bun.lockb'].some((name) => existsSync(resolve(root, name))) ? 'bun' : 'node';
 }
 
-function plan(root: string, requested?: string) {
+function plan(root: string, requested?: string, profile?: string) {
   const path = resolve(root, 'package.json');
   const stat = lstatSync(path, { throwIfNoEntry: false });
   if (!stat?.isFile() || stat.nlink !== 1)
@@ -61,6 +62,7 @@ function plan(root: string, requested?: string) {
     throw new UsageError('Expected package.json packageManager to be a string.');
   const host = selectHost(root, manifest, requested);
   const reactNative = host === 'react-native';
+  const minimal = useMinimalBridge(reactNative, profile);
   const native = reactNative ? 'modules' : host === 'tauri' ? 'src-tauri' : undefined;
   for (const dir of ['src', native, host === 'tauri' ? 'src-tauri/src' : undefined]) {
     if (!dir) continue;
@@ -86,6 +88,7 @@ function plan(root: string, requested?: string) {
   const files = renderInitProjectFiles(templateVersions(cliVersion, npmRange, cargoRange), {
     bun: host === 'bun',
     reactNative,
+    fullReactNative: !minimal,
   });
   const rustManifest = './unikit/Cargo.toml';
   const config = {
@@ -119,12 +122,16 @@ function plan(root: string, requested?: string) {
     ['unikit/src/main.rs', files.mainRs],
     [
       'unikit/src/lib.rs',
-      `${files.libRs}\n#[unikit::export(query)]\nfn greet(name: String) -> String {\n    format!("Hello, {name}!")\n}\n`,
+      minimal
+        ? files.libRs
+        : `${files.libRs}\n#[unikit::export(query)]\nfn greet(name: String) -> String {\n    format!("Hello, {name}!")\n}\n`,
     ],
     ['unikit/src/bin/generate.rs', files.generateRs],
     ['unikit/.gitignore', '/target/\n'],
     ['unikit.json', JSON.stringify(config, null, 2) + '\n'],
   ]);
+  for (const [path, body] of Object.entries(files.extraRust ?? {}))
+    additions.set(`unikit/${path}`, body);
   const changes = [
     ...additions.keys(),
     `package.json: ${Object.keys(scripts).join(', ')}, ${dependency}@${existing ?? npmRange}`,
@@ -135,13 +142,13 @@ function plan(root: string, requested?: string) {
 export async function runAdd(args: string[], root = process.cwd()) {
   const { values, flags } = parseCliArgs(args, {
     command: 'add',
-    valueFlags: ['host'],
+    valueFlags: ['host', 'rn-profile'],
     booleanFlags: ['dry-run', 'yes', 'skip-setup', 'help'],
   });
   if (flags.has('help')) return;
   if (flags.has('dry-run') && flags.has('yes'))
     throw new UsageError('Choose --dry-run or --yes, not both.');
-  const preview = plan(root, values.get('host'));
+  const preview = plan(root, values.get('host'), values.get('rn-profile'));
   console.log(`Unikit ${preview.host} integration in ${root}:\n  ${preview.changes.join('\n  ')}`);
   if (!flags.has('skip-setup')) {
     console.log(
@@ -167,7 +174,7 @@ export async function runAdd(args: string[], root = process.cwd()) {
       prompt.close();
     }
   }
-  const confirmed = plan(root, values.get('host'));
+  const confirmed = plan(root, values.get('host'), values.get('rn-profile'));
   if (confirmed.host !== preview.host || confirmed.original !== preview.original)
     throw new Error('Project changed during preview; run rustra add again.');
   await mkdir(resolve(root, 'unikit'));
@@ -180,5 +187,9 @@ export async function runAdd(args: string[], root = process.cwd()) {
   if (!flags.has('skip-setup')) await runSetup(['--config', resolve(root, 'unikit.json')]);
   else console.log('Run rustra setup to generate and build.');
   const entry = preview.host === 'react-native' ? './generated' : './generated/index.js';
+  if (useMinimalBridge(preview.host === 'react-native', values.get('rn-profile'))) {
+    console.log(`From src/: import { add } from '${entry}'; await add(20, 22);`);
+    return;
+  }
   console.log(`From src/: import { greet } from '${entry}'; await greet('World');`);
 }

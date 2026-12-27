@@ -13,13 +13,13 @@ export function printHelp(command?: string): void {
   }
   if (command === 'init') {
     console.log(
-      'Usage: rustra init <dir> [--host <name>] [--setup] [--force]\n\nOptions:\n  --host <name>    node (default), bun, or react-native\n  --setup          Generate, install and build; run the Node/Bun first-call demo\n  --force          Overwrite existing scaffold files\n  --help, -h       Show this help message\n\nQuick start:\n  rustra init my-project --setup\n  rustra init my-project --host bun --setup',
+      'Usage: rustra init <dir> [--host <name>] [--setup] [--force]\n\nOptions:\n  --host <name>    node (default), bun, or react-native\n  --rn-profile     minimal (default) or full for react-native\n  --setup          Generate, install and build; run the Node/Bun first-call demo\n  --force          Overwrite existing scaffold files\n  --help, -h       Show this help message\n\nQuick start:\n  rustra init my-project --setup\n  rustra init my-project --host bun --setup',
     );
     return;
   }
   if (command === 'add') {
     console.log(
-      'Usage: rustra add [--host node|bun|react-native|tauri] [--dry-run | --yes] [--skip-setup]\n\nPreview changes to an existing app. Confirm interactively or pass --yes to create the Rust crate and run setup. --skip-setup writes the scaffold without installing dependencies or building.',
+      'Usage: rustra add [--host node|bun|react-native|tauri] [--rn-profile minimal|full] [--dry-run | --yes] [--skip-setup]\n\nPreview changes to an existing app. Confirm interactively or pass --yes to create the Rust crate and run setup. --skip-setup writes the scaffold without installing dependencies or building.',
     );
     return;
   }

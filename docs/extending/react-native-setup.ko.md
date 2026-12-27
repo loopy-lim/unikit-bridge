@@ -4,6 +4,30 @@ Unikit는 Expo development build와 bare React Native에 같은 generated native
 package를 사용합니다. 앱의 Podfile, Gradle settings, `MainApplication`, CMake를
 직접 편집하지 않습니다.
 
+## 새 프로젝트: 기본 최소형
+
+`rustra add --host react-native`(기존 RN 앱에 처음 추가)와 `rustra init my-app --host react-native`는 기본적으로 `minimal`을 생성합니다. 기존 UniKit 프로젝트는 `setup`이나 `codegen`만으로 전환되지 않습니다. `add`는 `unikit/`, `init`은 프로젝트 루트에 Rust 크레이트를 생성합니다. `src/commands.rs`에 공개할 함수를 정의하세요. 기본 샘플은 `add(20, 22)`입니다. 일반적인 Rust 패닉은 `internal` 오류가 되며 이후 호출할 수 있습니다.
+
+`Cargo.toml`의 `[features]`에서 `default = []`를 `default = ["text", "chunks"]`처럼 바꾸세요. `text`는 `echoText`, `chunks`는 `echoChunk`와 64 KiB 조각 전송을 추가합니다. 같은 방식으로 `#[cfg(feature = "기능명")]`을 `commands!` 안의 함수에 붙일 수 있습니다. 변경 후 `rustra setup`으로 스키마를 갱신하고 네이티브 준비 및 앱 빌드를 다시 실행하세요. JS만 교체하지 마세요.
+
+```ts
+import { forEachChunk } from '@unikit-bridge/rustra/react-native';
+import { echoChunk } from './generated/react-native';
+
+await forEachChunk(
+  bytes,
+  async (chunk, offset) => {
+    const result = await echoChunk(chunk);
+    await writeAt(offset, result);
+  },
+  { signal },
+);
+```
+
+`bytes`는 메모리에 있는 `Uint8Array`, `writeAt`은 앱의 저장 함수, `signal`은 선택적인 `AbortSignal`입니다. 취소는 조각 사이에서 적용됩니다. 전체 데이터를 한 번에 보내거나 `Promise.all`로 조각을 쌓지 마세요. [검증 예제](../../examples/rn-minimal/README.ko.md)
+
+이벤트·채널·비동기 워커·런타임 권한 정책이 필요하면 처음 생성할 때 `--rn-profile full`을 붙이세요. 아래는 전체형을 직접 구성하는 방법입니다.
+
 ## 1. Rust crate 준비
 
 모바일 앱이 링크할 static library를 만들고, package 초기화를 한 줄로 export합니다.

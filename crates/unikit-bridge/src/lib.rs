@@ -165,10 +165,7 @@ pub use error::{CommandErrorVariant, Result, UnikitError};
 /// caller-buffer dispatch 결과 — 바이너리 호스트(loop-stdio 등)가
 /// `invoke_frame_into` 의 반환을 해석하기 위해 공개한다.
 pub use frame_codec::DirectResponse;
-pub(crate) use frame_codec::{
-    BinHandler, BinIntoHandler, DecodeFn, EncodeFn, RawHandler, build_frame_decoder,
-    build_frame_response_encoder, build_tier3_json_decoder, js_postcard_codec_supported_with_defs,
-};
+pub(crate) use frame_codec::{BinIntoHandler, RawHandler, js_postcard_codec_supported_with_defs};
 pub(crate) use package::{FrozenRegistry, RegistryState};
 pub use package::{GeneratedPackage, Package, PackageBuilder};
 pub(crate) use schema::{command_name_from_handler, contract_type_name, schema_value};

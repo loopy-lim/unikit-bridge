@@ -42,6 +42,8 @@ export async function buildInputFiles(appRoot = DEFAULT_APP_ROOT) {
     resolve(appRoot, 'package.json'),
     resolve(appRoot, 'unikit.json'),
     resolve(appRoot, 'modules/unikit-jsi/UnikitBridge.podspec'),
+    resolve(appRoot, 'modules/unikit-jsi/ios/build-rust-ios.sh'),
+    resolve(appRoot, 'modules/unikit-jsi/android/build-rust-android.sh'),
     resolve(appRoot, 'modules/unikit-jsi/react-native.config.js'),
     resolve(appRoot, 'modules/unikit-jsi/package.json'),
     resolve(appRoot, 'modules/unikit-calculator/expo-module.config.json'),

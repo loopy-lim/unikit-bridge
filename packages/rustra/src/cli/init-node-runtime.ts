@@ -1,5 +1,5 @@
 /** Stdio protocol shared by the scaffold's one-shot and persistent Node hosts. */
-export function renderInitNodeRuntime(): string {
+export function renderInitNodeRuntime(minimal = false): string {
   return `use serde_json::{json, Value};
 use std::io::{BufRead, Read, Write};
 
@@ -9,8 +9,12 @@ fn main() -> unikit_bridge::Result<()> {
         Some("serve") => return run_serve_stdio(),
         _ => {}
     }
-    let result = unikit_app::package().invoke_json("echo", json!({ "message": "hello from unikit" }))?;
-    println!("{}", result["message"].as_str().unwrap_or_default());
+    ${
+      minimal
+        ? 'println!("{}", unikit_app::package().invoke_json("add", json!([20, 22]))?);'
+        : `let result = unikit_app::package().invoke_json("echo", json!({ "message": "hello from unikit" }))?;
+    println!("{}", result["message"].as_str().unwrap_or_default());`
+    }
     Ok(())
 }
 

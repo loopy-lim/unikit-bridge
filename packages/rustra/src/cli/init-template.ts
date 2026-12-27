@@ -1,3 +1,4 @@
+import { minimalRust } from './react-native-minimal.js';
 import { renderInitNodeRuntime } from './init-node-runtime.js';
 
 export function templateVersions(cliVersion: string, npmRange: string, cargoRange: string) {
@@ -18,10 +19,12 @@ export interface InitHosts {
   npmRange?: string;
   bun?: boolean;
   reactNative: boolean;
+  fullReactNative?: boolean;
 }
 
 export interface InitProjectFiles {
   cargoToml: string;
+  extraRust?: Record<string, string>;
   libRs: string;
   mainRs: string;
   generateRs: string;
@@ -58,7 +61,8 @@ export function renderInitProjectFiles(
     : `    Package::builder("app.demo").command_fn(echo).exports().build()`;
   const nativeEntry = native ? `\nunikit_bridge::native_entry!(package);\n` : '';
   const libRs = `use unikit_bridge as unikit;\nuse unikit_bridge::prelude::*;\n\nunikit::export_scope!();\n\n#[derive(Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]\n#[serde(rename_all = "camelCase")]\npub struct EchoInput {\n    pub message: String,\n}\n\n#[derive(Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]\n#[serde(rename_all = "camelCase")]\npub struct EchoOutput {\n    pub message: String,\n}\n\n#[unikit_bridge::command]\nfn echo(input: EchoInput) -> Result<EchoOutput> {\n    Ok(EchoOutput { message: input.message })\n}\n\npub fn package() -> Package {\n${packageBody}\n}\n${nativeEntry}`;
-  const mainRs = renderInitNodeRuntime();
+  const minimal = hosts.reactNative && !hosts.fullReactNative;
+  const mainRs = renderInitNodeRuntime(minimal);
   // generate bin 은 codegen --check 의 암묵 계약(cli-codegen.ts)을 지켜야 한다:
   // UNIKIT_SCHEMA_OUT 이 있으면 <env>/schema.json 에 기록(checkRoot 가 임시 디렉터리 —
   // 파일명은 bin 이 붙인다), 없으면 기존처럼 generated/schema.json 에 기록.
@@ -91,6 +95,7 @@ export function renderInitProjectFiles(
     appTs,
     gitignore,
     tsconfig,
+    ...(minimal ? minimalRust(v.cargoRange) : {}),
   };
 }
 

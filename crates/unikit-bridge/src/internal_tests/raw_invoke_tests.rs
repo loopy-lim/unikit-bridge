@@ -71,6 +71,43 @@ fn raw_invoke_adds_scalars_without_postcard() {
 }
 
 #[test]
+fn raw_slots_preserve_full_width_varints_in_declaration_order() {
+    #[derive(serde::Deserialize, schemars::JsonSchema)]
+    struct Wide {
+        signed: i64,
+        unsigned: u64,
+        last: i64,
+    }
+    let pkg = Package::builder("test.wide")
+        .command("wide", |input: Wide| {
+            assert_eq!(input.signed, i64::MIN);
+            assert_eq!(input.unsigned, u64::MAX);
+            Ok(AddOut { value: input.last })
+        })
+        .build();
+    let slots = [i64::MIN as u64, u64::MAX, i64::MAX as u64];
+    assert_eq!(pkg.invoke_raw(1, &slots).unwrap(), i64::MAX as u64);
+}
+
+#[test]
+fn owned_and_caller_buffer_frames_match_for_short_and_exact_targets() {
+    let pkg = Package::builder("test.buffers").command_fn(add).build();
+    let request = [1, 0, 84, 116];
+    let expected = [1, 0, 0, 0, 0, 0, 0, 0, 200, 1];
+    assert_eq!(pkg.invoke_frame(&request).unwrap(), expected);
+    for size in [0, 7, 8, 9, 10] {
+        let mut target = vec![0xff; size];
+        match pkg.invoke_frame_into(&request, &mut target).unwrap() {
+            DirectResponse::Buffered(bytes) => {
+                assert!(size < expected.len());
+                assert_eq!(bytes, expected);
+            }
+            DirectResponse::Written(n) => assert_eq!(target[..n], expected),
+        }
+    }
+}
+
+#[test]
 fn raw_invoke_f64_bit_roundtrip() {
     let pkg = Package::builder("test.rawf64").command_fn(dbl).build();
     let bits = crate::frame_codec::u64_from_f64(3.5f64);

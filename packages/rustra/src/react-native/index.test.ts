@@ -8,6 +8,7 @@ import {
   createChannel,
   invokeTypedSync,
   getUnikitNative,
+  forEachChunk,
   UnikitCommandError,
 } from './index.js';
 import type { UnikitJSINative } from './index.js';
@@ -19,6 +20,40 @@ import {
   type InternalEngineClient,
   resolveGeneratedFieldsSync,
 } from '../types/index.js';
+
+void test('chunks are sequential bounded views, with backpressure and cancellation', async () => {
+  const bytes = new Uint8Array(65539).subarray(1);
+  const offsets: number[] = [];
+  await forEachChunk(bytes, async (chunk, offset) => {
+    assert.equal(chunk.buffer, bytes.buffer);
+    assert.equal(chunk.byteOffset, offset + 1);
+    assert.equal(chunk.length, offset === 0 ? 65536 : 2);
+    await Promise.resolve();
+    offsets.push(offset);
+  });
+  assert.deepEqual(offsets, [0, 65536]);
+  const controller = new AbortController();
+  let calls = 0;
+  await assert.rejects(
+    forEachChunk(
+      bytes,
+      async () => {
+        calls++;
+        controller.abort(new Error('cancelled'));
+      },
+      { signal: controller.signal },
+    ),
+    /cancelled/,
+  );
+  assert.equal(calls, 1);
+  for (const size of [0, -1, 0.5, 65537]) {
+    await assert.rejects(
+      forEachChunk(bytes, async () => {}, { size }),
+      RangeError,
+    );
+  }
+  await forEachChunk(new Uint8Array(), async () => assert.fail('unexpected empty chunk'));
+});
 
 const encoder = new TextEncoder();
 

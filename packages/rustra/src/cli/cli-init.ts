@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { useMinimalBridge } from './react-native-minimal.js';
 import { renderInitProjectFiles, templateVersions, type InitHosts } from './init-template.js';
 import { cliManifest, cliVersion } from './cli-runtime.js';
 import { parseCliArgs } from './cli-arg-parser.js';
@@ -43,7 +44,7 @@ function hostNoteFor(hostValue: string | undefined, hosts: InitHosts): string {
 export async function runInit(args: string[]): Promise<void> {
   const parsed = parseCliArgs(args, {
     command: 'init',
-    valueFlags: ['host'],
+    valueFlags: ['host', 'rn-profile'],
     booleanFlags: ['force', 'setup', 'help'],
     allowPositionals: true,
   });
@@ -73,6 +74,7 @@ export async function runInit(args: string[]): Promise<void> {
     bun: hostValue === 'bun',
     reactNative: hostValue === 'react-native' || (hostValue === undefined && detected.reactNative),
   };
+  hosts.fullReactNative = !useMinimalBridge(hosts.reactNative, parsed.values.get('rn-profile'));
   const versions = templateVersions(
     cliVersion,
     cliManifest.unikitTemplate.npmRange,
@@ -82,6 +84,7 @@ export async function runInit(args: string[]): Promise<void> {
   const contents: Record<string, string> = {
     'Cargo.toml': files.cargoToml,
     'src/lib.rs': files.libRs,
+    ...files.extraRust,
     'src/main.rs': files.mainRs,
     'src/bin/generate.rs': files.generateRs,
     'src/index.ts': files.appTs,

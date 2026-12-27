@@ -31,6 +31,25 @@ bun run ios -- --configuration Release
 bun run bench:ios:receipt -- --output /tmp/unikit-rn-receipt.json
 ```
 
+### Measure the Rust archive
+
+For integer functions without the benchmark or dynamic features, see the [minimal bridge example](../rn-minimal/README.md).
+
+By default, `rust:ios` combines two simulator architectures into one `.a`. Compare one architecture at a time and measure the archive staged for linking, not the Cargo cache.
+
+```bash
+UNIKIT_IOS_TARGET=x86_64-apple-ios bun run rust:ios
+wc -c modules/unikit-jsi/ios/rust/lib/*.a
+ANDROID_ABIS=aarch64-linux-android bun run rust:android
+wc -c modules/unikit-jsi/android/src/main/cpp/libs/arm64-v8a/*.a
+```
+
+Use `aarch64-apple-ios` for devices or `aarch64-apple-ios-sim` for Apple Silicon simulators. A single-target build replaces the staged archive. Run `bun run rust:ios` without a target to restore both simulator architectures.
+
+Release builds default to fat LTO, one codegen unit, and `z` on iOS or `s` on Android. This can increase initial build time and removes local symbols. Use `UNIKIT_PROFILE=debug` for debugging. Override release settings with `CARGO_PROFILE_RELEASE_LTO`, `CARGO_PROFILE_RELEASE_CODEGEN_UNITS`, and `CARGO_PROFILE_RELEASE_OPT_LEVEL`.
+
+Release builds remove Rust `compiler_builtins` objects that the archive does not reference. The final linker may already exclude them, so a smaller `.a` need not shrink the app. Set `UNIKIT_KEEP_BUILTINS=1` if another native library depends on those helpers.
+
 ## App Code
 
 ### Ordinary functions

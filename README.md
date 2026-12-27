@@ -50,6 +50,8 @@ import { greet } from './generated/index.js';
 console.log(await greet('World'));
 ```
 
+Rustra 0.17 defaults to a minimal bridge for new React Native integrations. See [profile selection and rollback](docs/migrations/0.16-to-0.17.md) before creating a new integration.
+
 For an existing app, preview `rustra add --dry-run` before running `rustra add`. The generated entry selects the configured host. [Setup, reload and React queries](docs/getting-started.md#existing-apps-and-plain-functions) require `@unikit-bridge/rustra` 0.16.0 and Rust crates 0.13.1 or later.
 
 `PackageBuilder::function` registers a macro-free function with 0–12

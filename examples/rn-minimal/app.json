@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "UnikitMinimal",
+    "slug": "unikit-minimal",
+    "version": "0.1.0",
+    "newArchEnabled": true,
+    "ios": { "bundleIdentifier": "dev.unikit.minimal" },
+    "android": { "package": "dev.unikit.minimal" }
+  }
+}

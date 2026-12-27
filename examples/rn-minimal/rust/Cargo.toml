@@ -1,0 +1,30 @@
+[package]
+name = "unikit-rn-minimal"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+postcard = { version = "1", default-features = false }
+
+[build-dependencies]
+serde_json = "1"
+unikit-bridge = { path = "../../../crates/unikit-bridge" }
+
+[features]
+default = []
+text = ["postcard/alloc"]
+chunks = ["postcard/alloc"]
+panic-probe = []
+
+[profile.release]
+panic = "unwind"
+opt-level = "z"
+codegen-units = 1
+lto = "fat"
