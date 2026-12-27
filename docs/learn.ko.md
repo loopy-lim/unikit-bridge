@@ -13,7 +13,7 @@
 [다른 호스트 설정하기](README.ko.md#목적별-시작-경로)
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
+bunx --bun @unikit-bridge/rustra@0.16.0 init my-project --setup
 cd my-project
 ```
 
