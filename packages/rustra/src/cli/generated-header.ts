@@ -60,6 +60,7 @@ function syntaxFor(fileName: string): HeaderSyntax {
   if (/\.(xml|html|htm)$/.test(base)) return 'xml';
   if (
     base === 'cmakelists.txt' ||
+    base === 'exports.map' ||
     /\.cmake$/.test(base) ||
     /\.(sh|podspec|rb|py|ya?ml|properties|toml|gitignore|env)$/.test(base)
   )

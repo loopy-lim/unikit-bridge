@@ -1,5 +1,5 @@
 /** A local, explicit preparation command: it never installs or launches an app. */
-export function renderReactNativePrepare(appFromScript: string): string {
+export function renderReactNativePrepare(appFromScript: string, minimal = false): string {
   return String.raw`'use strict';
 const { existsSync, readFileSync } = require('node:fs');
 const { dirname, join, resolve } = require('node:path');
@@ -40,7 +40,7 @@ function prepareNative(platform) {
     if (!existsSync(join(project, 'Podfile'))) {
       throw new Error('Existing ios project has no Podfile at ' + project + '. Preserve your project and restore its Podfile; automatic prebuild only creates absent native directories.');
     }
-    const bundled = existsSync(join(appRoot, 'Gemfile')) || existsSync(join(project, 'Gemfile'));
+    ${minimal ? `run('sh', [join(__dirname, '..', 'build.sh'), 'ios'], appRoot);\n    ` : ''}const bundled = existsSync(join(appRoot, 'Gemfile')) || existsSync(join(project, 'Gemfile'));
     run(bundled ? 'bundle' : 'pod', bundled ? ['exec', 'pod', 'install'] : ['install'], project);
   } else {
     const wrapper = process.platform === 'win32' ? 'gradlew.bat' : 'gradlew';

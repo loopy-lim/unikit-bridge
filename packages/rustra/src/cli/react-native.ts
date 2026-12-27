@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { renderAndroidBuild, renderIosBuild } from './react-native-template-scripts.js';
+import { minimalNativeFiles } from './react-native-minimal.js';
 import { renderReactNativePrepare } from './react-native-prepare.js';
 import {
   renderAndroidModule,
@@ -28,6 +29,7 @@ export type ReactNativeScaffoldOptions = {
   appRoot: string;
   moduleDir: string;
   cppOutputPath: string;
+  minimal?: boolean;
   rustManifestPath: string;
   rustPackage: string;
   rustLibrary: string;
@@ -156,13 +158,27 @@ export function renderReactNativeModule(
     rustPackage: options.rustPackage,
     rustLibrary: options.rustLibrary,
   };
-  return {
+  const common = {
     'package.json': renderPackageJson(options.adapterRange),
     'react-native.config.js': renderReactNativeConfig(),
     'src/index.ts': renderModuleIndex(),
     'scripts/prepare-native.cjs': renderReactNativePrepare(
       portableRelative(resolve(moduleRoot, 'scripts'), options.appRoot),
+      options.minimal,
     ),
+    'android/src/main/AndroidManifest.xml':
+      '<manifest xmlns:android="http://schemas.android.com/apk/res/android" />\n',
+    'android/src/main/java/dev/unikit/bridge/UnikitBridgePackage.kt': renderAndroidPackage(),
+  };
+  if (options.minimal)
+    return {
+      ...common,
+      ...minimalNativeFiles(manifestFromModule, options.rustLibrary),
+      'android/build.gradle':
+        renderGradle(values) + 'tasks.named("buildRustAndroid") { inputs.file("../build.sh") }\n',
+    };
+  return {
+    ...common,
     'UnikitBridge.podspec': renderPodspec(values),
     'ios/UnikitBridge.cpp':
       '#include "UnikitJSIBridge.cpp"\n#include "unikit-generated-codecs.cpp"\n',
@@ -171,9 +187,6 @@ export function renderReactNativeModule(
     'android/build.gradle': renderGradle(values),
     'android/CMakeLists.txt': renderCmake(),
     'android/build-rust-android.sh': renderAndroidBuild(values),
-    'android/src/main/AndroidManifest.xml':
-      '<manifest xmlns:android="http://schemas.android.com/apk/res/android" />\n',
     'android/src/main/java/dev/unikit/bridge/UnikitBridgeModule.kt': renderAndroidModule(),
-    'android/src/main/java/dev/unikit/bridge/UnikitBridgePackage.kt': renderAndroidPackage(),
   };
 }

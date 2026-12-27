@@ -6,6 +6,30 @@ Unikit uses the same generated native package for Expo development builds and
 bare React Native. You do not edit the app's Podfile, Gradle settings,
 `MainApplication`, or CMake by hand.
 
+## New projects: minimal by default
+
+`rustra add --host react-native` (first integration into an existing RN app) and `rustra init my-app --host react-native` generate `minimal`. Running `setup` or `codegen` does not convert existing UniKit projects. `add` puts the crate in `unikit/`; `init` puts it at the root. Define public functions in the crate's `src/commands.rs`. Start with `add(20, 22)`. Ordinary Rust panics return `internal` and subsequent calls can proceed.
+
+In `Cargo.toml` under `[features]`, change `default = []` to e.g. `default = ["text", "chunks"]`. `text` adds `echoText`; `chunks` adds `echoChunk` and supports 64 KiB pieces. Gate your own functions inside `commands!` with `#[cfg(feature = "name")]`. After changes, run `rustra setup` to regenerate the contract, repeat native preparation and rebuild the app. Do not update JS alone.
+
+```ts
+import { forEachChunk } from '@unikit-bridge/rustra/react-native';
+import { echoChunk } from './generated/react-native';
+
+await forEachChunk(
+  bytes,
+  async (chunk, offset) => {
+    const result = await echoChunk(chunk);
+    await writeAt(offset, result);
+  },
+  { signal },
+);
+```
+
+`bytes` is an in-memory `Uint8Array`, `writeAt` is your sink and `signal` is an optional `AbortSignal`. Cancellation takes effect between chunks. Avoid sending one giant frame or queuing all chunks with `Promise.all`. [Verification example](../../examples/rn-minimal/README.md)
+
+For events, channels, async workers or runtime permission policies, pass `--rn-profile full` at creation. The rest of this guide covers manually configuring the full bridge.
+
 ## 1. Prepare the Rust crate
 
 Build the static library the mobile app links against, and export package

@@ -29,6 +29,25 @@ bun run ios -- --configuration Release
 bun run bench:ios:receipt -- --output /tmp/unikit-rn-receipt.json
 ```
 
+### Rust 정적 라이브러리 크기 확인
+
+벤치마크와 동적 기능 없이 정수 함수만 연결하려면 [최소 브릿지 예제](../rn-minimal/README.ko.md)를 사용하세요.
+
+`rust:ios`는 기본적으로 두 시뮬레이터 아키텍처를 하나의 `.a`에 담습니다. 비교할 때는 한 아키텍처만 지정하고, Cargo 캐시 대신 앱에 연결하는 파일을 측정하세요.
+
+```bash
+UNIKIT_IOS_TARGET=x86_64-apple-ios bun run rust:ios
+wc -c modules/unikit-jsi/ios/rust/lib/*.a
+ANDROID_ABIS=aarch64-linux-android bun run rust:android
+wc -c modules/unikit-jsi/android/src/main/cpp/libs/arm64-v8a/*.a
+```
+
+실기기용은 `aarch64-apple-ios`, Apple Silicon 시뮬레이터용은 `aarch64-apple-ios-sim`입니다. 단일 타깃 빌드는 기존 `.a`를 교체합니다. 두 시뮬레이터를 다시 지원하려면 타깃 지정 없이 `bun run rust:ios`를 실행하세요.
+
+릴리스 기본값은 fat LTO, 코드 생성 단위 1개, iOS `z` / Android `s`입니다. 첫 빌드 비용이 늘 수 있고 로컬 심볼을 제거하므로 디버깅에는 `UNIKIT_PROFILE=debug`를 사용하세요. 릴리스 설정은 `CARGO_PROFILE_RELEASE_LTO`, `CARGO_PROFILE_RELEASE_CODEGEN_UNITS`, `CARGO_PROFILE_RELEASE_OPT_LEVEL` 환경 변수로 변경할 수 있습니다.
+
+릴리스에서는 아카이브 내부에서 참조하지 않는 Rust `compiler_builtins` 오브젝트를 제거합니다. 최종 링크에서 이미 제외되는 코드이므로 `.a`가 줄어도 앱 크기는 그대로일 수 있습니다. 다른 네이티브 라이브러리가 이 보조 함수에 의존한다면 `UNIKIT_KEEP_BUILTINS=1`로 빌드하세요.
+
 ## 앱 코드
 
 ### 일반 함수

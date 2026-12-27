@@ -79,7 +79,13 @@ for (const [host, manifest] of [
       assert.equal(config.codegen?.rustManifest, './unikit/Cargo.toml');
       assert.equal(JSON.parse(readFileSync(path, 'utf8')).scripts.dev, 'my-dev');
       assert.equal(readFileSync(join(root, 'Cargo.toml'), 'utf8'), 'untouched');
-      assert.match(readFileSync(join(root, 'unikit/src/lib.rs'), 'utf8'), /export\(query\)/);
+      if (host === 'reactNative') {
+        assert.match(readFileSync(join(root, 'unikit/src/commands.rs'), 'utf8'), /fn add/);
+        assert.match(
+          readFileSync(join(root, 'unikit/Cargo.toml'), 'utf8'),
+          /rn-profile = "minimal"/,
+        );
+      } else assert.match(readFileSync(join(root, 'unikit/src/lib.rs'), 'utf8'), /export\(query\)/);
       await assert.rejects(runAdd(['--yes', '--skip-setup'], root), /Refusing/);
     });
   });
@@ -463,6 +469,11 @@ test(
         written.some((file) => file.endsWith('react-native.ts')),
         `RN scaffold must emit the react-native entry, got: ${written.join(', ')}`,
       );
+      assert.ok(written.some((file) => file.endsWith('StaticFrames.hpp')));
+      assert.match(
+        readFileSync(join(project, 'modules/unikit-bridge/build.sh'), 'utf8'),
+        /libunikit_app\.a/,
+      );
     });
   },
 );
@@ -533,7 +544,7 @@ test(
     const { spawnSync } = await import('node:child_process');
     await withTempDir(async (root) => {
       const project = join(root, 'app');
-      await runInit([project, '--host', 'react-native']);
+      await runInit([project, '--host', 'react-native', '--rn-profile', 'full']);
       const repo = fileURLToPath(new URL('../../../../', import.meta.url));
       const manifest = join(project, 'Cargo.toml');
       writeFileSync(

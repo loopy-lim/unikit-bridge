@@ -81,7 +81,9 @@ function resolvePaths(
     ? resolve(options.cppOutputPath)
     : config?.cppOutput
       ? resolve(dirname(options.configPath!), config.cppOutput)
-      : reactNativeScaffold?.cppOutputPath;
+      : reactNativeScaffold?.minimal
+        ? undefined
+        : reactNativeScaffold?.cppOutputPath;
   const resolvedOutputPath = resolve(outputPath);
   return {
     schemaPath: resolve(schemaPath),
@@ -89,7 +91,10 @@ function resolvePaths(
     cppOutputPath,
     positional: options.positional ?? config?.positional,
     reactNativeScaffold: reactNativeScaffold
-      ? { ...reactNativeScaffold, cppOutputPath: cppOutputPath! }
+      ? {
+          ...reactNativeScaffold,
+          cppOutputPath: cppOutputPath ?? reactNativeScaffold.cppOutputPath,
+        }
       : undefined,
     hostEntries: config
       ? resolveHostEntries(config, options.configPath!, resolvedOutputPath)

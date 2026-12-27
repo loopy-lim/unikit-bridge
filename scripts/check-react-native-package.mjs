@@ -15,6 +15,21 @@ const requiredNativeFiles = [
   'native/cpp/UnikitJSIBridge.hpp',
   'native/cpp/unikit-codec.hpp',
   'native/ios/UnikitJSIModule.mm',
+  ...[
+    'src/bridge.rs',
+    'build.rs',
+    'src/commands.rs',
+    'src/schema.rs',
+    'build.sh',
+    'StaticFrames.hpp',
+    'UnikitBridge.podspec',
+    'ios/UnikitBridge.mm',
+    'android/CMakeLists.txt',
+    'android/build-rust-android.sh',
+    'android/exports.map',
+    'android/install.cpp',
+    'android/src/main/java/dev/unikit/bridge/UnikitBridgeModule.kt',
+  ].map((file) => `native/minimal/${file}`),
 ];
 
 const missingFromSource = requiredNativeFiles.filter(
@@ -31,11 +46,9 @@ if (!packPatterns.has('native/**/*') && !packPatterns.has('native')) {
 
 const temporaryDirectory = mkdtempSync(join(tmpdir(), 'unikit-react-native-pack-'));
 try {
-  execFileSync(
-    'bun',
-    ['pm', 'pack', '--cwd', packageRoot, '--destination', temporaryDirectory],
-    { stdio: 'pipe' },
-  );
+  execFileSync('bun', ['pm', 'pack', '--cwd', packageRoot, '--destination', temporaryDirectory], {
+    stdio: 'pipe',
+  });
 
   const archives = readdirSync(temporaryDirectory).filter((name) => name.endsWith('.tgz'));
   if (archives.length !== 1) {

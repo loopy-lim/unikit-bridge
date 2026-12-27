@@ -1,11 +1,7 @@
 fn build_frame_into_handler<I, O, F>(
-    input_schema: &Value,
-    output_schema: &Value,
-    definitions: &Value,
+    command: &Command,
     handler: &Arc<F>,
-    js_codec_supported: bool,
-    complex_codec_supported: bool,
-    strict_args: bool,
+    route: FrameRoute,
 ) -> Option<BinIntoHandler>
 where
     I: DeserializeOwned + 'static,
@@ -15,13 +11,12 @@ where
     // caller-buffer into-handler — postcard 코덱 명령에 더해 complex binary
     // 라우트 명령도 생성한다. complex 출력은 bounded writer로 caller 버퍼에
     // 직접 기록되고, 버퍼 부족은 기존 `DirectResponse::Buffered` 폴백(할당 경로)
-    // 으로 흘러간다. 와이어는 `frame_handler` complex 분기와 동일한 바이트다.
+    // 으로 흘러간다.
     // Tier 3 명령은 애초에 binary fast-path 가 없으므로 여전히 None.
-    let frame_into_handler: Option<BinIntoHandler> = if !js_codec_supported
-        && !complex_codec_supported
-    {
+    let frame_into_handler: Option<BinIntoHandler> = if matches!(route, FrameRoute::Json) {
         None
-    } else if js_codec_supported {
+    } else if matches!(route, FrameRoute::Postcard) {
+        let strict_args = command.function_args.is_some();
         let handler_into = handler.clone();
         Some(Arc::new(move |payload: &[u8], target: &mut [u8]| {
             if payload.len() < 2 {
@@ -68,13 +63,11 @@ where
             Ok(DirectResponse::Buffered(response))
         }))
     } else {
-        // complex binary 라우트 — 입력 디코드/출력 인코딩은 frame_handler 의
-        // complex 분기와 같은 스키마 같은 와이어. 스키마 IR 을 빌드 시점에 1회
-        // 컴파일해 캡처한다(트랙 A). 출력만 bounded writer로 caller 버퍼에
-        // 직접 기록한다. 트랙 B: 직결 안전 IR 은 serde 로 바로 구동해 Value
-        // 트리 왕복을 건너뛴다(게이트 미달은 Value 경로 유지).
-        let (input_codec, output_codec) =
-            CompiledComplex::pair(input_schema, output_schema, definitions);
+        let (input_codec, output_codec) = CompiledComplex::pair(
+            &command.input_schema,
+            &command.output_schema,
+            &command.definitions,
+        );
         let direct = input_codec.serde_direct() && output_codec.serde_direct();
         let handler_into = handler.clone();
         Some(Arc::new(move |payload: &[u8], target: &mut [u8]| {
