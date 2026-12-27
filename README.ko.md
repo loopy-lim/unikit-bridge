@@ -50,7 +50,7 @@ import { greet } from './generated/index.js';
 console.log(await greet('World'));
 ```
 
-Rustra 0.17부터 새 React Native 프로젝트에는 최소형 브릿지를 기본으로 생성합니다. [프로필 선택 및 롤백](docs/migrations/0.16-to-0.17.md)을 참고하세요.
+Rustra 0.17부터 새 React Native 프로젝트에는 최소형 브릿지를 기본으로 생성합니다. [프로필 선택 및 롤백](docs/migrations/0.16-to-0.17.ko.md)을 참고하세요.
 
 기존 앱은 `rustra add --dry-run`으로 변경 내역을 확인한 뒤 `rustra add`를 실행한다. 생성된 진입점이 호스트를 선택한다. [설치·재연결·React 조회](docs/getting-started.ko.md#기존-앱과-일반-함수)에는 `@unikit-bridge/rustra` 0.16.0과 Rust 크레이트 0.13.1 이상이 필요하다.
 

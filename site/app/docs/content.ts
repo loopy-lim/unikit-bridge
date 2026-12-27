@@ -54,6 +54,7 @@ const groups = [
       'migration-guide',
       'versioning-policy',
       'migrations/package-consolidation',
+      'migrations/0.16-to-0.17',
       'migrations/0.11-to-0.12',
       'migrations/post-0.9-frame-and-audit',
       'migrations/0.5-to-0.6',
