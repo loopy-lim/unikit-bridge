@@ -382,8 +382,19 @@
 }
 .copy-code {
   margin-left: auto;
-  min-height: 28px;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
 }
+.demo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-top: .75rem;
+  font-size: .875rem;
+}
+.demo-actions .copy-code { color: var(--family-text); }
 @media (max-width: 900px) {
   .block-row {
     grid-template-columns: 1fr;

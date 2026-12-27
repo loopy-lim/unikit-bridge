@@ -1,3 +1,16 @@
+main a.play-next {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  font-size: .9rem;
+  font-weight: 650;
+  color: #2449df;
+  text-underline-offset: .25rem;
+}
+.dark main a.play-next { color: #a3baff; }
+main a.play-next:is(:hover, :focus-visible) { text-decoration: underline; }
+main a.play-next:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .play-art {
   --accent-ink: #3056f5;
   --guide-ink: #495777;

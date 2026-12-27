@@ -82,12 +82,12 @@ function Code({ text, language = 'typescript' }: { text: string; language?: 'rus
   );
 }
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, label }: { text: string; label?: string }) {
   const [status, setStatus] = useState('');
   return (
     <button
       className="copy-code"
-      aria-label="명령어 복사"
+      aria-label={label ?? '명령어 복사'}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -97,7 +97,7 @@ function CopyButton({ text }: { text: string }) {
         }
       }}
     >
-      <span role="status">{status}</span>
+      <span role="status">{status || label}</span>
       {status === '복사됨' ? <Check /> : <Copy />}
     </button>
   );
@@ -224,42 +224,15 @@ console.log(value); // ${a + b}`;
                 </div>
               </div>
             </div>
+            <div className="demo-actions">
+              <a href="#start" className="play-next">{host.name} 시작하기 <ArrowRight aria-hidden /></a>
+              <CopyButton key={client} text={client} label="호출 코드 복사" />
+            </div>
           </div>
         </section>
-        <section className="wrap block-row" id="why">
-          <div>
-            <h2>타입을 두 번 쓰지 마세요.</h2>
-            <Pipeline
-              label="타입 생성 과정"
-              stages={[
-                { icon: Braces, label: 'Rust' },
-                { icon: Workflow, label: 'rustra codegen' },
-                { icon: FileCode, label: 'TypeScript' },
-              ]}
-            />
-            <a href="/docs/architecture">
-              코드 생성과 명령 실행 비교하기 <ArrowRight />
-            </a>
-            <a href="/docs/compatibility-contract">
-              CI에서 스키마 호환성 검사하기 <ArrowRight />
-            </a>
-          </div>
-          <div className="compare">
-            <h3>직접 연결한 Tauri 호출</h3>
-            <Code
-              text={`type Output = { value: number };
-const result = await invoke<Output>(
-  'add_numbers', { input: { a: 42, b: 58 } }
-);`}
-            />
-            <h3>rustra로 생성한 클라이언트</h3>
-            <Code text="const result = await addNumbers({ a: 42, b: 58 });" />
-          </div>
-        </section>
-        <Benchmarks data={benchmarks} />
-        <section className="wrap block-row" id="start">
+        <section className="wrap block-row" id="start" tabIndex={-1} aria-labelledby="start-title">
           <div id="install">
-            <h2>어디에서 호출할까요?</h2>
+            <h2 id="start-title">어디에서 호출할까요?</h2>
             <div className="tree" role="group" aria-label="설치할 플랫폼">
               <strong>Rust core</strong>
               <div>
@@ -288,6 +261,37 @@ const result = await invoke<Output>(
             </a>
           </div>
         </section>
+        <section className="wrap block-row" id="why">
+          <div>
+            <h2>타입을 두 번 쓰지 마세요.</h2>
+            <Pipeline
+              label="타입 생성 과정"
+              stages={[
+                { icon: Braces, label: 'Rust' },
+                { icon: Workflow, label: 'rustra codegen' },
+                { icon: FileCode, label: 'TypeScript' },
+              ]}
+            />
+            <a href="/docs/architecture">
+              코드 생성과 명령 실행 비교하기 <ArrowRight />
+            </a>
+            <a href="/docs/compatibility-contract">
+              CI에서 스키마 호환성 검사하기 <ArrowRight />
+            </a>
+          </div>
+          <div className="compare">
+            <h3>직접 연결한 Tauri 호출</h3>
+            <Code
+              text={`type Output = { value: number };
+const result = await invoke<Output>(
+  'add_numbers', { input: { a: ${a}, b: ${b} } }
+);`}
+            />
+            <h3>rustra로 생성한 클라이언트</h3>
+            <Code text={`const result = await addNumbers({ a: ${a}, b: ${b} });`} />
+          </div>
+        </section>
+        <Benchmarks data={benchmarks} />
       </main>
       <footer>
         <div className="wrap topbar">

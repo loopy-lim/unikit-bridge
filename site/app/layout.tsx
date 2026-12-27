@@ -23,7 +23,11 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var s=localStorage.getItem("rustra-color-scheme");if(s==="dark"){d.classList.add("dark");}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){
+  var scheme;
+  try { scheme = localStorage.getItem('rustra-color-scheme'); } catch {}
+  document.documentElement.classList.toggle('dark', scheme === 'dark' || (scheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches));
+})();`;
 
 export const metadata: Metadata = {
   title: "rustra",
