@@ -13,7 +13,7 @@ English | [한국어](learn.ko.md)
 [Set up another host](README.md#choose-your-path)
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.16.0 init my-project --setup
+bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
 cd my-project
 ```
 
