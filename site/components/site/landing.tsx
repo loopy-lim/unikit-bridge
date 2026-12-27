@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import {
   CirclePlay,
+  MousePointerClick,
+  CodeXml,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -27,6 +29,7 @@ import { ThemeToggle } from './site-theme';
 import { BridgeArt } from './bridge-art';
 import './landing.css';
 import './family.css';
+import './playground.css';
 
 hljs.registerLanguage('rust', rust);
 hljs.registerLanguage('typescript', typescript);
@@ -152,18 +155,19 @@ console.log(value); // ${a + b}`;
           </div>
           <button
             type="button"
-            className="family-art"
+            className="family-art play-art"
             onClick={() => setA((value) => (value === 42 ? 17 : 42))}
             aria-label={`덧셈 예제 바꾸기: ${a} 더하기 ${b}는 ${a + b}`}
           >
             <BridgeArt a={a} b={b} />
+            <span className="art-hint" aria-hidden><MousePointerClick />덧셈 예제 바꾸기</span>
           </button>
         </section>
         <section id="demo" className="family-demo">
           <div>
             <h2>여러 환경에서 같은 함수 호출하기</h2>
             <p>호스트와 숫자를 바꿔 호출 코드와 예상 결과를 확인하세요.</p>
-            <div className="editor">
+            <div className="editor playground">
               <div className="host-switch" role="group" aria-label="TypeScript 실행 환경">
                 {hosts.map((item) => (
                   <button key={item.entry} aria-pressed={item === host} onClick={() => setHost(item)}>
@@ -201,18 +205,18 @@ console.log(value); // ${a + b}`;
                 <output aria-label="예상 반환값">{a + b}</output>
               </div>
               <div className="panes">
-                <div>
-                  <div className="file">
-                    <b>Rs</b> lib.rs
+                <div className="play-source">
+                  <div className="play-file site-mono">
+                    <CodeXml size={18} aria-hidden /> lib.rs
                   </div>
                   <Code language="rust" text={rustCode} />
                 </div>
                 <span className="transfer">
                   <ArrowRight />
                 </span>
-                <div>
-                  <div className="file">
-                    <b>TS</b> app.ts <span>{host.transport}</span>
+                <div className="client-pane">
+                  <div className="file site-mono">
+                    <FileCode size={18} aria-hidden /> app.ts <span>{host.transport}</span>
                   </div>
                   <div key={host.entry} className="client">
                     <Code text={client} />
