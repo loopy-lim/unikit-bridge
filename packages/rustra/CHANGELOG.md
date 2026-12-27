@@ -1,5 +1,27 @@
 # @unikit-bridge/rustra
 
+## 0.16.0
+
+### Minor Changes
+
+- d1b01e9: Regenerate with the updated CLI and runtime to call `addNumbers.batch(inputs)` alongside `addNumbers(input)`. Results preserve input order. Static React Native commands use one typed JSI batch when available. With an updated native adapter and Rust core, batches of 2–256 matching scalar commands use one Rust dispatch after a capability check. Inputs are encoded before dispatch and the first handler error stops execution without retrying earlier entries.
+
+  Ordinary concurrent calls also batch automatically on supported Bun FFI, React Native JSI and Tauri hosts. Each call keeps its own result or error. Rebuild the native host for support. Older hosts keep individual dispatch, and failed batches are never replayed.
+
+  New Node projects reuse one Rust process across calls. Idle NDJSON connections without codecs no longer keep scripts alive. Active polling subscriptions still require unsubscribe or `unikit.dispose()`. New `serve` hosts advertise `autoBatch: "settled-v1"`. Small concurrent Node calls now share a Rust request while keeping independent results and errors. Calls with cancellation signals or timeouts travel separately. Older hosts keep their existing protocol. JSON transports can receive optional invocation options as a third argument. When the Rust host advertises `batch: "invoke-v1"`, `invokeBatch` sends ordinary commands in a single request; older hosts keep per-entry dispatch.
+
+- 425055e: Import commands from the generated entry point across Node, Bun, React Native and Tauri. `rustra add` previews integration into existing apps. New scaffolds register plain Rust functions annotated with `#[unikit::export]` and require `unikit-bridge` and `unikit-bridge-macros` 0.13.1 or later in the 0.13 line. Publish both crates before distributing these templates.
+
+  `rustra dev` rebuilds before publishing client changes, repairs missing generated files, and reconnects compatible Node and Bun debug runtimes without replaying calls. Restart after contract changes and rebuild native apps as before.
+
+  React's `useUnikit` shares and caches only explicitly marked `#[unikit::export(query)]` reads. Other commands run on `execute()`.
+
+- d156aa9: Add `withResident` for scoped handle cleanup and forward optional wire batches on Node and Bun JSON transports. Reduce copying for fragmented Node responses and encode fixed-width boolean and float collections in contiguous buffers.
+
+### Patch Changes
+
+- 9aa21ef: Prevent overlapping Bun event drains when subscribers join during a poll. Ignore Kache incremental build artifacts when a Cargo target directory also contains development sources.
+
 ## 0.15.0
 
 ### Minor Changes
