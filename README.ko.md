@@ -52,7 +52,7 @@ console.log(await greet('World'));
 
 Rustra 0.17부터 새 React Native 프로젝트에는 최소형 브릿지를 기본으로 생성합니다. [프로필 선택 및 롤백](docs/migrations/0.16-to-0.17.ko.md)을 참고하세요.
 
-기존 앱은 `rustra add --dry-run`으로 변경 내역을 확인한 뒤 `rustra add`를 실행한다. 생성된 진입점이 호스트를 선택한다. [설치·재연결·React 조회](docs/getting-started.ko.md#기존-앱과-일반-함수)에는 `@unikit-bridge/rustra` 0.16.0과 Rust 크레이트 0.13.1 이상이 필요하다.
+기존 앱은 `rustra add --dry-run`으로 변경 내역을 확인한 뒤 `rustra add`를 실행한다. 생성된 진입점이 호스트를 선택한다. [설치·재연결·React 조회](docs/getting-started.ko.md#기존-앱과-일반-함수)에는 `@unikit-bridge/rustra` 0.17.0과 Rust 크레이트 0.13.1 이상이 필요하다.
 
 `PackageBuilder::function`은 매크로 없이 0~12개 위치 인자 함수를 등록한다 —
 래퍼 구조체도 `#[bridge_type]`도 필요 없다. async 핸들러나 상태 주입이
@@ -110,8 +110,8 @@ unikit의 선택: **RPC 표면 전체(정의→코드젠→와이어→검증)�
 Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령으로 프로젝트 생성부터 첫 호출까지 실행한다:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.16.0 init my-project --setup
-# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.16.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
+# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
 ```
 
 `--setup`은 클라이언트 생성, 의존성 설치, Rust 빌드, 스캐폴드의 `echo` 데모 실행을
@@ -148,9 +148,9 @@ Node, Bun FFI, Tauri, React Native에서 `Promise.all()`처럼 작은 요청을 
 ```
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.16.0 codegen --config unikit.json   # 모든 표면 렌더링
-bunx --bun @unikit-bridge/rustra@0.16.0 dev --config unikit.json       # Rust 감시 + 재생성
-bunx --bun @unikit-bridge/rustra@0.16.0 generate --config unikit.json --check   # CI 동기화 게이트
+bunx --bun @unikit-bridge/rustra@0.17.0 codegen --config unikit.json   # 모든 표면 렌더링
+bunx --bun @unikit-bridge/rustra@0.17.0 dev --config unikit.json       # Rust 감시 + 재생성
+bunx --bun @unikit-bridge/rustra@0.17.0 generate --config unikit.json --check   # CI 동기화 게이트
 ```
 
 → 전체 워크스루: [시작하기 가이드](docs/getting-started.ko.md)
@@ -170,7 +170,7 @@ schemars = { version = "0.8", features = ["derive"] }
 [패키지 통합](docs/migrations/package-consolidation.ko.md)을 참고한다.
 
 ```bash
-bun add @unikit-bridge/rustra@0.16.0
+bun add @unikit-bridge/rustra@0.17.0
 # 어댑터 import: @unikit-bridge/rustra/node, /bun, /tauri, /react-native 등
 ```
 
