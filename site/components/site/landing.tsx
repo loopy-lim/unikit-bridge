@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  ArrowDown,
+  CirclePlay,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -22,8 +22,11 @@ import hljs from 'highlight.js/lib/core';
 import rust from 'highlight.js/lib/languages/rust';
 import typescript from 'highlight.js/lib/languages/typescript';
 import { SiteBrand } from './brand';
+import { FamilyHeader } from './family-header';
 import { ThemeToggle } from './site-theme';
+import { BridgeArt } from './bridge-art';
 import './landing.css';
+import './family.css';
 
 hljs.registerLanguage('rust', rust);
 hljs.registerLanguage('typescript', typescript);
@@ -67,13 +70,7 @@ pub fn add_numbers(
     })
 }`;
 
-function Code({
-  text,
-  language = 'typescript',
-}: {
-  text: string;
-  language?: 'rust' | 'typescript';
-}) {
+function Code({ text, language = 'typescript' }: { text: string; language?: 'rust' | 'typescript' }) {
   const html = hljs.highlight(text, { language }).value;
   return (
     <pre className="site-mono">
@@ -103,19 +100,6 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function Signal() {
-  return (
-    <svg className="signal" viewBox="0 0 500 360" preserveAspectRatio="none" aria-hidden="true">
-      {Array.from({ length: 29 }, (_, i) => (
-        <path
-          key={i}
-          d={`M-10 ${30 + i * 9} C180 ${-100 + i * 16} 220 ${440 - i * 10} 500 ${235 + i * 3}`}
-        />
-      ))}
-    </svg>
-  );
-}
-
 export function LandingPage({ benchmarks }: { benchmarks: BenchmarkSummary }) {
   const [host, setHost] = useState(hosts[0]);
   const [a, setA] = useState(42);
@@ -131,48 +115,58 @@ console.log(value); // ${a + b}`;
 
   return (
     <div className="landing">
-      <header>
-        <div className="wrap topbar">
-          <SiteBrand />
-          <nav aria-label="주요 메뉴">
-            <a href="#why">동작 원리</a>
-            <a href="#start">시작하기</a>
-            <a href="#benchmarks">성능</a>
-            <a href="/docs">문서</a>
-            <a href={github}>
-              GitHub <ArrowUpRight />
+      <FamilyHeader
+        brand={<SiteBrand />}
+        links={[
+          { href: '#demo', label: '호출 미리보기' },
+          { href: '#start', label: '시작하기' },
+          { href: '#why', label: '동작 원리' },
+          { href: '#benchmarks', label: '성능' },
+          { href: '/docs', label: '문서' },
+        ]}
+        github={github}
+      >
+        <ThemeToggle />
+      </FamilyHeader>
+      <main id="main-content" tabIndex={-1}>
+        <section className="family-hero">
+          <div className="family-copy">
+            <a href="https://unikit.ll3.kr/" className="family-source site-mono">
+              <Terminal aria-hidden /> UniKit <span>Rust · TypeScript</span>
             </a>
-            <ThemeToggle />
-          </nav>
-        </div>
-      </header>
-      <main>
-        <section className="intro">
-          <Signal />
-          <Signal />
-          <div className="wrap">
-            <h1 lang="en">
-              Write Rust once.
-              <br />
-              <em>Call it from TypeScript.</em>
+            <h1>
+              Rust 함수를<em>TypeScript에서.</em>
             </h1>
-            <p>rustra는 Rust 함수에서 타입 안전한 TypeScript 클라이언트를 생성합니다.</p>
-            <div className="actions">
-              <a className="primary" href="#start">
-                시작하기 <ArrowDown />
+            <p>
+              Rust 함수에 맞는 클라이언트를 생성하세요. 앱마다 타입과 호출 코드를 다시 쓸 필요가 없습니다.
+            </p>
+            <div className="family-actions">
+              <a href="#start">
+                시작하기 <ArrowRight aria-hidden />
               </a>
-              <a href="/docs">
-                호출 실습 <ArrowRight />
+              <a href="#demo">
+                <CirclePlay aria-hidden />
+                호출 미리보기
               </a>
             </div>
+          </div>
+          <button
+            type="button"
+            className="family-art"
+            onClick={() => setA((value) => (value === 42 ? 17 : 42))}
+            aria-label={`덧셈 예제 바꾸기: ${a} 더하기 ${b}는 ${a + b}`}
+          >
+            <BridgeArt a={a} b={b} />
+          </button>
+        </section>
+        <section id="demo" className="family-demo">
+          <div>
+            <h2>여러 환경에서 같은 함수 호출하기</h2>
+            <p>호스트와 숫자를 바꿔 호출 코드와 예상 결과를 확인하세요.</p>
             <div className="editor">
               <div className="host-switch" role="group" aria-label="TypeScript 실행 환경">
                 {hosts.map((item) => (
-                  <button
-                    key={item.entry}
-                    aria-pressed={item === host}
-                    onClick={() => setHost(item)}
-                  >
+                  <button key={item.entry} aria-pressed={item === host} onClick={() => setHost(item)}>
                     <item.icon aria-hidden size={16} />
                     {item.name}
                   </button>
@@ -254,7 +248,7 @@ const result = await invoke<Output>(
   'add_numbers', { input: { a: 42, b: 58 } }
 );`}
             />
-            <h3>Rustra로 생성한 클라이언트</h3>
+            <h3>rustra로 생성한 클라이언트</h3>
             <Code text="const result = await addNumbers({ a: 42, b: 58 });" />
           </div>
         </section>
@@ -266,11 +260,7 @@ const result = await invoke<Output>(
               <strong>Rust core</strong>
               <div>
                 {hosts.map((item) => (
-                  <button
-                    key={item.entry}
-                    aria-pressed={item === host}
-                    onClick={() => setHost(item)}
-                  >
+                  <button key={item.entry} aria-pressed={item === host} onClick={() => setHost(item)}>
                     <item.icon aria-hidden size={16} />
                     {item.name}
                     <span>{item.transport}</span>
