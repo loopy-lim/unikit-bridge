@@ -26,10 +26,11 @@ export function tier2Outcome<T>(
   codec: FrameCodec<unknown, unknown>,
   frame: ArrayBuffer | ArrayBufferView,
   command: string,
+  exactLength = false,
 ): { ok: true; value: T } | { ok: false; error: Error } {
   let response: ReturnType<FrameCodec<unknown, unknown>['decode']>;
   try {
-    response = codec.decode(frame);
+    response = exactLength ? codec.decode(frame, true) : codec.decode(frame);
   } catch (err) {
     // 이미 구조화된 에러(코덱이 직접 던진 UnikitCommandError 계열)는 코드를
     // 보존한다 — invoke.malformed 로 덮어쓰면 기존 error.code 분기가 깨진다.

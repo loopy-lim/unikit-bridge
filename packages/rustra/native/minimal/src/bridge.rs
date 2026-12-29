@@ -10,22 +10,52 @@ const LIMIT: usize = if cfg!(feature = "chunks") {
     128
 };
 
-fn error_frame(error: Error) -> Vec<u8> {
-    let mut frame = vec![0; 128];
+fn error_frame(output: &mut Vec<u8>, error: Error) {
+    let mut frame = [0; 128];
     let Ok(body) = postcard::to_slice(&error, &mut frame[10..]) else {
-        return error_frame(TOO_LARGE);
+        return error_frame(output, TOO_LARGE);
     };
     let len = body.len() as u16;
     frame[8..10].copy_from_slice(&len.to_le_bytes());
-    frame.truncate(10 + usize::from(len));
-    frame
+    output.extend_from_slice(&frame[..10 + usize::from(len)]);
+}
+
+#[cfg(feature = "chunks")]
+struct Bounded<'a> {
+    output: &'a mut Vec<u8>,
+    end: usize,
+}
+
+#[cfg(feature = "chunks")]
+impl postcard::ser_flavors::Flavor for Bounded<'_> {
+    type Output = ();
+
+    fn try_push(&mut self, byte: u8) -> postcard::Result<()> {
+        if self.output.len() == self.end {
+            return Err(postcard::Error::SerializeBufferFull);
+        }
+        self.output.push(byte);
+        Ok(())
+    }
+
+    fn try_extend(&mut self, bytes: &[u8]) -> postcard::Result<()> {
+        if bytes.len() > self.end - self.output.len() {
+            return Err(postcard::Error::SerializeBufferFull);
+        }
+        self.output.extend_from_slice(bytes);
+        Ok(())
+    }
+
+    fn finalize(self) -> postcard::Result<()> {
+        Ok(())
+    }
 }
 
 macro_rules! commands {
     ($($(#[cfg($cfg:meta)])? fn $name:ident($($arg:ident: $ty:ty),*) -> $out:ty $body:block)*) => {
         $($(#[cfg($cfg)])? fn $name($($arg: $ty),*) -> Result<$out, Error> $body)*
 
-        fn dispatch(input: &[u8]) -> Result<Vec<u8>, Error> {
+        fn dispatch(input: &[u8], output: &mut Vec<u8>) -> Result<(), Error> {
             let [lo, hi, args @ ..] = input else { return Err(INVALID) };
             let id = u16::from_le_bytes([*lo, *hi]);
             mod ids { include!(concat!(env!("OUT_DIR"), "/ids.rs")); }
@@ -34,18 +64,22 @@ macro_rules! commands {
                     .map_err(|_| INVALID)?;
                 if !tail.is_empty() { return Err(INVALID); }
                 let value = $name($($arg),*)?;
-                let mut frame = vec![0; 128];
-                frame[0] = 1;
-                let len = match postcard::to_slice(&value, &mut frame[8..]) {
-                    Ok(body) => body.len(),
-                    Err(postcard::Error::SerializeBufferFull) if LIMIT > 128 => {
-                        frame.resize(LIMIT, 0);
-                        postcard::to_slice(&value, &mut frame[8..]).map_err(|_| TOO_LARGE)?.len()
-                    }
-                    Err(_) => return Err(TOO_LARGE),
-                };
-                frame.truncate(8 + len);
-                return Ok(frame);
+                #[cfg(not(feature = "chunks"))]
+                {
+                    let mut frame = [0; LIMIT];
+                    frame[0] = 1;
+                    let len = postcard::to_slice(&value, &mut frame[8..]).map_err(|_| TOO_LARGE)?.len();
+                    output.extend_from_slice(&frame[..8 + len]);
+                }
+                #[cfg(feature = "chunks")]
+                {
+                    let end = output.len() + LIMIT;
+                    output.reserve((args.len() + 8).min(LIMIT));
+                    output.extend_from_slice(&1u64.to_le_bytes());
+                    postcard::serialize_with_flavor(&value, Bounded { output, end })
+                        .map_err(|_| TOO_LARGE)?;
+                }
+                return Ok(());
             })*
             Err(("command.not_found", "Unknown command"))
         }
@@ -53,18 +87,30 @@ macro_rules! commands {
 }
 include!("commands.rs");
 
-fn invoke(input: &[u8]) -> Vec<u8> {
-    match std::panic::catch_unwind(|| dispatch(input)) {
-        Ok(result) => result.unwrap_or_else(error_frame),
-        Err(payload) => {
-            if let Err(nested) =
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| drop(payload)))
-            {
-                std::mem::forget(nested);
-            }
-            error_frame(("internal", "Rust handler panicked"))
-        }
+unsafe fn append(output: &mut Vec<u8>, data: *const u8, len: usize) {
+    if len > LIMIT {
+        return error_frame(output, TOO_LARGE);
     }
+    if data.is_null() || len == 0 {
+        return error_frame(output, INVALID);
+    }
+    let input = unsafe { std::slice::from_raw_parts(data, len) };
+    let start = output.len();
+    let error =
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| dispatch(input, output))) {
+            Ok(Ok(())) => return,
+            Ok(Err(error)) => error,
+            Err(payload) => {
+                if let Err(nested) =
+                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| drop(payload)))
+                {
+                    std::mem::forget(nested);
+                }
+                ("internal", "Rust handler panicked")
+            }
+        };
+    output.truncate(start);
+    error_frame(output, error);
 }
 
 #[repr(C)]
@@ -85,13 +131,29 @@ impl From<Vec<u8>> for Frame {
 /// `data` must remain readable and immutable for `len` bytes until return.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn unikit_static_invoke(data: *const u8, len: usize) -> Frame {
-    if len > LIMIT {
-        return error_frame(TOO_LARGE).into();
+    let mut output = Vec::new();
+    unsafe { append(&mut output, data, len) };
+    output.into()
+}
+
+#[unsafe(no_mangle)]
+pub(super) unsafe extern "C" fn unikit_static_invoke_batch(
+    frames: *mut Frame,
+    count: usize,
+) -> Frame {
+    if frames.is_null() || !(1..=64).contains(&count) {
+        return Frame {
+            data: std::ptr::null_mut(),
+            len: 0,
+        };
     }
-    if data.is_null() || len == 0 {
-        return error_frame(INVALID).into();
+    let mut output = Vec::with_capacity(count * 16);
+    for frame in unsafe { std::slice::from_raw_parts_mut(frames, count) } {
+        let start = output.len();
+        unsafe { append(&mut output, frame.data, frame.len) };
+        frame.len = output.len() - start;
     }
-    invoke(unsafe { std::slice::from_raw_parts(data, len) }).into()
+    output.into()
 }
 
 /// # Safety

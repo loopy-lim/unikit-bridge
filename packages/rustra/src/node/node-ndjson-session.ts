@@ -1,17 +1,67 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { parseUnikitErrorString, UnikitCommandError } from '../types/index.js';
 import type { LoopResponseFrame } from './node-loop-contract.js';
+import { tier2Outcome } from '../types/frame-engine-contract.js';
+import {
+  encodeFrameGroup,
+  encodeMixedRequest,
+  mixedFrameReader,
+  type MixedOptions,
+  type MixedRequest,
+} from './node-mixed-frames.js';
 
 const MAX_GROUP = 256;
+const SLOT_MASK = 2048 - 1;
 const MAX_SMALL_FRAME = 256;
 const SURROGATE_OR_LARGE_EXPONENT = /\\u[dD]|\d[eE]\+?\d{2}/;
 
 type Call = {
   id: number;
   command: string;
-  resolve: (frame: LoopResponseFrame) => void;
-  reject: (error: UnikitCommandError) => void;
+  resolve: (value: unknown) => void;
+  envelope: boolean;
+  group?: Call[];
+  reject: (error: Error) => void;
+  codec?: MixedRequest['codec'];
 };
+
+class PendingCalls {
+  private readonly slots: (Call | undefined)[] = [];
+  private readonly overflow = new Map<number, Call>();
+  size = 0;
+
+  add(call: Call) {
+    const slot = call.id & SLOT_MASK;
+    if (this.slots[slot]) this.overflow.set(call.id, call);
+    else this.slots[slot] = call;
+    this.size++;
+  }
+
+  take(id: number) {
+    const slot = id & SLOT_MASK;
+    let call = this.slots[slot];
+    if (call?.id === id) this.slots[slot] = undefined;
+    else {
+      call = this.overflow.get(id);
+      if (!call) return;
+      this.overflow.delete(id);
+    }
+    this.size--;
+    return call;
+  }
+
+  rejectAll(error: Error) {
+    function reject(first: Call) {
+      if (first.group) for (const call of first.group) call.reject(error);
+      else first.reject(error);
+    }
+    for (const call of this.slots) if (call) reject(call);
+    for (const call of this.overflow.values()) reject(call);
+    this.slots.length = 0;
+    this.overflow.clear();
+    this.size = 0;
+  }
+}
 
 function setLoopReference(proc: ChildProcessWithoutNullStreams, action: 'ref' | 'unref') {
   proc[action]();
@@ -26,7 +76,7 @@ function settle(call: Call, frame: LoopResponseFrame) {
     call.reject(
       new UnikitCommandError('invoke.malformed', 'Runtime response is missing a boolean ok field'),
     );
-  } else if (frame.ok) call.resolve(frame);
+  } else if (frame.ok) call.resolve(call.envelope ? frame : frame.result);
   else if (frame.error == null || typeof frame.error === 'string')
     call.reject(parseUnikitErrorString(frame.error ?? 'invoke failed'));
   else
@@ -63,34 +113,73 @@ function settleBatch(calls: Call[], frame: LoopResponseFrame) {
   }
 }
 
-export function createNdjsonSession(proc: ChildProcessWithoutNullStreams, managed: boolean) {
-  const pending = new Map<number, [Call, ...Call[]]>();
+export function createNdjsonSession(
+  proc: ChildProcessWithoutNullStreams,
+  managed: boolean,
+  options?: MixedOptions,
+) {
+  const pending = new PendingCalls();
   let autoBatch = false;
+  let verified = false;
+  let maxLineBytes = Infinity;
+  let mixed: MixedOptions | undefined;
+  let consecutiveSingles = 0;
+  const scratch: Uint8Array[] = [];
   let idle = false;
-  let queued: { calls: [Call, ...Call[]]; lines: [string, ...string[]] } | undefined;
+  let queued: { calls: [Call, ...Call[]]; lines: string[]; frames: MixedRequest[] } | undefined;
+  const readFrame = mixedFrameReader((id, body) => {
+    const call = pending.take(id);
+    if (!call?.codec) {
+      if (call) pending.add(call);
+      throw new UnikitCommandError('invoke.malformed', 'Unexpected Node frame id');
+    }
+    const length = body[4]! | (body[5]! << 8) | (body[6]! << 16) | (body[7]! << 24);
+    if (
+      body[0] !== 1 ||
+      body[1] ||
+      body[2] ||
+      body[3] ||
+      body.length === 8 ||
+      (length !== 0 && length !== body.length - 8)
+    ) {
+      call.reject(new UnikitCommandError('invoke.malformed', 'Invalid Node frame header'));
+      releaseIfIdle();
+      return;
+    }
+    const outcome = tier2Outcome(call.codec, body, call.command, true);
+    if (outcome.ok) call.resolve(outcome.value);
+    else call.reject(outcome.error);
+    releaseIfIdle();
+  });
 
   function releaseIfIdle() {
-    if (managed && !queued && pending.size === 0) {
+    if (managed && !idle && !queued && pending.size === 0) {
       setLoopReference(proc, 'unref');
       idle = true;
     }
   }
 
-  function send(calls: [Call, ...Call[]], line: string) {
-    const id = calls[0].id;
-    pending.set(id, calls);
+  function send(calls: [Call, ...Call[]], payload: string | Buffer) {
+    if (typeof payload === 'string') {
+      const first = calls[0];
+      if (calls.length > 1) first.group = calls;
+      pending.add(first);
+    } else for (const call of calls) pending.add(call);
     const failed = (error: unknown) => {
-      if (!error || !pending.delete(id)) return;
+      if (!error) return;
       const failure = new UnikitCommandError(
         'transport.error',
         `write failed: ${error instanceof Error ? error.message : 'unknown error'}`,
         true,
       );
-      for (const call of calls) call.reject(failure);
+      for (const call of calls) {
+        pending.take(call.id);
+        call.reject(failure);
+      }
       releaseIfIdle();
     };
     try {
-      proc.stdin.write(`${line}\n`, failed);
+      proc.stdin.write(typeof payload === 'string' ? `${payload}\n` : payload, failed);
     } catch (error) {
       failed(error);
     }
@@ -98,12 +187,15 @@ export function createNdjsonSession(proc: ChildProcessWithoutNullStreams, manage
 
   function flush() {
     if (!queued) return;
-    const { calls, lines } = queued;
+    const { calls, lines, frames } = queued;
     queued = undefined;
+    if (mixed)
+      consecutiveSingles = calls.length === 1 && !pending.size ? consecutiveSingles + 1 : 0;
+    if (frames.length) return send(calls, encodeFrameGroup(frames, scratch));
     send(
       calls,
       calls.length === 1
-        ? lines[0]
+        ? lines[0]!
         : `{"id":${calls[0].id},"command":"__unikit_batch_settled","args":[${lines.join(',')}]}`,
     );
   }
@@ -112,27 +204,50 @@ export function createNdjsonSession(proc: ChildProcessWithoutNullStreams, manage
     get inFlight() {
       return pending.size + (queued ? 1 : 0);
     },
-    write(id: number, command: string, line: string, allowBatch: boolean) {
-      return new Promise<LoopResponseFrame>((resolve, reject) => {
+    encode(id: number, command: string, args: unknown) {
+      if (!mixed || consecutiveSingles >= 2) return;
+      return encodeMixedRequest(mixed, id, command, args, scratch);
+    },
+    get maxLineBytes() {
+      return maxLineBytes;
+    },
+    readFrame,
+    write(
+      id: number,
+      command: string,
+      payload: string | MixedRequest,
+      allowBatch: boolean,
+      envelope: boolean,
+    ) {
+      return new Promise<unknown>((resolve, reject) => {
         if (idle) {
           setLoopReference(proc, 'ref');
           idle = false;
         }
-        const call = { id, command, resolve, reject };
+        const binary = typeof payload !== 'string';
+        const call = {
+          id,
+          command,
+          resolve,
+          reject,
+          envelope,
+          codec: binary ? payload.codec : undefined,
+        };
         if (
           autoBatch &&
           allowBatch &&
           !command.startsWith('__') &&
-          line.length <= MAX_SMALL_FRAME &&
-          !SURROGATE_OR_LARGE_EXPONENT.test(line)
+          (binary
+            ? payload.bytes.length <= MAX_SMALL_FRAME
+            : payload.length <= MAX_SMALL_FRAME && !SURROGATE_OR_LARGE_EXPONENT.test(payload))
         ) {
+          if (queued && binary !== Boolean(queued.frames.length)) flush();
           if (!queued) {
-            queued = { calls: [call], lines: [line] };
+            queued = { calls: [call], lines: [], frames: [] };
             queueMicrotask(flush);
-            return;
-          }
-          queued.calls.push(call);
-          queued.lines.push(line);
+          } else queued.calls.push(call);
+          if (binary) queued.frames.push(payload);
+          else queued.lines.push(payload);
           if (queued.calls.length === MAX_GROUP) flush();
           return;
         }
@@ -141,26 +256,46 @@ export function createNdjsonSession(proc: ChildProcessWithoutNullStreams, manage
           proc.stdin.cork();
           queueMicrotask(() => proc.stdin.uncork());
         }
-        send([call], line);
+        send([call], binary ? encodeFrameGroup([payload], scratch) : payload);
       });
     },
     accept(frame: LoopResponseFrame) {
-      const calls = pending.get(frame.id);
-      if (!calls) return false;
-      pending.delete(frame.id);
-      const first = calls[0];
-      if (managed && first.command === '__unikit_capabilities' && frame.ok === true)
-        autoBatch = (frame.result as { autoBatch?: unknown } | null)?.autoBatch === 'settled-v1';
-      if (calls.length === 1) settle(first, frame);
-      else settleBatch(calls, frame);
+      const first = pending.take(frame.id);
+      if (!first) return false;
+      if (managed && first.command === '__unikit_contract') {
+        verified =
+          !!options?.contractHash && frame.ok === true && frame.result === options.contractHash;
+        if (!verified) mixed = undefined;
+      }
+      if (managed && first.command === '__unikit_capabilities' && frame.ok === true) {
+        const capabilities = frame.result as {
+          autoBatch?: unknown;
+          frame?: unknown;
+          maxLineBytes?: unknown;
+        } | null;
+        const limit = capabilities?.maxLineBytes;
+        maxLineBytes =
+          typeof limit === 'number' && Number.isSafeInteger(limit) && limit > 0
+            ? limit
+            : capabilities?.frame === 'mixed-v1'
+              ? 16 * 1024 * 1024
+              : Infinity;
+        autoBatch =
+          capabilities?.autoBatch === 'settled-v1' &&
+          maxLineBytes >= MAX_GROUP * (3 * MAX_SMALL_FRAME + 1) + 128;
+        mixed = verified && capabilities?.frame === 'mixed-v1' ? options : undefined;
+        consecutiveSingles = 0;
+      }
+      if (first.group) settleBatch(first.group, frame);
+      else settle(first, frame);
       releaseIfIdle();
       return first.command === '__hello' && frame.ok === true;
     },
     rejectAll(error: UnikitCommandError) {
+      idle = true;
       if (queued) for (const call of queued.calls) call.reject(error);
       queued = undefined;
-      for (const calls of pending.values()) for (const call of calls) call.reject(error);
-      pending.clear();
+      pending.rejectAll(error);
     },
   };
 }

@@ -10,15 +10,15 @@
     "deploy": "bun x wrangler@latest deploy"
   },
   "dependencies": {
-    "@unikit-bridge/ui": "^0.6.0",
+    "@unikit-bridge/ui": "^0.8.0",
     "github-slugger": "^2.0.0",
-    "highlight.js": "^11.12.0",
-    "lucide-react": "^1.88.0",
-    "markdown-it": "^15.0.3",
-    "next": "16.5.0",
+    "highlight.js": "^11.13.0",
+    "lucide-react": "^1.94.0",
+    "markdown-it": "^15.2.0",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-hook-form": "~7.93.0"
+    "react-hook-form": "~7.94.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -26,7 +26,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "serve": "^14.2.4",
     "tailwindcss": "^4.3.5",
     "typescript": "^7"

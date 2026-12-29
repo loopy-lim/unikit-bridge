@@ -149,7 +149,10 @@ export type FrameCodec<I, O> = {
    * `buf` 는 소유 ArrayBuffer 또는 재사용 버퍼의 뷰다 — 디코드 동안에만
    * 유효하다(호스트가 재사용하는 caller-buffer 뷰일 수 있음).
    */
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: O; error?: UnikitError };
+  decode(
+    buf: ArrayBuffer | ArrayBufferView,
+    exactLength?: boolean,
+  ): { ok: boolean; result?: O; error?: UnikitError };
 };
 
 export { createComplexCodec } from './complex-codec.js';

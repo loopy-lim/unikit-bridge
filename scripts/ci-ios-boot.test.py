@@ -1,10 +1,11 @@
+import io
 import os
 import runpy
 import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import ANY, call, patch
 
 
 helper = runpy.run_path(str(Path(__file__).with_name('ci-ios-boot.py')))
@@ -13,19 +14,6 @@ stalled_migration = helper['stalled_migration']
 DEVICE = 'B076110A-F435-4846-A560-BBB0FB201503'
 MIGRATION = b'Status=2, isTerminal=NO\nWaiting on Data Migration\nReason:Running plugin com.apple.addressbook.migrator (AddressBookLegacy.migrator)\n'
 LOCATION = b'Status=2, isTerminal=NO, Elapsed=02:58.\n\tWaiting on Data Migration\n\t\tReason:Running plugin com.apple.locationd.migrator (CoreLocationMigrator.migrator)\n\t\tMigration Elapsed:02:53 seconds\n'
-SUCCESS = (b'Finished\n', None)
-
-
-def timeout(seconds, output):
-    return subprocess.TimeoutExpired('bootstatus', seconds, output=output)
-
-
-def monitor(*responses):
-    process = MagicMock(returncode=0)
-    process.__enter__.return_value = process
-    process.communicate.side_effect = responses
-    process.poll.return_value = None if isinstance(responses[-1], subprocess.TimeoutExpired) else 0
-    return process
 
 
 class BootTests(unittest.TestCase):
@@ -38,27 +26,20 @@ class BootTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.simctl = ['xcrun', 'simctl', '--set', str(devices)]
-        self.ready = call([*self.simctl, 'bootstatus', DEVICE, '-b'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        for name in ('Popen', 'run'):
-            mock = patch('subprocess.' + name)
-            setattr(self, 'start' if name == 'Popen' else 'shutdown', mock.start())
-            self.addCleanup(mock.stop)
+        self.ready = call([*self.simctl, 'bootstatus', DEVICE, '-b'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+        self.shutdown = call([*self.simctl, 'shutdown', DEVICE], check=True, timeout=30)
+        self.diagnostic = call(
+            [*self.simctl, 'spawn', DEVICE, 'log', 'show', '--last', '1m',
+             '--style', 'compact', '--predicate', ANY],
+            stdout=ANY, stderr=subprocess.DEVNULL, check=True, timeout=10,
+        )
+        self.stall = subprocess.TimeoutExpired('bootstatus', 300, output=MIGRATION * 12)
+        self.success = subprocess.CompletedProcess('bootstatus', 0, stdout=b'Finished\n')
 
     def test_recover(self):
-        for migration in (MIGRATION, LOCATION):
-            with self.subTest(migration=migration):
-                self.start.reset_mock()
-                self.shutdown.reset_mock()
-                first = monitor(timeout(180, migration * 12))
-                second = monitor(SUCCESS)
-                self.start.side_effect = [first, second]
-                boot(DEVICE)
-                self.assertEqual(self.start.call_args_list, [self.ready, self.ready])
-                first.communicate.assert_called_once_with(timeout=180)
-                first.kill.assert_called_once_with()
-                self.shutdown.assert_called_once_with([*self.simctl, 'shutdown', DEVICE], check=True, timeout=30)
-                second.communicate.assert_called_once_with(timeout=300)
-                second.kill.assert_not_called()
+        with patch('subprocess.run', side_effect=[self.stall, OSError(), None, self.success]) as run:
+            boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, self.diagnostic, self.shutdown, self.ready])
 
     def test_migration_must_stay_on_the_same_plugin(self):
         self.assertFalse(stalled_migration(MIGRATION * 9 + LOCATION))
@@ -66,15 +47,87 @@ class BootTests(unittest.TestCase):
         self.assertFalse(stalled_migration(LOCATION * 10 + b'Status=4, isTerminal=NO\n'))
         self.assertFalse(stalled_migration(LOCATION * 10 + MIGRATION.split(b'Legacy')[0]))
         self.assertTrue(stalled_migration(LOCATION * 10 + LOCATION.split(b'CoreLocation')[0]))
+        self.assertTrue(stalled_migration(LOCATION * 10))
+
+    def test_diagnostic_prints_only_aggregate_counts(self):
+        def log_show(command, *, stdout, **kwargs):
+            stdout.write(b'SpringBoard[40:80] secret Domain=NSOSStatusErrorDomain Code=-25308\n')
+            stdout.write(b'contactsd[41:81] Domain=private Code=555\n')
+
+        with patch('subprocess.run', side_effect=log_show) as run, patch('sys.stdout', new=io.StringIO()) as output:
+            helper['report_boot_errors'](self.simctl, DEVICE)
+            self.assertEqual(run.call_args_list, [self.diagnostic])
+            self.assertIn("'SpringBoard': 1", output.getvalue())
+            self.assertIn('NSOSStatusErrorDomain:-25308', output.getvalue())
+            self.assertNotRegex(output.getvalue(), 'secret|private|555|40:80')
+
+    def test_diagnostic_discards_incomplete_final_line_at_sample_limit(self):
+        def log_show(command, *, stdout, **kwargs):
+            prefix = b'SpringBoard[1:2] Domain=NSOSStatusErrorDomain Code=-253'
+            stdout.write(b'contactsd[3:4] Domain=CNErrorDomain Code=12\n')
+            stdout.seek(2 * 1024 * 1024 - len(prefix) - 1)
+            stdout.write(b'\n' + prefix + b'08\n')
+
+        with patch('subprocess.run', side_effect=log_show), patch('sys.stdout', new=io.StringIO()) as output:
+            helper['report_boot_errors'](self.simctl, DEVICE)
+            self.assertIn('CNErrorDomain:12', output.getvalue())
+            self.assertIn("'SpringBoard': 0", output.getvalue())
+            self.assertNotIn('NSOSStatusErrorDomain', output.getvalue())
 
     def test_slow_system_app_start_finishes_without_restart(self):
-        process = monitor(timeout(180, b'Status=4, isTerminal=NO\nWaiting on System App\n'), SUCCESS)
-        self.start.return_value = process
-        boot(DEVICE)
-        self.assertEqual(self.start.call_args_list, [self.ready])
-        self.assertEqual(process.communicate.call_args_list, [call(timeout=180), call(timeout=120)])
-        process.kill.assert_not_called()
-        self.shutdown.assert_not_called()
+        def slow_boot(command, *, timeout, **kwargs):
+            if timeout < 265:
+                raise subprocess.TimeoutExpired(command, timeout, output=b'Status=4, isTerminal=NO\nWaiting on System App\n')
+            return self.success
+
+        with patch('subprocess.run', side_effect=slow_boot) as run:
+            boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready])
+
+    def test_late_system_app_transition_keeps_the_same_boot(self):
+        system_app = b'Status=4, isTerminal=NO, Elapsed=04:59.\n\tWaiting on System App\n'
+        late = subprocess.TimeoutExpired('bootstatus', 300, output=MIGRATION * 12 + system_app * 11)
+        follow = call([*self.simctl, 'bootstatus', DEVICE], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        with patch('subprocess.run', side_effect=[late, self.success]) as run:
+            boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, follow])
+        expired = subprocess.TimeoutExpired('bootstatus', 120, output=MIGRATION * 12)
+        with patch('subprocess.run', side_effect=[late, expired, None]) as run:
+            with self.assertRaises(SystemExit):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, follow, self.diagnostic])
+        with patch('subprocess.run', side_effect=[late, subprocess.CompletedProcess('bootstatus', 1, stdout=b'')]) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, follow])
+
+    def test_late_transition_with_partial_final_status(self):
+        ready = MIGRATION + b'Status=4, isTerminal=NO\nWaiting on System App\n' * 10
+        for tail in (b'Status=4, isTerminal=NO\n', b'Status=4, isTerminal=NO\n\tWaiting on Sy'):
+            late = subprocess.TimeoutExpired('bootstatus', 300, output=ready + tail)
+            with patch('subprocess.run', side_effect=[late, self.success]) as run:
+                boot(DEVICE)
+                self.assertEqual(run.call_count, 2)
+                self.assertEqual(run.call_args.args[0], [*self.simctl, 'bootstatus', DEVICE])
+        for tail in (b'Status=3,', b'Status=4, isTerminal=NO\nWaiting on Other Service'):
+            other = subprocess.TimeoutExpired('bootstatus', 300, output=ready + tail)
+            with patch('subprocess.run', side_effect=[other, None]) as run:
+                with self.assertRaises(SystemExit):
+                    boot(DEVICE)
+                self.assertEqual(run.call_args_list, [self.ready, self.diagnostic])
+
+    def test_no_extension_for_stuck_system_app_or_second_boot(self):
+        system_app = b'Status=4, isTerminal=NO\nWaiting on System App\n'
+        stuck = subprocess.TimeoutExpired('bootstatus', 300, output=MIGRATION + system_app * 90)
+        late = subprocess.TimeoutExpired('bootstatus', 300, output=MIGRATION + system_app * 11)
+        with patch('subprocess.run', side_effect=[stuck, None]) as run:
+            with self.assertRaises(SystemExit):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, self.diagnostic])
+        with patch('subprocess.run', side_effect=[self.stall, None, None, late, None]) as run:
+            with self.assertRaises(SystemExit):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, self.diagnostic, self.shutdown, self.ready, self.diagnostic])
 
     def test_partial_last_sample(self):
         partial = b'Status=2, isTerminal=NO\nWaiting on Data Migration\n'
@@ -85,28 +138,26 @@ class BootTests(unittest.TestCase):
             self.assertFalse(stalled_migration(MIGRATION * 12 + tail))
 
     def test_exhausted(self):
-        self.start.side_effect = [monitor(timeout(180, MIGRATION * 12)), monitor(timeout(300, LOCATION * 12))]
-        with self.assertRaises(SystemExit):
-            boot(DEVICE)
-        self.assertEqual(self.start.call_args_list, [self.ready, self.ready])
-        self.shutdown.assert_called_once()
+        with patch('subprocess.run', side_effect=[self.stall, None, None, self.stall, None]) as run:
+            with self.assertRaises(SystemExit):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, self.diagnostic, self.shutdown, self.ready, self.diagnostic])
 
     def test_other_timeout(self):
         for output in (None, MIGRATION, MIGRATION * 12 + b'Status=4,\nStatus=4,'):
-            self.start.return_value = monitor(timeout(180, output), timeout(120, output))
-            with self.assertRaises(SystemExit):
-                boot(DEVICE)
-            self.start.return_value.kill.assert_called_once_with()
-            self.shutdown.assert_not_called()
+            with patch('subprocess.run', side_effect=subprocess.TimeoutExpired('bootstatus', 300, output=output)) as run:
+                with self.assertRaises(SystemExit):
+                    boot(DEVICE)
+                self.assertEqual(run.call_args_list, [self.ready, self.diagnostic])
 
     def test_foreign_device(self):
-        with self.assertRaises(ValueError):
-            boot('booted')
-        with patch.dict(os.environ, UNIKIT_CI_SIM_SET='/other/devices'):
+        with patch('subprocess.run') as run:
             with self.assertRaises(ValueError):
-                boot(DEVICE)
-        self.start.assert_not_called()
-        self.shutdown.assert_not_called()
+                boot('booted')
+            with patch.dict(os.environ, UNIKIT_CI_SIM_SET='/other/devices'):
+                with self.assertRaises(ValueError):
+                    boot(DEVICE)
+            run.assert_not_called()
 
 
 if __name__ == '__main__':

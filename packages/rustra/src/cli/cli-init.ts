@@ -109,15 +109,22 @@ export async function runInit(args: string[]): Promise<void> {
   // 선택 이유 표시 — --host 로 감지를 바꿨다면 그 사실을 안내해 "왜 RN이 빠졌는지"를 남긴다.
   const hostNote = hostNoteFor(hostValue, hosts);
   console.log(`  Config host sections: ${hostSummary}${hostNote}`);
+  if (hosts.reactNative)
+    console.log(
+      `  React Native profile: ${hosts.fullReactNative ? 'full' : 'minimal (public, synchronous, 128-byte frames)'}`,
+    );
+  console.log('  Edit src/commands.rs. First call: await add(20, 22)');
   if (parsed.flags.has('setup')) {
     await runSetup([
       '--config',
       resolve(root, 'unikit.json'),
-      ...(hosts.reactNative ? [] : ['--run']),
+      ...(hosts.reactNative ? [] : ['--run', '--reuse']),
     ]);
     if (!hosts.reactNative) {
       console.log(`\n${resolve(root, 'src/index.ts')}:\n${files.appTs}`);
-      console.log(`Edit src/lib.rs, then run bun run start in ${root}.`);
+      console.log(
+        `Run bun run dev in ${root} to rebuild after edits, then bun run demo to call Rust.`,
+      );
     }
     return;
   }

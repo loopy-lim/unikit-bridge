@@ -1,10 +1,14 @@
 import os
+import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryFile
 from uuid import UUID
 
 
+BOOT_TIMEOUT = 300
 RECOVERABLE_MIGRATIONS = (
     b"Waiting on Data Migration Reason:Running plugin com.apple.addressbook.migrator (AddressBookLegacy.migrator)",
     b"Waiting on Data Migration Reason:Running plugin com.apple.locationd.migrator (CoreLocationMigrator.migrator)",
@@ -27,24 +31,60 @@ def stalled_migration(output):
     return False
 
 
-def wait_for_boot(command, *, allow_recovery):
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as monitor:
-        try:
-            output, _ = monitor.communicate(timeout=180 if allow_recovery else 300)
-        except subprocess.TimeoutExpired as error:
-            if not allow_recovery:
-                raise
-            if stalled_migration(error.output or b""):
-                sys.stderr.buffer.write(error.output[-4096:])
-                return False
-            output, _ = monitor.communicate(timeout=120)
-        finally:
-            if monitor.poll() is None:
-                monitor.kill()
-        sys.stdout.buffer.write(output)
-        if monitor.returncode:
-            raise subprocess.CalledProcessError(monitor.returncode, command)
-        return True
+def late_system_app(output):
+    samples = output.split(b"Status=")[1:]
+    message = b"Waiting on System App"
+    if samples and samples[-1].startswith(b"4,"):
+        pending = samples[-1].partition(b"\n")[2].strip()
+        if pending != message and message.startswith(pending):
+            samples.pop()
+    return bool(samples) and samples[-1].startswith(b"4,") and message in samples[-1] and any(
+        sample.startswith(b"2,") and b"Waiting on Data Migration" in sample
+        for sample in samples[-60:-1]
+    )
+
+
+def wait_for_boot(simctl, device, *, first):
+    command = [*simctl, "bootstatus", device]
+    try:
+        return subprocess.run(
+            [*command, "-b"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BOOT_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired as error:
+        if not first or not late_system_app(error.output or b""):
+            raise
+        print("smoke: migration just finished; waiting up to 120s for the system app", flush=True)
+        return subprocess.run(
+            command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120,
+        )
+
+
+def report_boot_errors(simctl, device):
+    processes = ("SpringBoard", "backboardd", "DataMigrator", "contactsd", "launchd_sim")
+    names = ' OR '.join(f'process == "{name}"' for name in processes)
+    predicate = f'({names}) AND (messageType == error OR messageType == fault)'
+    try:
+        with TemporaryFile() as log:
+            subprocess.run(
+                [*simctl, "spawn", device, "log", "show", "--last", "1m",
+                 "--style", "compact", "--predicate", predicate],
+                stdout=log, stderr=subprocess.DEVNULL, check=True, timeout=10,
+            )
+            log.seek(0)
+            limit = 2 * 1024 * 1024
+            data = log.read(limit + 1)
+            if len(data) > limit:
+                data = data[:data.rfind(b"\n", 0, limit) + 1]
+    except (OSError, subprocess.SubprocessError):
+        print("smoke: simulator boot diagnostics unavailable", flush=True)
+        return
+    counts = {name: data.count(name.encode() + b"[") for name in processes}
+    codes = re.findall(
+        rb"Domain=(NS(?:OSStatus|Cocoa|POSIX|Mach|URL|XPC|SQLite)ErrorDomain|CNErrorDomain) Code=(-?\d{1,12})\b",
+        data,
+    )
+    common = Counter(f"{domain.decode()}:{code.decode()}" for domain, code in codes)
+    print("smoke: simulator error sample:", counts, common.most_common(10), flush=True)
 
 
 def boot(device):
@@ -59,16 +99,24 @@ def boot(device):
     ):
         raise ValueError("Expected this job's isolated simulator")
     simctl = ["xcrun", "simctl", "--set", str(devices)]
-    command = [*simctl, "bootstatus", device, "-b"]
-    try:
-        if wait_for_boot(command, allow_recovery=True):
-            return
-        print("::warning::Data migration stalled; restarting the isolated simulator once", flush=True)
-        subprocess.run([*simctl, "shutdown", device], check=True, timeout=30)
-        wait_for_boot(command, allow_recovery=False)
-    except subprocess.TimeoutExpired as error:
-        sys.stderr.buffer.write((error.output or b"")[-4096:])
-        sys.exit("::error::Simulator boot or recovery timed out")
+    for attempt in range(2):
+        try:
+            result = wait_for_boot(simctl, device, first=attempt == 0)
+        except subprocess.TimeoutExpired as error:
+            output = error.output or b""
+            sys.stderr.buffer.write(output[-2048:])
+            report_boot_errors(simctl, device)
+            if attempt or error.timeout != BOOT_TIMEOUT or not stalled_migration(output):
+                sys.exit("::error::Simulator boot timed out")
+            print(
+                "::warning::Data migration stalled; restarting the isolated simulator once",
+                flush=True,
+            )
+            subprocess.run([*simctl, "shutdown", device], check=True, timeout=30)
+            continue
+        sys.stdout.buffer.write(result.stdout)
+        result.check_returncode()
+        return
 
 
 if __name__ == "__main__":

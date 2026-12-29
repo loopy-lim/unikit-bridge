@@ -46,19 +46,19 @@ bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
 # Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
 ```
 
-프로젝트 생성 → 클라이언트 생성 → 의존성 설치 → Rust 빌드 → `echo` 데모 호출까지
+프로젝트 생성 → 클라이언트 생성 → 의존성 설치 → Rust 빌드 → 데모 호출까지
 수행한다. 설치할 때 프로젝트의 `packageManager` 또는 lockfile을 따른다.
 스캐폴드는 Bun을 선택하고 `setup`, `start`, `doctor`, `codegen`, `codegen:check`,
 `dev`, `demo` 스크립트를 만든다.
 
-`my-project/src/lib.rs`를 수정한 뒤 다음 명령으로 첫 호출 흐름을 반복한다.
+0.17에서는 `my-project/src/lib.rs`의 `echo`, 이 체크아웃의 0.18 템플릿에서는 `my-project/src/commands.rs`의 `add`를 수정한 뒤 다음 명령으로 첫 호출 흐름을 반복한다.
 
 ```bash
 cd my-project
 bun run start
 ```
 
-`start`는 `rustra setup --config unikit.json --run`을 실행한다. `bun run setup`은
+`start`는 `rustra setup --config unikit.json --run`을 실행한다. 0.18의 Node/Bun 템플릿은 `--reuse`를 추가한다. Cargo로 증분 빌드하고 설치 입력과 생성 파일을 확인해 불필요한 설치와 생성을 건너뛴다. TS만 바꿨다면 `bun run demo`를 실행한다. `bun run setup`은
 같은 준비를 수행하되 `demo`를 실행하지 않는다. 실패하면 오류를 해결하고 출력된
 setup 명령으로 재시도한다. `init --force`는 스캐폴드 파일을 의도적으로 교체할 때만 사용한다.
 
@@ -76,6 +76,8 @@ Tauri는 등록 헬퍼와 앱에 추가할 코드를 출력한다. 네이티브 
 setup을 실행한 뒤 기존 플랫폼 명령으로 빌드·실행한다. 준비 완료는
 Simulator·실기기·WebView 런타임 검증을 뜻하지 않는다.
 
+기존 프로젝트에 적용할 변경점은 [0.17에서 업그레이드하기](migrations/0.17-to-0.18.ko.md)를 참고한다. 0.18에서 `rustra doctor`는 전송 방식, RN 프로필과 기본 프레임 한도를 표시한다. 신뢰하는 프로젝트에서만 `rustra doctor --probe`를 실행한다. 이 옵션은 Node 디버그 바이너리를 직접 실행해 계약 해시와 Frame·자동 배치 지원 여부를 확인한다. 실행 중인 앱이나 릴리스 바이너리의 검증은 아니다.
+
 ### 기존 앱과 일반 함수
 
 이 기능을 쓰려면 `@unikit-bridge/rustra` 0.17.0과 `unikit-bridge`·`unikit-bridge-macros` 0.13.1을 함께 사용한다.
@@ -88,7 +90,9 @@ rustra dev
 
 `package.json`이 있는 곳에서 실행한다. `add`는 Node, Bun, React Native/Expo, Tauri를 감지한다. 모호할 때만 `--host`로 선택한다. 파일과 설치 작업을 확인한 뒤 승인한다. 비대화형 승인은 `--yes`, 설치와 빌드를 `rustra setup`으로 미루려면 `--skip-setup`을 쓴다. 앱 진입점과 기존 `dev` 스크립트는 유지하고 `unikit:setup`, `unikit:dev`를 추가한다. Tauri는 출력된 등록 절차를 마치고, React Native는 네이티브 준비 후 앱을 다시 빌드한다.
 
-`add`는 `unikit/src/lib.rs`에 아래 예제를 만든다. `init`으로 시작했다면 `src/lib.rs`에 추가한다.
+0.18의 첫 호출은 `await add(20, 22)`다. 수정할 파일은 `add`에서 `unikit/src/commands.rs`, `init`에서 `src/commands.rs`다. [RN minimal](extending/react-native-setup.ko.md)은 `exports!` 안에 동기 함수를 추가하고 네이티브 앱을 다시 빌드한다. 이 프로필은 다음 `query` 예제를 지원하지 않는다.
+
+나머지 호스트에서 `add`는 `unikit/src/lib.rs`에 아래 조회 예제도 만든다. `init`으로 시작했다면 `src/lib.rs`에 추가한다.
 
 ```rust
 #[unikit::export(query)]
@@ -122,7 +126,7 @@ bun run try:node
 # Bun FFI를 쓰려면: bun run try:bun
 ```
 
-완료하면 독립 예제 폴더를 출력한다. 그 폴더의 `src/lib.rs`를 수정한 뒤 `bun run start`로
+완료하면 독립 예제 폴더를 출력한다. 그 폴더의 `src/commands.rs`를 수정한 뒤 `bun run start`로
 생성·설치·빌드·호출을 반복한다. 현재 체크아웃의 패키지를 사용하고 기존 프로젝트를
 보존한다. 이 검사는 registry 발행 여부를 검증하지 않는다.
 

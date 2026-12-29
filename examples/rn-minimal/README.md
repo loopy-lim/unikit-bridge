@@ -41,4 +41,10 @@ Android checks the uncompressed `libunikit_bridge.so` in the APK per ABI. iOS su
 
 Edit `[features]` in `rust/Cargo.toml`. Add `text` to `default = []` for `echoText`, or `chunks` for `echoChunk` and a 65,568-byte frame limit. To test recovery and transfer integrity, set `default = ["chunks", "panic-probe"]` and rebuild with `bun run android` or `bun run ios`. The example checks addition immediately after an intentional panic and compares every byte of 1 MiB + 17 bytes over 17 round trips. Remove the example-only `panic-probe` before shipping.
 
-`forEachChunk` processes an in-memory `Uint8Array` sequentially, yielding to the JS event loop between slices of up to 64 KiB. This does not bound the memory used by the original input. For files or video, prefer streaming directly in Rust and passing handles and progress to JS. [Usage](../../docs/extending/react-native-setup.md)
+`forEachChunk` passes sequential views of up to 64 KiB. After `frameBudgetMs` (default 4 ms), it waits for the next animation frame or a timer if animation frames are unavailable. Set `frameBudgetMs: 0` to yield between every slice. `signal` can cancel a pending yield, but cannot interrupt an active consumer. The budget does not limit the duration of one slice or memory held by the input. For files or video, stream in Rust and pass handles and progress to JS. [Usage](../../docs/extending/react-native-setup.md)
+
+## JS probe
+
+Tap **Run JS probe** after the checks pass in a release build. Each row warms up once, then measures 32 groups of 32 additions (sequential or concurrent), or one echo per group at each size with `chunks` enabled. The probe reports group latency, maximum zero-delay timer wait and total frame bytes and native calls across those groups. The timer includes scheduling delays; it is not a dropped-frame count. Repeat on the same device without a debugger.
+
+Concurrent calls should show 32 batch crossings rather than 1,024 singles on a rebuilt minimal bridge. Older native modules without `invokeFrameBatch` keep using single calls. The generated JS and Rust contract hashes must still match.

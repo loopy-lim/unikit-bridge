@@ -19,6 +19,7 @@
 import { fileURLToPath } from 'node:url';
 import { createNodeBootstrap } from '@unikit-bridge/rustra/node';
 import { GENERATED_CONTRACT_HASH } from './contract.js';
+import { frameRegistry } from './frame-registry.js';
 
 export * from './commands.js';
 
@@ -33,6 +34,8 @@ export const unikit = createNodeBootstrap({
   ],
   args: ["serve"],
   persistent: true,
+  frameCodecs: frameRegistry,
+  frameInputs: new Map<string, string[] | Record<string, string>>([["deleteItem",{"id":"string"}]]),
   contractHash: GENERATED_CONTRACT_HASH,
   contractVerification: 'strict',
 });

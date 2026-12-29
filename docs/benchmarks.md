@@ -4,6 +4,28 @@ English | [한국어](./benchmarks.ko.md)
 
 Compare Unikit and Nitro on the same React Native addition workload in the [Android emulator](#android-hermes-release-single-calls-and-batches-of-32) and [iOS Simulator](#ios-simulator-hermes-release-single-calls-and-batches-of-32). Each table separates sequential calls, individual calls grouped with `Promise.all`, and native batches. Do not compare absolute times across devices or environments.
 
+## Measure a fresh 0.18 scaffold
+
+Run `bun run bench:scaffold` at the repository root with Bun, Node and Rust installed. It creates two local projects, builds release artifacts and verifies the Node wire separately. It compares Frame negotiation with NDJSON on the same Node binary and measures Bun FFI separately. Five rounds rotate the run order. Each scenario checks every result, discards ten warmups and records the first 100 samples. For `add`, the `steady` field covers the next 1,000 samples separately. The JSON receipt under `target/onboarding-receipts/` includes first call with module import, p50/p95/p99 for groups of 1, 10, 100 and 1,000 calls, sampled client RSS and artifact sizes. The 1 MiB echo is sixteen sequential 64 KiB strings on every path, not one frame.
+
+Use `node scripts/quick-start.mjs --host node --measure` after building for setup and edit timings. `bun run test:onboarding:watch --host node` also checks idle resource use, TS-only changes, Rust rebuilds and recovery. Substitute `bun` for `node` to exercise FFI. These runs use checkout sources, not a registry installation or a phone.
+
+### Local 0.18 candidate results
+
+On Linux x86_64, Ryzen 9 9950X and Node 26.13.0, a verified group of ten `add` requests used 123 bytes with Frame and 446 bytes with NDJSON, excluding replies and negotiation. The table shows wall time per group in microseconds: the median of five round percentiles, with the lowest and highest round in brackets. Each group completed before the next started. The two clients used the same release binary with automatic batching enabled.
+
+| `add` group | Samples   | Percentile |      NDJSON only, µs |         Adaptive, µs |
+| ----------: | :-------- | :--------- | -------------------: | -------------------: |
+|           1 | First 100 | p50        |      9.1 [8.6, 10.3] |       9.6 [9.4, 9.8] |
+|           1 | Steady    | p50        |       7.0 [6.8, 8.8] |       7.2 [6.9, 7.8] |
+|          10 | First 100 | p50        |    17.7 [17.3, 27.4] |    22.3 [20.3, 23.3] |
+|          10 | Steady    | p50        |    15.7 [15.3, 18.2] |    12.2 [12.1, 12.5] |
+|         100 | Steady    | p50        |   91.6 [85.4, 103.4] |    47.2 [45.5, 48.5] |
+|       1,000 | First 100 | p95        | 692.0 [671.8, 962.4] | 462.3 [415.3, 562.4] |
+|       1,000 | Steady    | p95        | 689.8 [654.9, 888.4] | 479.4 [428.2, 638.7] |
+
+Repeated single calls used NDJSON on both paths. Their timings overlapped. The adaptive client took longer in the first 100 groups of ten, but less time in steady state. At 1,000 calls its p95 was lower in both windows. A separate CPU profile and GC trace identified field checks, decoding and pressure from tracking pending calls. The client now tracks up to 2,048 requests in indexed slots and sends collisions to a map. The wire check verifies both the switch to NDJSON and the return to Frame. These results do not predict React Native performance.
+
 ## Node.js batch throughput
 
 Node 26.13.0 sent 32,768 checked echoes to the same Rust Release process on Linux x86_64. Each row shows median total time across seven rounds with rotating order, 64 warm-up calls per path and checks for values and order.
