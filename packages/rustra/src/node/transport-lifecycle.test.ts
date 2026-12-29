@@ -29,6 +29,23 @@ void processTest(
     }
   },
 );
+
+void processTest(
+  'unserializable NDJSON input does not leave a pending request on drain',
+  async () => {
+    const transport = createNodeLoopTransport({
+      command: process.execPath,
+      args: ['-e', 'process.stdin.resume()'],
+    });
+    try {
+      await assert.rejects(async () => transport.invoke('echo', { value: 1n }), TypeError);
+      await transport.drain!(10);
+    } finally {
+      transport.dispose();
+    }
+  },
+);
+
 const adapterUrl = new URL('./index.js', import.meta.url).href;
 
 void processTest('a missing loop runtime rejects without crashing the host process', () => {

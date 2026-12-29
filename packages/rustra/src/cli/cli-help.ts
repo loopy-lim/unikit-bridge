@@ -13,13 +13,19 @@ export function printHelp(command?: string): void {
   }
   if (command === 'init') {
     console.log(
-      'Usage: rustra init <dir> [--host <name>] [--setup] [--force]\n\nOptions:\n  --host <name>    node (default), bun, or react-native\n  --setup          Generate, install and build; run the Node/Bun first-call demo\n  --force          Overwrite existing scaffold files\n  --help, -h       Show this help message\n\nQuick start:\n  rustra init my-project --setup\n  rustra init my-project --host bun --setup',
+      'Usage: rustra init <dir> [--host <name>] [--setup] [--force]\n\nOptions:\n  --host <name>    node (default), bun, or react-native\n  --rn-profile     minimal (default) or full for react-native\n  --setup          Generate, install and build; run the Node/Bun first-call demo\n  --force          Overwrite existing scaffold files\n  --help, -h       Show this help message\n\nQuick start:\n  rustra init my-project --setup\n  rustra init my-project --host bun --setup',
+    );
+    return;
+  }
+  if (command === 'add') {
+    console.log(
+      'Usage: rustra add [--host node|bun|react-native|tauri] [--rn-profile minimal|full] [--dry-run | --yes] [--skip-setup]\n\nPreview changes to an existing app. Confirm interactively or pass --yes to create the Rust crate and run setup. --skip-setup writes the scaffold without installing dependencies or building.',
     );
     return;
   }
   if (command === 'setup') {
     console.log(
-      'Usage: rustra setup [--config <path>] [--run] [--skip-install]\n\nGenerate the contract, install JavaScript dependencies and build Rust in order.\nRun the same command after edits or a failed attempt.\n\nOptions:\n  --config <path>  unikit.json path (default: ./unikit.json)\n  --run            Run the package.json demo script after building (Node/Bun)\n  --skip-install   Use already installed dependencies\n  --help, -h       Show this help message\n\nNative apps receive host preparation commands; setup does not launch an app.',
+      'Usage: rustra setup [--config <path>] [--run] [--skip-install] [--reuse]\n\nGenerate the contract, install JavaScript dependencies and build Rust in order.\nRun the same command after edits or a failed attempt.\n\nOptions:\n  --config <path>  unikit.json path (default: ./unikit.json)\n  --run            Run the package.json demo script after building (Node/Bun)\n  --skip-install   Use already installed dependencies\n  --reuse          With --run, reuse unchanged dependencies and generated files for Node/Bun scaffolds\n  --help, -h       Show this help message\n\nNative apps receive host preparation commands; setup does not launch an app.',
     );
     return;
   }
@@ -31,7 +37,7 @@ export function printHelp(command?: string): void {
   }
   if (command === 'doctor') {
     console.log(
-      'Usage: rustra doctor [--config <path>] [--format text|json] [--strict]\n\nOptions:\n  --config <path>  Doctor config\n  --format <fmt>   text (default) or json\n  --strict         Treat warnings as failures\n  --help, -h       Show this help message',
+      'Usage: rustra doctor [--config <path>] [--format text|json] [--strict] [--probe]\n\nOptions:\n  --config <path>  Doctor config\n  --probe          Execute the trusted Node debug binary to verify its contract and capabilities\n  --format <fmt>   text (default) or json\n  --strict         Treat warnings as failures\n  --help, -h       Show this help message',
     );
     return;
   }
@@ -43,7 +49,7 @@ export function printHelp(command?: string): void {
   }
   if (command === 'dev') {
     console.log(
-      'Usage: rustra dev [--config <path>] [--backend <dir>] [--app <dir>] [--inspect]\n\nOptions:\n  --config <path>  unikit.json path\n  --backend <dir>  Rust backend directory\n  --app <dir>      App directory containing generated/\n  --inspect        Print devtools instrumentation guidance\n  --help, -h       Show this help message',
+      'Usage: rustra dev [--config <path>] [--backend <dir>] [--app <dir>] [--inspect]\n\nOptions:\n  --config <path>  Defaults to ./unikit.json when present unless --backend or --app is set\n  --backend <dir>  Rust backend directory\n  --app <dir>      App directory containing generated/\n  --inspect        Print devtools instrumentation guidance\n  --help, -h       Show this help message',
     );
     return;
   }
@@ -55,9 +61,10 @@ Usage:
   rustra generate --watch --schema <path> --output <dir>
   rustra codegen --config <path> [--check] [--format text|json]
   rustra init <dir> [--host <name>] [--setup] [--force]
-  rustra setup [--config <path>] [--run] [--skip-install]
+  rustra add [--host <name>] [--dry-run | --yes] [--skip-setup]
+  rustra setup [--config <path>] [--run] [--skip-install] [--reuse]
   rustra diff --old <schema.v1.json> --new <schema.json> [--format json]
-  rustra doctor [--config <path>] [--format text|json] [--strict]
+  rustra doctor [--config <path>] [--format text|json] [--strict] [--probe]
   rustra inspect <file>
   rustra dev [--config <path>] [--backend <dir>] [--app <dir>] [--inspect]
 

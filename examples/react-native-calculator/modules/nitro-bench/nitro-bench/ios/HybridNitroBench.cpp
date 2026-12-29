@@ -13,6 +13,18 @@ AddResult HybridNitroBench::benchAdd(const AddPayload& value) {
   return AddResult(value.a + value.b);
 }
 
+std::vector<AddResult> HybridNitroBench::benchAddBatch(const std::vector<AddPayload>& values) {
+  std::vector<AddResult> results;
+  results.reserve(values.size());
+  for (const auto& value : values) results.push_back(benchAdd(value));
+  return results;
+}
+
+std::shared_ptr<Promise<std::vector<AddResult>>> HybridNitroBench::benchAddBatchAsync(
+    const std::vector<AddPayload>& values) {
+  return Promise<std::vector<AddResult>>::resolved(benchAddBatch(values));
+}
+
 StringPayload HybridNitroBench::echoString(const StringPayload& value) {
   return value;
 }

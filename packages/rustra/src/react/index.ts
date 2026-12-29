@@ -24,10 +24,11 @@
 export { UnikitProvider, useUnikitEngine } from './context.js';
 export type { UnikitProviderProps } from './context.js';
 
-export { useCommand } from './useCommand.js';
+export { useCommand, useUnikit } from './useCommand.js';
 export type {
   UseCommandOptions,
   UseCommandResult,
+  UseUnikitResult,
   CommandFn,
   VoidCommandFn,
 } from './useCommand.js';

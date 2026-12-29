@@ -1,14 +1,27 @@
 "use client";
 
 import { UnikitThemeProvider, Button, useUnikitTheme } from "@unikit-bridge/ui";
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
 
 const COLOR_SCHEME_STORAGE_KEY = "rustra-color-scheme";
 
+function InitialScheme() {
+  const { setColorScheme } = useUnikitTheme();
+  useLayoutEffect(() => {
+    if (document.documentElement.classList.contains("dark")) setColorScheme("dark");
+  }, [setColorScheme]);
+  return null;
+}
+
 export function SiteThemeProvider({ children }: { children: ReactNode }) {
+  const [storageKey, setStorageKey] = useState<string>();
+  useEffect(() => setStorageKey(COLOR_SCHEME_STORAGE_KEY), []);
   return (
-    <UnikitThemeProvider storageKey={COLOR_SCHEME_STORAGE_KEY}>{children}</UnikitThemeProvider>
+    <UnikitThemeProvider storageKey={storageKey}>
+      {!storageKey && <InitialScheme />}
+      {children}
+    </UnikitThemeProvider>
   );
 }
 

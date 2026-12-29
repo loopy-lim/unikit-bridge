@@ -10,6 +10,9 @@ const TOOL_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const SECTIONS = ['rustDeclarations', 'packageExports', 'packageAssets', 'tsDeclarations'];
 export function collectSurface(root = process.cwd()) {
   const typescript = collectTypeScript(root);
+  return { ...collectRustSurface(root), ...typescript };
+}
+export function collectRustSurface(root) {
   const result = spawnSync(
     'cargo',
     [
@@ -27,7 +30,7 @@ export function collectSurface(root = process.cwd()) {
   );
   if (result.error || result.status !== 0)
     throw new Error(`Rust API collector failed: ${result.error?.message ?? result.stderr}`);
-  return { rustDeclarations: JSON.parse(result.stdout), ...typescript };
+  return { rustDeclarations: JSON.parse(result.stdout) };
 }
 export function serializeSurface(surface) {
   return (

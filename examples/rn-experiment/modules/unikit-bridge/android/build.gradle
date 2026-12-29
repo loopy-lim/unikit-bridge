@@ -59,6 +59,7 @@ tasks.register("buildRustAndroid") {
   inputs.property("profile", gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") } ? "release" : "debug")
   inputs.file("build-rust-android.sh")
   inputs.property("abis", rustAbis)
+  inputs.property("keepBuiltins", providers.environmentVariable("UNIKIT_KEEP_BUILTINS").orElse("0"))
   outputs.files(rustAbis.collect { new File(rustLibsDir, "$it/libunikit_rn_experiment.a") })
   outputs.cacheIf { true }
   doLast {

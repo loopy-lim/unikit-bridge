@@ -1,4 +1,5 @@
 import { cppPropertyNames } from './generate-cpp-properties.js';
+import { appendScalarBatchCodecs } from './generate-cpp-scalar-batch.js';
 import { collectPostcardFields } from './generate-postcard-graph.js';
 import type { PostcardField } from './generate-postcard-ir.js';
 import type { CppCommandSets } from './generate-cpp-output-types.js';
@@ -86,6 +87,7 @@ export function appendCppBufferDispatch(lines: string[], sets: CppCommandSets): 
     `}`,
     ``,
   );
+  appendScalarBatchCodecs(lines, sets);
   appendRawDispatch(lines, rawCommands);
   lines.push(
     `Value decode_raw_bound(Runtime& rt, const BoundCodecContext& context, uint64_t slot) {`,

@@ -45,6 +45,11 @@ export async function main(): Promise<void> {
     await runInit(rest);
     return;
   }
+  if (command === 'add') {
+    const { runAdd } = await import('./cli-add.js');
+    await runAdd(rest);
+    return;
+  }
   if (command === 'setup') {
     await runSetup(rest);
     return;

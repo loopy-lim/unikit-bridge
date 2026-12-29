@@ -21,7 +21,7 @@ function runSmoke(
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'unikit-ios-smoke-'));
   const calls = join(dir, 'calls.jsonl');
-  const simulatorRoot = join(dir, 'simulator-data');
+  const simulatorRoot = join(dir, deviceId === queueDevice ? 'devices' : 'simulator-data');
   mkdirSync(simulatorRoot);
   const yaml = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   const step = yaml.match(
@@ -34,6 +34,10 @@ function runSmoke(
   writeFileSync(
     join(dir, 'scripts/ci-ios-runtime-smoke.sh'),
     readFileSync(join(root, 'scripts/ci-ios-runtime-smoke.sh')),
+  );
+  writeFileSync(
+    join(dir, 'scripts/ci-ios-boot.py'),
+    readFileSync(join(root, 'scripts/ci-ios-boot.py')),
   );
   if (crashHelper) {
     writeFileSync(
@@ -69,7 +73,8 @@ if (a[1] === '--set') a.splice(1, 2);
 if (a[1] === 'list') {
   if (a.includes('-j')) console.log(JSON.stringify({ devices: { runtime: [
     { name: 'iPhone test', udid: 'test-sim-id', isAvailable: true, state: 'Shutdown' },
-    { name: 'git-tester-157', udid: 'private-id', isAvailable: true, state: 'Shutdown' }
+    { name: 'git-tester-157', udid: 'private-id', isAvailable: true, state: 'Shutdown' },
+    { name: 'unikit-rn-ios', udid: '${queueDevice}', isAvailable: true, state: 'Shutdown' }
   ] } }));
   else console.log('    iPhone test (test-sim-id) (Shutdown)');
 }
@@ -77,7 +82,19 @@ if (a[1] === 'getenv') {
   if (process.env.SMOKE_NATIVE_PREP_FAILURE === 'getenv') process.exit(31);
   console.log(process.env.SMOKE_SIMULATOR_ROOT);
 }
+if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(6);
 if (a[1] === 'install' && scenario === 'install-failure') process.exit(7);
+if (a[1] === 'install' && scenario.startsWith('icon-')) {
+  const first = !fs.existsSync(simFile('attempted'));
+  fs.writeFileSync(simFile('attempted'), '1');
+  if (first || scenario === 'icon-persistent') {
+    const domain = scenario === 'icon-other-domain' ? 'NSCocoaErrorDomain' : 'IXErrorDomain';
+    const suffix = scenario === 'icon-foreign' ? '.other' : '';
+    console.error('Underlying error (domain=' + domain + ', code=2):');
+    console.error('\\tFailed to set icon resources promise for com.alt-shifted.react-native-calculator' + suffix);
+    process.exit(2);
+  }
+}
 if (a[1] === 'launch') {
   if (scenario === 'launch-failure') process.exit(8);
   const stdout = a.find(value => value.startsWith('--stdout='));
@@ -94,7 +111,7 @@ if (a[1] === 'spawn' && a.includes('log') && a.includes('show')) {
   if (scenario === 'log-failure') process.exit(9);
   const predicate = a[a.indexOf('--predicate') + 1];
   const ownPidOnly = !a.includes('--process') && predicate.includes('processIdentifier == 4242');
-  if (['success', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
+  if (['success', 'icon-transient', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
   if (['failure', 'both'].includes(scenario)) console.log('__UNIKIT_SMOKE_FAIL__');
   // Apple's log selectors are OR-combined unless the PID is in the same predicate.
   if (scenario === 'foreign-ok' && !ownPidOnly) console.log('__UNIKIT_SMOKE_OK__ another process');
@@ -194,6 +211,48 @@ console.log('4242 501 S reactnativecalculator');
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+const queueDevice = 'B076110A-F435-4846-A560-BBB0FB201503';
+
+test('queue smoke requires a successful isolated boot before installation', () => {
+  const result = runSmoke('success', { deviceId: queueDevice });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(result.calls.find((a) => a.includes('bootstatus')), [
+    'simctl', '--set', result.simulatorRoot, 'bootstatus', queueDevice, '-b',
+  ]);
+  const failure = runSmoke('boot-failure', { deviceId: queueDevice });
+  assert.notEqual(failure.status, 0);
+  assert.ok(!failure.calls.some((a) => a.includes('shutdown') || a.includes('install')));
+});
+
+test('only the queue device retries its own icon promise failure, once, before launch', () => {
+  const recovered = runSmoke('icon-transient', { deviceId: queueDevice });
+  assert.equal(recovered.status, 0, recovered.stdout + recovered.stderr);
+  const installs = recovered.calls.filter((a) => a.includes('install'));
+  assert.equal(installs.length, 2);
+  assert.deepEqual(installs[0], installs[1]);
+  assert.deepEqual(installs[0].slice(0, 5), ['simctl', '--set', recovered.simulatorRoot, 'install', queueDevice]);
+  assert.equal(recovered.calls.filter((a) => a.includes('launch')).length, 1);
+  assert.match(recovered.stdout, /smoke OK:/);
+  for (const [scenario, deviceId, count, status] of [
+    ['icon-persistent', queueDevice, 2, 2],
+    ['icon-foreign', queueDevice, 1, 2],
+    ['icon-other-domain', queueDevice, 1, 2],
+    ['icon-transient', '', 1, 2],
+    ['install-failure', queueDevice, 1, 7],
+  ]) {
+    const failed = runSmoke(scenario, { deviceId });
+    assert.equal(failed.status, status, failed.stdout + failed.stderr);
+    assert.equal(failed.calls.filter((a) => a.includes('install')).length, count);
+    assert.ok(!failed.calls.some((a) => a.includes('launch')));
+  }
+});
+
+test('only a stalled address book migration gets one isolated restart', () => {
+  const result = spawnSync('python3', ['-B', 'scripts/ci-ios-boot.test.py'], { cwd: root, encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
 
 test('private iOS smoke uses only the requested UDID and device set, even for custom names', () => {
   const result = runSmoke('success', {deviceId: 'private-id'});

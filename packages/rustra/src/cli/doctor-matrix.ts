@@ -40,7 +40,10 @@ export function resolveSectionManifest(
 ): string | undefined {
   if (target === 'tauri') return undefined;
   const section = sectionView(config, target);
-  return safeResolve(configRoot, section.rustManifest) ?? findCargoManifest(configRoot);
+  return (
+    safeResolve(configRoot, section.rustManifest ?? config.codegen?.rustManifest) ??
+    findCargoManifest(configRoot)
+  );
 }
 
 /** 섹션별 빌드 필수 요소(매니페스트·패키지·라이브러리/바이너리)를 단일 필수 검사로 수집한다. */

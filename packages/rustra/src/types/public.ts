@@ -149,7 +149,10 @@ export type FrameCodec<I, O> = {
    * `buf` 는 소유 ArrayBuffer 또는 재사용 버퍼의 뷰다 — 디코드 동안에만
    * 유효하다(호스트가 재사용하는 caller-buffer 뷰일 수 있음).
    */
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: O; error?: UnikitError };
+  decode(
+    buf: ArrayBuffer | ArrayBufferView,
+    exactLength?: boolean,
+  ): { ok: boolean; result?: O; error?: UnikitError };
 };
 
 export { createComplexCodec } from './complex-codec.js';
@@ -189,7 +192,8 @@ export type UnikitNative = {
   /**
    * Generated command capability mask keyed by numeric command id.
    * bit 0 = typed, bit 1 = positional, bit 2 = raw scalar,
-   * bit 3 = a single schema-proven byte buffer.
+   * bit 3 = a single schema-proven byte buffer, bit 4 = scalar frame batch,
+   * bit 5 = native input snapshot for scalar batches.
    */
   getCodecCapabilities?(cmdId: number): number;
   /** Tier 0: scalar fields and scalar/unit output without postcard conversion. */
@@ -209,6 +213,10 @@ export type UnikitNative = {
    * `invokeTypedBatch` 로 폴백한다.
    */
   invokeTypedBatchById?(cmdIds: number[], args: unknown[]): unknown[];
+  invokeTypedBatchSettledById?(cmdIds: number[], args: unknown[]): unknown[];
+  invokeFrameBatch?(frames: ArrayBuffer[]): ArrayBufferView[];
+  /** Null declines before dispatch. A thrown error must never be retried. */
+  invokeTypedScalarBatch?(cmdId: number, inputs: readonly unknown[]): unknown[] | null;
   /**
    * Rust → JS 이벤트 푸시 리스너 등록(RN JSI). `payloadJson` 은 **JSON 문자열**로
    * 전달된다 — TS 래퍼(`@unikit-bridge/react-native` `subscribeEvent`)가

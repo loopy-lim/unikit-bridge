@@ -64,6 +64,7 @@ export type DoctorAsyncRunner = (command: string, args: string[]) => Promise<Doc
 export type DoctorFetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
 export interface DoctorCliOptions {
   configPath: string;
+  probe?: boolean;
   format: 'text' | 'json';
   strict: boolean;
 }
@@ -84,6 +85,8 @@ export interface CargoMetadata {
   packages?: Array<{
     name?: string;
     manifest_path?: string;
+    metadata?: { unikit?: { 'rn-profile'?: string } };
+    features?: Record<string, string[]>;
     targets?: Array<{ name?: string; kind?: string[]; crate_types?: string[] }>;
   }>;
 }
@@ -92,7 +95,7 @@ export function parseDoctorArgs(args: string[]): DoctorCliOptions {
   const parsed = parseCliArgs(args, {
     command: 'doctor',
     valueFlags: ['config', 'format'],
-    booleanFlags: ['strict', 'help'],
+    booleanFlags: ['strict', 'probe', 'help'],
   });
   const configPath = parsed.values.get('config') ?? 'unikit.json';
   if (!configPath) throw new Error('doctor --config requires a path');
@@ -100,6 +103,7 @@ export function parseDoctorArgs(args: string[]): DoctorCliOptions {
     configPath,
     format: cliFormat(parsed.values.get('format'), 'doctor') ?? 'text',
     strict: parsed.flags.has('strict'),
+    ...(parsed.flags.has('probe') ? { probe: true } : {}),
   };
 }
 

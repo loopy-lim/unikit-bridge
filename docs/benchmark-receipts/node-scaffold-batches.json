@@ -1,0 +1,406 @@
+{
+  "node": "v26.13.0",
+  "platform": "linux",
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "calls": 1024,
+  "rounds": [
+    {
+      "round": 0,
+      "mode": "one-shot",
+      "width": 1,
+      "ms": 550.813563
+    },
+    {
+      "round": 0,
+      "mode": "one-shot",
+      "width": 32,
+      "ms": 486.65924099999995
+    },
+    {
+      "round": 0,
+      "mode": "persistent",
+      "width": 1,
+      "ms": 7.066037000000051
+    },
+    {
+      "round": 0,
+      "mode": "persistent",
+      "width": 32,
+      "ms": 2.5613270000001194
+    },
+    {
+      "round": 0,
+      "mode": "wire-batch",
+      "width": 1,
+      "ms": 6.01530600000001
+    },
+    {
+      "round": 0,
+      "mode": "wire-batch",
+      "width": 32,
+      "ms": 1.1051919999999882
+    },
+    {
+      "round": 1,
+      "mode": "one-shot",
+      "width": 1,
+      "ms": 546.2612720000002
+    },
+    {
+      "round": 1,
+      "mode": "one-shot",
+      "width": 32,
+      "ms": 421.9678379999998
+    },
+    {
+      "round": 1,
+      "mode": "persistent",
+      "width": 1,
+      "ms": 6.289793000000373
+    },
+    {
+      "round": 1,
+      "mode": "persistent",
+      "width": 32,
+      "ms": 2.0336319999996704
+    },
+    {
+      "round": 1,
+      "mode": "wire-batch",
+      "width": 1,
+      "ms": 6.688806000000113
+    },
+    {
+      "round": 1,
+      "mode": "wire-batch",
+      "width": 32,
+      "ms": 1.0886720000003152
+    },
+    {
+      "round": 2,
+      "mode": "one-shot",
+      "width": 1,
+      "ms": 602.3776330000001
+    },
+    {
+      "round": 2,
+      "mode": "one-shot",
+      "width": 32,
+      "ms": 428.8327839999997
+    },
+    {
+      "round": 2,
+      "mode": "persistent",
+      "width": 1,
+      "ms": 6.603673999999955
+    },
+    {
+      "round": 2,
+      "mode": "persistent",
+      "width": 32,
+      "ms": 2.191971000000194
+    },
+    {
+      "round": 2,
+      "mode": "wire-batch",
+      "width": 1,
+      "ms": 6.339907999999923
+    },
+    {
+      "round": 2,
+      "mode": "wire-batch",
+      "width": 32,
+      "ms": 0.8853690000000825
+    },
+    {
+      "round": 3,
+      "mode": "one-shot",
+      "width": 1,
+      "ms": 582.8552499999996
+    },
+    {
+      "round": 3,
+      "mode": "one-shot",
+      "width": 32,
+      "ms": 443.733483
+    },
+    {
+      "round": 3,
+      "mode": "persistent",
+      "width": 1,
+      "ms": 6.93820500000038
+    },
+    {
+      "round": 3,
+      "mode": "persistent",
+      "width": 32,
+      "ms": 3.655689999999595
+    },
+    {
+      "round": 3,
+      "mode": "wire-batch",
+      "width": 1,
+      "ms": 6.077773999999408
+    },
+    {
+      "round": 3,
+      "mode": "wire-batch",
+      "width": 32,
+      "ms": 1.0665200000003097
+    },
+    {
+      "round": 4,
+      "mode": "one-shot",
+      "width": 1,
+      "ms": 576.3723520000003
+    },
+    {
+      "round": 4,
+      "mode": "one-shot",
+      "width": 32,
+      "ms": 560.7456319999992
+    },
+    {
+      "round": 4,
+      "mode": "persistent",
+      "width": 1,
+      "ms": 7.695923000000221
+    },
+    {
+      "round": 4,
+      "mode": "persistent",
+      "width": 32,
+      "ms": 2.1900070000001506
+    },
+    {
+      "round": 4,
+      "mode": "wire-batch",
+      "width": 1,
+      "ms": 6.030635000000075
+    },
+    {
+      "round": 4,
+      "mode": "wire-batch",
+      "width": 32,
+      "ms": 0.8696789999994508
+    },
+    {
+      "round": 5,
+      "mode": "one-shot",
+      "width": 1,
+      "ms": 567.7494000000006
+    },
+    {
+      "round": 5,
+      "mode": "one-shot",
+      "width": 32,
+      "ms": 433.4338310000003
+    },
+    {
+      "round": 5,
+      "mode": "persistent",
+      "width": 1,
+      "ms": 6.570031999999628
+    },
+    {
+      "round": 5,
+      "mode": "persistent",
+      "width": 32,
+      "ms": 1.8748229999991963
+    },
+    {
+      "round": 5,
+      "mode": "wire-batch",
+      "width": 1,
+      "ms": 6.272219999999834
+    },
+    {
+      "round": 5,
+      "mode": "wire-batch",
+      "width": 32,
+      "ms": 1.0494269999999233
+    },
+    {
+      "round": 6,
+      "mode": "one-shot",
+      "width": 1,
+      "ms": 556.8673209999997
+    },
+    {
+      "round": 6,
+      "mode": "one-shot",
+      "width": 32,
+      "ms": 570.5734190000003
+    },
+    {
+      "round": 6,
+      "mode": "persistent",
+      "width": 1,
+      "ms": 6.2630529999996725
+    },
+    {
+      "round": 6,
+      "mode": "persistent",
+      "width": 32,
+      "ms": 1.6574230000005628
+    },
+    {
+      "round": 6,
+      "mode": "wire-batch",
+      "width": 1,
+      "ms": 7.107525000000351
+    },
+    {
+      "round": 6,
+      "mode": "wire-batch",
+      "width": 32,
+      "ms": 0.9525949999997465
+    }
+  ],
+  "controlled": {
+    "calls": 32768,
+    "width": 32,
+    "rounds": [
+      {
+        "round": 0,
+        "mode": "sequential",
+        "ms": 206.615949
+      },
+      {
+        "round": 0,
+        "mode": "promiseAll",
+        "ms": 58.70527100000072
+      },
+      {
+        "round": 0,
+        "mode": "invokeBatch",
+        "ms": 28.06723299999976
+      },
+      {
+        "round": 0,
+        "mode": "generatedBatch",
+        "ms": 28.572464999999283
+      },
+      {
+        "round": 1,
+        "mode": "promiseAll",
+        "ms": 52.69487300000037
+      },
+      {
+        "round": 1,
+        "mode": "invokeBatch",
+        "ms": 27.509020999999848
+      },
+      {
+        "round": 1,
+        "mode": "generatedBatch",
+        "ms": 29.097814000000653
+      },
+      {
+        "round": 1,
+        "mode": "sequential",
+        "ms": 200.69541200000094
+      },
+      {
+        "round": 2,
+        "mode": "invokeBatch",
+        "ms": 26.366829000000507
+      },
+      {
+        "round": 2,
+        "mode": "generatedBatch",
+        "ms": 25.943349999999555
+      },
+      {
+        "round": 2,
+        "mode": "sequential",
+        "ms": 218.46394599999985
+      },
+      {
+        "round": 2,
+        "mode": "promiseAll",
+        "ms": 53.62198100000023
+      },
+      {
+        "round": 3,
+        "mode": "generatedBatch",
+        "ms": 29.48110700000143
+      },
+      {
+        "round": 3,
+        "mode": "sequential",
+        "ms": 203.5110879999993
+      },
+      {
+        "round": 3,
+        "mode": "promiseAll",
+        "ms": 55.092271999999866
+      },
+      {
+        "round": 3,
+        "mode": "invokeBatch",
+        "ms": 25.517698999999993
+      },
+      {
+        "round": 4,
+        "mode": "sequential",
+        "ms": 193.70948599999974
+      },
+      {
+        "round": 4,
+        "mode": "promiseAll",
+        "ms": 63.90226400000029
+      },
+      {
+        "round": 4,
+        "mode": "invokeBatch",
+        "ms": 27.366030999999566
+      },
+      {
+        "round": 4,
+        "mode": "generatedBatch",
+        "ms": 26.411121999999523
+      },
+      {
+        "round": 5,
+        "mode": "promiseAll",
+        "ms": 49.542922999999064
+      },
+      {
+        "round": 5,
+        "mode": "invokeBatch",
+        "ms": 26.306624999999258
+      },
+      {
+        "round": 5,
+        "mode": "generatedBatch",
+        "ms": 25.929283999999825
+      },
+      {
+        "round": 5,
+        "mode": "sequential",
+        "ms": 187.97117199999957
+      },
+      {
+        "round": 6,
+        "mode": "invokeBatch",
+        "ms": 27.74174900000071
+      },
+      {
+        "round": 6,
+        "mode": "generatedBatch",
+        "ms": 28.671321000001626
+      },
+      {
+        "round": 6,
+        "mode": "sequential",
+        "ms": 204.69177200000013
+      },
+      {
+        "round": 6,
+        "mode": "promiseAll",
+        "ms": 51.7619250000007
+      }
+    ]
+  }
+}

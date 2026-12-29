@@ -1,7 +1,45 @@
+import { invokeWithTimeout } from './cancel.js';
 import { UnikitCommandError, TimeoutError, UnikitErrorCode } from './errors.js';
 import { ensureConfigured, isLazyConfigured } from './global-config.js';
-import { runtime } from './global-state.js';
+import { type GeneratedBatchRoute, resolveGeneratedBatchSync, runtime } from './global-state.js';
 import type { BatchEntry } from './public.js';
+
+export function createGeneratedBatch<Input, Output>(
+  command: string,
+  normalize?: (value: Output) => Output,
+) {
+  let generation = -1;
+  let route: GeneratedBatchRoute | undefined;
+  function batch(inputs: readonly Input[]): Promise<Output[]> {
+    if (inputs.length === 0) return Promise.resolve([]);
+    try {
+      if (generation === runtime.engineGeneration && route)
+        return Promise.resolve(route(inputs) as Output[]);
+      const engine = runtime.engine;
+      if (!engine && isLazyConfigured()) {
+        const snapshot = inputs.slice();
+        return ensureConfigured().then(() => batch(snapshot));
+      }
+      if (generation !== runtime.engineGeneration) {
+        const current = runtime.engineGeneration;
+        route = engine?.[resolveGeneratedBatchSync]?.(command);
+        generation = current;
+        if (route) return Promise.resolve(route(inputs) as Output[]);
+      }
+      if (engine && !engine.invokeBatch) {
+        return Promise.all(
+          Array.from(inputs).map((args) => invokeWithTimeout<Output>(engine, command, args)),
+        );
+      }
+      return invokeBatch<Output>(inputs.map((args) => ({ command, args })));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+  return normalize
+    ? (inputs: readonly Input[]) => batch(inputs).then((values) => values.map(normalize))
+    : batch;
+}
 
 export function invokeBatch<T>(entries: BatchEntry[]): Promise<T[]> {
   const engine = runtime.engine;

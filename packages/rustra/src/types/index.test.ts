@@ -4,6 +4,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  CODEC_SCALAR_BATCH,
+  CODEC_SCALAR_BATCH_SNAPSHOT,
+  resolveGeneratedBatchSync,
   configure,
   configureLazy,
   createGeneratedFields1,
@@ -1390,6 +1393,165 @@ void test('invokeBatch without typed-batch native falls back to per-entry', asyn
 });
 
 // ── createFrameEngine: P0-2 byId 배치 (invokeTypedBatchById) ──
+
+void test('generated batch snapshots lazy inputs and follows reconfiguration without replay', async () => {
+  const add = createGeneratedFields2<{ a: number; b: number }, number>(1, 'add', 'a', 'b');
+  const inputs = [
+    { a: 1, b: 2 },
+    { a: 4, b: 5 },
+  ];
+  let calls = 0;
+  const native = makeTypedNative({
+    hasStaticCodec: () => true,
+    invokeTyped: () => assert.fail('unexpected single'),
+    invokeTypedBatch: () => assert.fail('unexpected name batch'),
+    invokeTypedBatchById: (ids, args) => {
+      calls++;
+      assert.deepEqual(ids, [1, 1]);
+      assert.deepEqual(args, [
+        { a: 1, b: 2 },
+        { a: 4, b: 5 },
+      ]);
+      return [3, 9];
+    },
+  });
+  configureLazy(() => createFrameEngine(native, staticRegistry('add')));
+  assert.deepEqual(await add.batch([]), []);
+  const pending = add.batch(inputs);
+  inputs.reverse();
+  assert.deepEqual(await pending, [3, 9]);
+  assert.equal(calls, 1);
+  configure(
+    createFrameEngine(
+      makeTypedNative({
+        hasStaticCodec: () => true,
+        invokeTyped: () => assert.fail('unexpected single'),
+        invokeTypedBatch: (names) => {
+          calls++;
+          assert.deepEqual(names, ['add', 'add']);
+          throw new Error('native failure');
+        },
+      }),
+      staticRegistry('add'),
+    ),
+  );
+  await assert.rejects(add.batch(inputs), /native failure/);
+  assert.equal(calls, 2);
+  configure({
+    invoke: <T>(_name: string, args?: unknown) => Promise.resolve((args as { a: number }).a as T),
+  });
+  assert.deepEqual(await add.batch(inputs), [4, 1]);
+});
+
+void test('generated batches resolve once per registration and never reuse a disposed engine', async () => {
+  const add = createGeneratedFields2<{ a: number; b: number }, number>(1, 'add', 'a', 'b');
+  const inputs = [{ a: 1, b: 2 }];
+  let resolutions = 0;
+  const engine = {
+    invoke: () => assert.fail('unexpected single'),
+    [resolveGeneratedBatchSync](command: string) {
+      assert.equal(command, 'add');
+      const value = ++resolutions;
+      return () => [value];
+    },
+  };
+  const first = configure(engine);
+  assert.deepEqual(await add.batch(inputs), [1]);
+  assert.deepEqual(await add.batch(inputs), [1]);
+  const second = configure(engine);
+  first();
+  assert.deepEqual(await add.batch(inputs), [2]);
+  second();
+  await assert.rejects(add.batch(inputs), /not configured/);
+  configureLazy(() => engine);
+  assert.deepEqual(await add.batch(inputs), [3]);
+});
+
+void test('only snapshot-aware scalar routes borrow inputs; pre-dispatch decline snapshots once', async () => {
+  const add = createGeneratedFields2<{ a: number; b: number }, number>(1, 'add', 'a', 'b');
+  for (const borrow of [true, false]) {
+    let reads = 0;
+    const inputs = [
+      { a: 1, b: 2 },
+      { a: 3, b: 4 },
+    ];
+    Object.defineProperty(inputs, 0, { get: () => ({ a: ++reads, b: 2 }) });
+    const native = makeTypedNative({
+      getCodecCapabilities: () =>
+        1 | CODEC_SCALAR_BATCH | (borrow ? CODEC_SCALAR_BATCH_SNAPSHOT : 0),
+      invokeTypedById: () => assert.fail('unexpected single'),
+      invokeTypedBatch: (_, snapshot) => {
+        assert.notEqual(snapshot, inputs);
+        assert.deepEqual(snapshot[0], { a: 1, b: 2 });
+        return [3, 7];
+      },
+    });
+    native.invokeTypedScalarBatch = (_, args) => {
+      assert.equal(args === inputs, borrow);
+      assert.equal(reads, borrow ? 0 : 1);
+      return null;
+    };
+    configure(createFrameEngine(native, staticRegistry('add')));
+    assert.deepEqual(await add.batch(inputs), [3, 7]);
+    assert.equal(reads, 1);
+  }
+});
+
+void test('generated scalar batches decline only before execution and never replay failures', async () => {
+  const add = createGeneratedFields2<{ a: number; b: number }, number>(1, 'add', 'a', 'b');
+  const inputs = [
+    { a: 1, b: 2 },
+    { a: 3, b: 4 },
+  ];
+  let scalar = 0;
+  let legacy = 0;
+  let capability = 1 | CODEC_SCALAR_BATCH;
+  const native = makeTypedNative({
+    getCodecCapabilities: () => capability,
+    invokeTypedById: () => assert.fail('unexpected single'),
+    invokeTypedBatch: () => assert.fail('unexpected name batch'),
+    invokeTypedBatchById: (ids) => {
+      legacy++;
+      return ids.map(() => 0);
+    },
+  });
+  native.invokeTypedScalarBatch = (id, args) => {
+    scalar++;
+    assert.equal(id, 1);
+    assert.deepEqual(args, inputs);
+    if (scalar === 1) return [3, 7];
+    if (scalar === 2) return null;
+    if (scalar === 3) return [3];
+    throw new Error('handler failed');
+  };
+  configure(createFrameEngine(native, staticRegistry('add')));
+  assert.deepEqual(await add.batch(inputs), [3, 7]);
+  assert.deepEqual(await add.batch(inputs), [0, 0]);
+  await assert.rejects(add.batch(inputs), /result count/);
+  await assert.rejects(add.batch(inputs), /handler failed/);
+  assert.equal(legacy, 1);
+  assert.deepEqual(await add.batch(inputs.slice(0, 1)), [0]);
+  assert.equal((await add.batch(Array.from({ length: 257 }, () => inputs[0]!))).length, 257);
+  capability = 1;
+  configure(createFrameEngine(native, staticRegistry('add')));
+  assert.deepEqual(await add.batch(inputs), [0, 0]);
+  assert.equal(legacy, 4);
+  assert.equal(scalar, 4);
+});
+
+void test('generated batch observes rejections even if a later fallback entry throws', async () => {
+  const echo = createGeneratedFields1<{ value: string }, string>(1, 'echo', 'value');
+  let calls = 0;
+  configure({
+    invoke() {
+      calls++;
+      if (calls === 2) throw new Error('second');
+      return Promise.reject(new Error('first'));
+    },
+  });
+  await assert.rejects(echo.batch([{ value: 'a' }, { value: 'b' }]), /first/);
+  assert.equal(calls, 2);
+});
 
 void test('invokeBatch uses invokeTypedBatchById with cmd_id array when available (P0-2 byId)', async () => {
   // byId 배치 진입: 모든 항목이 정적 캐시에 있으면 이름 배열 대신 cmd_id 배열로

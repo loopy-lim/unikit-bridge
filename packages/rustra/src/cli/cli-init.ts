@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { useMinimalBridge } from './react-native-minimal.js';
 import { renderInitProjectFiles, templateVersions, type InitHosts } from './init-template.js';
 import { cliManifest, cliVersion } from './cli-runtime.js';
 import { parseCliArgs } from './cli-arg-parser.js';
@@ -43,7 +44,7 @@ function hostNoteFor(hostValue: string | undefined, hosts: InitHosts): string {
 export async function runInit(args: string[]): Promise<void> {
   const parsed = parseCliArgs(args, {
     command: 'init',
-    valueFlags: ['host'],
+    valueFlags: ['host', 'rn-profile'],
     booleanFlags: ['force', 'setup', 'help'],
     allowPositionals: true,
   });
@@ -73,6 +74,7 @@ export async function runInit(args: string[]): Promise<void> {
     bun: hostValue === 'bun',
     reactNative: hostValue === 'react-native' || (hostValue === undefined && detected.reactNative),
   };
+  hosts.fullReactNative = !useMinimalBridge(hosts.reactNative, parsed.values.get('rn-profile'));
   const versions = templateVersions(
     cliVersion,
     cliManifest.unikitTemplate.npmRange,
@@ -82,6 +84,7 @@ export async function runInit(args: string[]): Promise<void> {
   const contents: Record<string, string> = {
     'Cargo.toml': files.cargoToml,
     'src/lib.rs': files.libRs,
+    ...files.extraRust,
     'src/main.rs': files.mainRs,
     'src/bin/generate.rs': files.generateRs,
     'src/index.ts': files.appTs,
@@ -106,12 +109,23 @@ export async function runInit(args: string[]): Promise<void> {
   // 선택 이유 표시 — --host 로 감지를 바꿨다면 그 사실을 안내해 "왜 RN이 빠졌는지"를 남긴다.
   const hostNote = hostNoteFor(hostValue, hosts);
   console.log(`  Config host sections: ${hostSummary}${hostNote}`);
+  if (hosts.reactNative)
+    console.log(
+      `  React Native profile: ${hosts.fullReactNative ? 'full' : 'minimal (public, synchronous, 128-byte frames)'}`,
+    );
+  console.log('  Edit src/commands.rs. First call: await add(20, 22)');
   if (parsed.flags.has('setup')) {
     await runSetup([
       '--config',
       resolve(root, 'unikit.json'),
-      ...(hosts.reactNative ? [] : ['--run']),
+      ...(hosts.reactNative ? [] : ['--run', '--reuse']),
     ]);
+    if (!hosts.reactNative) {
+      console.log(`\n${resolve(root, 'src/index.ts')}:\n${files.appTs}`);
+      console.log(
+        `Run bun run dev in ${root} to rebuild after edits, then bun run demo to call Rust.`,
+      );
+    }
     return;
   }
   console.log('\nNext steps:');

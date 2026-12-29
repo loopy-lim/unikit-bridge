@@ -84,7 +84,14 @@ export function selectReactNativeCargoTarget(
       `Cargo package ${selected.name} must expose exactly one staticlib target. Add crate-type = ["rlib", "staticlib"] under [lib].`,
     );
   }
-  return { rustPackage: selected.name, rustLibrary: staticLibraries[0]!.name };
+  const profile = selected.metadata?.unikit?.['rn-profile'];
+  if (profile !== undefined && profile !== 'minimal' && profile !== 'full')
+    throw new Error('Invalid package.metadata.unikit.rn-profile');
+  return {
+    rustPackage: selected.name,
+    rustLibrary: staticLibraries[0]!.name,
+    ...(profile === 'minimal' ? { minimal: true } : {}),
+  };
 }
 
 export function resolveHostEntries(
@@ -189,7 +196,7 @@ export function resolveReactNativeScaffold(
       ? resolve(appRoot, config.cppOutput)
       : resolve(moduleDir, 'generated'),
     rustManifestPath,
-    rustPackage: inferred.rustPackage,
+    ...inferred,
     rustLibrary: rn.rustLibrary ?? inferred.rustLibrary,
     adapterRange,
   };

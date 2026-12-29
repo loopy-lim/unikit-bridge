@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { computeBuildFingerprint, DEFAULT_APP_ROOT } from './generate-build-fingerprint.mjs';
 
+const schema = JSON.parse(await readFile(resolve(DEFAULT_APP_ROOT, '../calculator/generated/schema.json'), 'utf8'));
+const { commandId } = schema.commands.find((command) => command.name === 'add');
 const CHECKS = [
   ['add(42, 58)', 100],
   ['greetPerson("민지")', 'Hello, 민지!'],
@@ -17,7 +19,7 @@ const CHECKS = [
   ['function uses supported JS frame route', 0],
   ['live schema add', 100],
   ['live schema reset returns void', 'undefined'],
-  ['cursor matches generated wire', '34,0,84,116'],
+  ['cursor matches generated wire', [commandId & 255, commandId >>> 8, 84, 116].join(',')],
   ['legacy addNumbers still works', 100],
 ];
 

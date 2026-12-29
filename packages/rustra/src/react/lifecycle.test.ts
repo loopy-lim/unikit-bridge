@@ -1,10 +1,14 @@
 import type { EngineClient } from '../types/index.js';
+import { configure } from '../types/index.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { createElement as h, Suspense, act } from 'react';
 import { create } from 'react-test-renderer';
 import {
   UnikitProvider,
+  configureSuspenseCache,
+  useUnikit,
+  type UseUnikitResult,
   useCommand,
   useSuspenseCommand,
   invalidateCommands,
@@ -31,6 +35,208 @@ const command = Object.assign(
 // production engine interface is generic over all command results.
 const wrap = (engine: unknown, child: React.ReactNode) =>
   h(UnikitProvider, { engine: engine as EngineClient }, child);
+
+const getUser = Object.assign(async ({ id }: { id: number; name?: string }) => String(id), {
+  commandId: 'users.get',
+  query: true,
+});
+
+void test('useUnikit shares equivalent reads, aborts only the last reader and discards late data', async () => {
+  const requests: { signal: AbortSignal; response: ReturnType<typeof deferred<string>> }[] = [];
+  const engine = {
+    invoke(name: string, _input: unknown, { signal }: { signal: AbortSignal }) {
+      assert.equal(name, 'users.get');
+      const response = deferred<string>();
+      requests.push({ signal, response });
+      return response.promise;
+    },
+  };
+  let current!: UseUnikitResult<string>;
+  function View({ id, reverse }: { id: number; reverse?: boolean }) {
+    current = useUnikit(getUser, reverse ? { name: 'a', id } : { id, name: 'a' });
+    return null;
+  }
+  configureSuspenseCache({ maxEntries: 1 }, engine as EngineClient);
+  const views = (id: number, both = false) =>
+    wrap(engine, h(React.Fragment, null, h(View, { id }), both && h(View, { id, reverse: true })));
+  let root!: ReturnType<typeof create>;
+  await act(async () => {
+    root = create(views(1, true));
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(current.loading, true);
+  await act(async () => root.update(views(1)));
+  assert.equal(requests[0]!.signal.aborted, false);
+  await act(async () => root.update(views(2)));
+  assert.equal(requests[0]!.signal.aborted, true);
+  await act(async () => requests[0]!.response.resolve('late'));
+  assert.equal(current.data, undefined);
+  await act(async () => requests[1]!.response.resolve('second'));
+  assert.equal(current.data, 'second');
+  await act(async () => root.update(views(1)));
+  assert.equal(requests.length, 3);
+  await act(async () => root.unmount());
+  assert.equal(requests[2]!.signal.aborted, true);
+});
+
+void test('useUnikit caches only successes, refreshes explicitly and honors eviction and invalidation', async () => {
+  let calls = 0;
+  const engine: EngineClient = {
+    invoke: async <T>() => {
+      if (++calls === 1) throw new Error('try again');
+      return String(calls) as T;
+    },
+  };
+  configureSuspenseCache({ maxEntries: 1 }, engine);
+  let current!: UseUnikitResult<string>;
+  function View({ id }: { id: number }) {
+    current = useUnikit(getUser, { id });
+    return null;
+  }
+  let root!: ReturnType<typeof create>;
+  const mount = async (id: number) => {
+    await act(async () => {
+      root = create(wrap(engine, h(View, { id })));
+    });
+  };
+  await mount(1);
+  assert.equal(current.error?.message, 'try again');
+  await act(async () => root.unmount());
+  await mount(1);
+  assert.equal(current.data, '2');
+  await act(async () => root.unmount());
+  await mount(1);
+  assert.equal(calls, 2);
+  await act(async () => {
+    await current.refetch();
+  });
+  assert.equal(current.data, '3');
+  await act(async () => root.update(wrap(engine, h(View, { id: 2 }))));
+  await act(async () => root.update(wrap(engine, h(View, { id: 1 }))));
+  assert.equal(current.data, '5');
+  invalidateCommands('users.get', engine);
+  await act(async () => root.unmount());
+  await mount(1);
+  assert.equal(current.data, '6');
+  await act(async () => root.unmount());
+});
+
+void test('marked positional reads share mapped wire inputs with useCommand only until TTL', async () => {
+  const lookup = Object.assign(async (id: number) => String(id), {
+    commandId: 'lookup',
+    query: true,
+    toArgs: (id: number) => [id],
+  });
+  const inputs: unknown[] = [];
+  const engine: EngineClient = {
+    invoke: async <T>(_name: string, args: unknown) => {
+      inputs.push(args);
+      return 'ok' as T;
+    },
+  };
+  configureSuspenseCache({ ttlMs: 10 }, engine);
+  function View() {
+    useUnikit(lookup, 1);
+    useCommand(lookup, 1);
+    useUnikit(lookup, 2, { enabled: false });
+    return null;
+  }
+  let root!: ReturnType<typeof create>;
+  await act(async () => {
+    root = create(wrap(engine, h(React.StrictMode, null, h(View))));
+  });
+  assert.deepEqual(inputs, [[1]]);
+  await act(async () => root.unmount());
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await act(async () => {
+    root = create(wrap(engine, h(View)));
+  });
+  assert.deepEqual(inputs, [[1], [1]]);
+  await act(async () => root.unmount());
+});
+
+void test('useUnikit drops previous data on global engine replacement', async () => {
+  let release = configure({ invoke: async <T>() => 'first' as T });
+  const seen: (string | undefined)[] = [];
+  function View() {
+    seen.push(useUnikit(getUser, { id: 1 }).data);
+    return null;
+  }
+  let root!: ReturnType<typeof create>;
+  try {
+    await act(async () => {
+      root = create(h(View));
+    });
+    assert.equal(seen.at(-1), 'first');
+    seen.length = 0;
+    await act(async () => {
+      release = configure({ invoke: async <T>() => 'second' as T });
+    });
+    assert.equal(seen.includes('first'), false);
+    assert.equal(seen.at(-1), 'second');
+  } finally {
+    await act(async () => root.unmount());
+    release();
+  }
+});
+
+void test('first manual call after global reload uses the replacement without a parent render', async () => {
+  let release = configure({ invoke: async <T>() => 'old' as T });
+  let current!: UseUnikitResult<string>;
+  function View() {
+    current = useUnikit(Object.assign(async () => '', { commandId: 'save' }));
+    return null;
+  }
+  let root!: ReturnType<typeof create>;
+  try {
+    await act(async () => {
+      root = create(h(View));
+    });
+    await act(async () => {
+      release = configure({ invoke: async <T>() => 'new' as T });
+      assert.equal(await current.execute(), 'new');
+    });
+  } finally {
+    await act(async () => root.unmount());
+    release();
+  }
+});
+
+void test('unmarked positional commands execute only on demand and never share work', async () => {
+  const write = Object.assign(async (id: number, label: string) => `${id}:${label}`, {
+    commandId: 'users.write',
+    toArgs: (input: readonly [number, string]) => input,
+  });
+  const calls: unknown[] = [];
+  const engine = {
+    invoke: async (name: string, args: unknown) => {
+      calls.push([name, args]);
+      return 'saved';
+    },
+  };
+  let current!: UseUnikitResult<string>;
+  let mutate!: (input: readonly [number, string]) => Promise<string>;
+  function View() {
+    current = useUnikit(write, [1, 'a'], { enabled: true });
+    mutate = useMutation(write).mutateAsync;
+    return null;
+  }
+  let root!: ReturnType<typeof create>;
+  await act(async () => {
+    root = create(wrap(engine, h(View)));
+  });
+  assert.equal(current.loading, false);
+  assert.equal(calls.length, 0);
+  await act(async () => {
+    await Promise.all([current.execute(), current.execute()]);
+  });
+  assert.equal(current.data, 'saved');
+  await act(async () => {
+    await mutate([1, 'a']);
+  });
+  assert.deepEqual(calls, Array(3).fill(['users.write', [1, 'a']]));
+  await act(async () => root.unmount());
+});
 
 void test('mutation invoked from a layout effect uses that render callbacks', async () => {
   const calls: string[] = [];

@@ -25,6 +25,23 @@ test('parseDevArgs accepts config mode without requiring legacy directories', ()
   assert.equal(opts.inspect, true);
 });
 
+test('dev discovers a local config unless the legacy layout is requested', () => {
+  const previous = process.cwd();
+  const root = mkdtempSync(join(tmpdir(), 'unikit-dev-config-'));
+  try {
+    process.chdir(root);
+    writeFileSync('unikit.json', '{}');
+    assert.equal(parseDevArgs([]).configPath, 'unikit.json');
+    assert.equal(parseDevArgs(['--inspect']).configPath, 'unikit.json');
+    assert.equal(parseDevArgs(['--backend', 'backend']).configPath, undefined);
+    assert.equal(parseDevArgs(['--app', 'app']).configPath, undefined);
+    assert.equal(parseDevArgs(['--config', 'other.json']).configPath, 'other.json');
+  } finally {
+    process.chdir(previous);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('parseDevArgs defaults to conventional layout', () => {
   const opts = parseDevArgs([]);
   assert.equal(opts.backendDir, 'backend');

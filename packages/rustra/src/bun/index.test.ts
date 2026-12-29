@@ -275,6 +275,44 @@ void test('createBunBootstrap reload re-initializes engine state and warns loudl
 // 바로 dispatch+write, 부족하면 usize::MAX 상태 + 필요 크기 → 정확한 크기로
 // 1회 재시도. Rust 는 응답을 malloc 하지 않으므로 free 짝이 필요 없다.
 
+void test('Bun FFI groups small generated frames, isolates errors and rejects a closed queue', async () => {
+  const regions: ArrayBufferLike[] = [];
+  const codec: FrameCodec<unknown, unknown> = {
+    ...addNumbersCodec,
+    execution: 'sync',
+    decode(frame) {
+      if (ArrayBuffer.isView(frame)) regions.push(frame.buffer);
+      return addNumbersCodec.decode(frame);
+    },
+  };
+  const binding = await createBunFfiEngine({
+    libraryCandidates: [resolve(repoRoot, `target/release/libunikit_calculator_example.${suffix}`)],
+    frameCodecs: new Map([
+      ['addNumbers', codec],
+      ['invalid', { ...codec, commandId: 65535, encode: () => new Uint8Array([255, 255]).buffer }],
+    ]),
+  });
+  const { engine } = binding;
+  try {
+    const results = await Promise.all([
+      engine.invoke('addNumbers', { a: 1, b: 2 }),
+      assert.rejects(engine.invoke('invalid'), { code: 'invoke.failed' }),
+      engine.invoke('addNumbers', { a: 20, b: 22 }),
+    ]);
+    assert.deepEqual(results, [{ value: 3 }, undefined, { value: 42 }]);
+    assert.equal(regions.length, 3);
+    assert.equal(new Set(regions).size, 1);
+    const queued = [
+      engine.invoke('addNumbers', { a: 1, b: 2 }),
+      engine.invoke('addNumbers', { a: 2, b: 3 }),
+    ];
+    binding.close();
+    await Promise.all(queued.map((call) => assert.rejects(call, /disposed/)));
+  } finally {
+    binding.close();
+  }
+});
+
 void test('unikit_ffi_invoke_frame_into honors the caller-buffer status contract', async () => {
   const { dlopen, FFIType, suffix } = await import('bun:ffi');
   const dylib = resolve(repoRoot, `target/release/libunikit_calculator_example.${suffix}`);

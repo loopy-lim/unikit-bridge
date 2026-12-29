@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import {
-  ArrowDown,
+  CirclePlay,
+  MousePointerClick,
+  CodeXml,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -15,13 +17,19 @@ import {
   Workflow,
 } from 'lucide-react';
 import { Pipeline } from './pipeline';
+import { Benchmarks } from './benchmarks';
+import type { BenchmarkSummary } from '../../app/benchmarks';
 import { platforms } from './hosts';
 import hljs from 'highlight.js/lib/core';
 import rust from 'highlight.js/lib/languages/rust';
 import typescript from 'highlight.js/lib/languages/typescript';
 import { SiteBrand } from './brand';
+import { FamilyHeader } from './family-header';
 import { ThemeToggle } from './site-theme';
+import { BridgeArt } from './bridge-art';
 import './landing.css';
+import './family.css';
+import './playground.css';
 
 hljs.registerLanguage('rust', rust);
 hljs.registerLanguage('typescript', typescript);
@@ -65,13 +73,7 @@ pub fn add_numbers(
     })
 }`;
 
-function Code({
-  text,
-  language = 'typescript',
-}: {
-  text: string;
-  language?: 'rust' | 'typescript';
-}) {
+function Code({ text, language = 'typescript' }: { text: string; language?: 'rust' | 'typescript' }) {
   const html = hljs.highlight(text, { language }).value;
   return (
     <pre className="site-mono">
@@ -80,12 +82,12 @@ function Code({
   );
 }
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, label }: { text: string; label?: string }) {
   const [status, setStatus] = useState('');
   return (
     <button
       className="copy-code"
-      aria-label="명령어 복사"
+      aria-label={label ?? '명령어 복사'}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -95,26 +97,13 @@ function CopyButton({ text }: { text: string }) {
         }
       }}
     >
-      <span role="status">{status}</span>
+      <span role="status">{status || label}</span>
       {status === '복사됨' ? <Check /> : <Copy />}
     </button>
   );
 }
 
-function Signal() {
-  return (
-    <svg className="signal" viewBox="0 0 500 360" preserveAspectRatio="none" aria-hidden="true">
-      {Array.from({ length: 29 }, (_, i) => (
-        <path
-          key={i}
-          d={`M-10 ${30 + i * 9} C180 ${-100 + i * 16} 220 ${440 - i * 10} 500 ${235 + i * 3}`}
-        />
-      ))}
-    </svg>
-  );
-}
-
-export function LandingPage() {
+export function LandingPage({ benchmarks }: { benchmarks: BenchmarkSummary }) {
   const [host, setHost] = useState(hosts[0]);
   const [a, setA] = useState(42);
   const [b, setB] = useState(58);
@@ -129,47 +118,59 @@ console.log(value); // ${a + b}`;
 
   return (
     <div className="landing">
-      <header>
-        <div className="wrap topbar">
-          <SiteBrand />
-          <nav aria-label="주요 메뉴">
-            <a href="#why">동작 원리</a>
-            <a href="#start">시작하기</a>
-            <a href="/docs">문서</a>
-            <a href={github}>
-              GitHub <ArrowUpRight />
+      <FamilyHeader
+        brand={<SiteBrand />}
+        links={[
+          { href: '#demo', label: '호출 미리보기' },
+          { href: '#start', label: '시작하기' },
+          { href: '#why', label: '동작 원리' },
+          { href: '#benchmarks', label: '성능' },
+          { href: '/docs', label: '문서' },
+        ]}
+        github={github}
+      >
+        <ThemeToggle />
+      </FamilyHeader>
+      <main id="main-content" tabIndex={-1}>
+        <section className="family-hero">
+          <div className="family-copy">
+            <a href="https://unikit.ll3.kr/" className="family-source site-mono">
+              <Terminal aria-hidden /> UniKit <span>Rust · TypeScript</span>
             </a>
-            <ThemeToggle />
-          </nav>
-        </div>
-      </header>
-      <main>
-        <section className="intro">
-          <Signal />
-          <Signal />
-          <div className="wrap">
-            <h1 lang="en">
-              Write Rust once.
-              <br />
-              <em>Call it from TypeScript.</em>
+            <h1>
+              Rust 함수를<em>TypeScript에서.</em>
             </h1>
-            <p>rustra는 Rust 함수에서 타입 안전한 TypeScript 클라이언트를 생성합니다.</p>
-            <div className="actions">
-              <a className="primary" href="#start">
-                시작하기 <ArrowDown />
+            <p>
+              Rust 함수에 맞는 클라이언트를 생성하세요. 앱마다 타입과 호출 코드를 다시 쓸 필요가 없습니다.
+            </p>
+            <div className="family-actions">
+              <a href="#start">
+                시작하기 <ArrowRight aria-hidden />
               </a>
-              <a href="/docs">
-                호출 실습 <ArrowRight />
+              <a href="#demo">
+                <CirclePlay aria-hidden />
+                호출 미리보기
               </a>
             </div>
-            <div className="editor">
+          </div>
+          <button
+            type="button"
+            className="family-art play-art"
+            onClick={() => setA((value) => (value === 42 ? 17 : 42))}
+            aria-label={`덧셈 예제 바꾸기: ${a} 더하기 ${b}는 ${a + b}`}
+          >
+            <BridgeArt a={a} b={b} />
+            <span className="art-hint" aria-hidden><MousePointerClick />덧셈 예제 바꾸기</span>
+          </button>
+        </section>
+        <section id="demo" className="family-demo">
+          <div>
+            <h2>여러 환경에서 같은 함수 호출하기</h2>
+            <p>호스트와 숫자를 바꿔 호출 코드와 예상 결과를 확인하세요.</p>
+            <div className="editor playground">
               <div className="host-switch" role="group" aria-label="TypeScript 실행 환경">
                 {hosts.map((item) => (
-                  <button
-                    key={item.entry}
-                    aria-pressed={item === host}
-                    onClick={() => setHost(item)}
-                  >
+                  <button key={item.entry} aria-pressed={item === host} onClick={() => setHost(item)}>
                     <item.icon aria-hidden size={16} />
                     {item.name}
                   </button>
@@ -204,18 +205,18 @@ console.log(value); // ${a + b}`;
                 <output aria-label="예상 반환값">{a + b}</output>
               </div>
               <div className="panes">
-                <div>
-                  <div className="file">
-                    <b>Rs</b> lib.rs
+                <div className="play-source">
+                  <div className="play-file site-mono">
+                    <CodeXml size={18} aria-hidden /> lib.rs
                   </div>
                   <Code language="rust" text={rustCode} />
                 </div>
                 <span className="transfer">
                   <ArrowRight />
                 </span>
-                <div>
-                  <div className="file">
-                    <b>TS</b> app.ts <span>{host.transport}</span>
+                <div className="client-pane">
+                  <div className="file site-mono">
+                    <FileCode size={18} aria-hidden /> app.ts <span>{host.transport}</span>
                   </div>
                   <div key={host.entry} className="client">
                     <Code text={client} />
@@ -223,76 +224,20 @@ console.log(value); // ${a + b}`;
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-        <section className="wrap block-row" id="why">
-          <div>
-            <h2>타입을 두 번 쓰지 마세요.</h2>
-            <Pipeline
-              label="타입 생성 과정"
-              stages={[
-                { icon: Braces, label: 'Rust' },
-                { icon: Workflow, label: 'rustra codegen' },
-                { icon: FileCode, label: 'TypeScript' },
-              ]}
-            />
-            <a href="/docs/architecture">
-              코드 생성과 명령 실행 비교하기 <ArrowRight />
-            </a>
-          </div>
-          <div className="compare">
-            <h3>직접 연결한 Tauri 호출</h3>
-            <Code
-              text={`type Output = { value: number };
-const result = await invoke<Output>(
-  'add_numbers', { input: { a: 42, b: 58 } }
-);`}
-            />
-            <h3>Rustra로 생성한 클라이언트</h3>
-            <Code text="const result = await addNumbers({ a: 42, b: 58 });" />
-          </div>
-        </section>
-        <section className="evidence">
-          <div className="wrap block-row">
-            <div>
-              <h2>같은 요청, 다른 크기</h2>
-              <p>덧셈 요청을 JSON과 바이너리 포맷인 Frame으로 비교했습니다.</p>
-              <a href="/docs/benchmarks">
-                측정 조건과 벤치마크 <ArrowRight />
-              </a>
-              <a href="/docs/compatibility-contract">
-                CI에서 스키마 호환성 검사하기 <ArrowRight />
-              </a>
-            </div>
-            <div>
-              <figure>
-                <figcaption>계산기 요청 크기 · 2026-08-22 측정</figcaption>
-                <div>
-                  JSON <i />
-                  47 B
-                </div>
-                <div>
-                  Frame <i />4 B
-                </div>
-              </figure>
-              <small>
-                이전 버전의 요청 바이트 수입니다. 현재 버전의 속도나 왕복 시간을 나타내지 않습니다.
-              </small>
+            <div className="demo-actions">
+              <a href="#start" className="play-next">{host.name} 시작하기 <ArrowRight aria-hidden /></a>
+              <CopyButton key={client} text={client} label="호출 코드 복사" />
             </div>
           </div>
         </section>
-        <section className="wrap block-row" id="start">
+        <section className="wrap block-row" id="start" tabIndex={-1} aria-labelledby="start-title">
           <div id="install">
-            <h2>어디에서 호출할까요?</h2>
+            <h2 id="start-title">어디에서 호출할까요?</h2>
             <div className="tree" role="group" aria-label="설치할 플랫폼">
               <strong>Rust core</strong>
               <div>
                 {hosts.map((item) => (
-                  <button
-                    key={item.entry}
-                    aria-pressed={item === host}
-                    onClick={() => setHost(item)}
-                  >
+                  <button key={item.entry} aria-pressed={item === host} onClick={() => setHost(item)}>
                     <item.icon aria-hidden size={16} />
                     {item.name}
                     <span>{item.transport}</span>
@@ -316,6 +261,37 @@ const result = await invoke<Output>(
             </a>
           </div>
         </section>
+        <section className="wrap block-row" id="why">
+          <div>
+            <h2>타입을 두 번 쓰지 마세요.</h2>
+            <Pipeline
+              label="타입 생성 과정"
+              stages={[
+                { icon: Braces, label: 'Rust' },
+                { icon: Workflow, label: 'rustra codegen' },
+                { icon: FileCode, label: 'TypeScript' },
+              ]}
+            />
+            <a href="/docs/architecture">
+              코드 생성과 명령 실행 비교하기 <ArrowRight />
+            </a>
+            <a href="/docs/compatibility-contract">
+              CI에서 스키마 호환성 검사하기 <ArrowRight />
+            </a>
+          </div>
+          <div className="compare">
+            <h3>직접 연결한 Tauri 호출</h3>
+            <Code
+              text={`type Output = { value: number };
+const result = await invoke<Output>(
+  'add_numbers', { input: { a: ${a}, b: ${b} } }
+);`}
+            />
+            <h3>rustra로 생성한 클라이언트</h3>
+            <Code text={`const result = await addNumbers({ a: ${a}, b: ${b} });`} />
+          </div>
+        </section>
+        <Benchmarks data={benchmarks} />
       </main>
       <footer>
         <div className="wrap topbar">

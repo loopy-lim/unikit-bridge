@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useInsertionEffect, useMemo } from 'react';
 import type { InvokeOptions } from '../types/index.js';
 import { resolveCommandId } from '../types/index.js';
+import type { MappedCommand } from './command-args.js';
 import { useUnikitEngine } from './context.js';
 import type { CommandFn, VoidCommandFn } from './useCommand.js';
 
@@ -19,12 +20,21 @@ export interface UseMutationResult<I, O> {
   reset: () => void;
 }
 
+export function useMutation<I, O>(
+  commandFn: MappedCommand<I, O>,
+  options?: UseMutationOptions<I, O>,
+): UseMutationResult<I, O>;
 export function useMutation<I = void, O = unknown>(
   commandFn: CommandFn<I, O> | VoidCommandFn<O>,
+  options?: UseMutationOptions<I, O>,
+): UseMutationResult<I, O>;
+export function useMutation<I = void, O = unknown>(
+  commandFn: CommandFn<I, O> | VoidCommandFn<O> | MappedCommand<I, O>,
   options?: UseMutationOptions<I, O>,
 ): UseMutationResult<I, O> {
   const engine = useUnikitEngine();
   const commandName = resolveCommandId(commandFn);
+  const toArgs = 'toArgs' in commandFn ? commandFn.toArgs : undefined;
   // Each engine/command pair owns its counters and callback snapshot. Retained
   // async functions cannot borrow a replacement scope's callbacks or state.
   const scope = useMemo(
@@ -76,7 +86,11 @@ export function useMutation<I = void, O = unknown>(
       update({ loading: true, error: null });
       let result: O;
       try {
-        result = await scope.engine.invoke<O>(scope.commandName, input, invokeOptions);
+        result = await scope.engine.invoke<O>(
+          scope.commandName,
+          toArgs ? toArgs(input) : input,
+          invokeOptions,
+        );
       } catch (err: unknown) {
         const parsedError = err instanceof Error ? err : new Error(String(err));
         if (scope.latestCall === callId) update({ error: parsedError });
@@ -94,7 +108,7 @@ export function useMutation<I = void, O = unknown>(
       callbacks?.onSettled?.(result, null, input);
       return result;
     },
-    [scope],
+    [scope, toArgs],
   );
 
   const mutate = useCallback(

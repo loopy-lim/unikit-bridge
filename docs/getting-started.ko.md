@@ -6,7 +6,7 @@
 
 여러 인자와 일반 반환값을 사용하는 API는 [일반 함수 등록](./function-registration.ko.md)을 참고하세요.
 
-> **릴리스 버전:** 이 문서는 Rust crate 0.13.0과 npm 패키지 `@unikit-bridge/rustra@0.15.0`을
+> **릴리스 버전:** 이 문서는 Rust crate 0.13.1과 npm 패키지 `@unikit-bridge/rustra@0.17.0`을
 > 대상으로 한다. 네이티브 라이브러리·npm 패키지·생성물을 함께 갱신한다.
 > [패키지 통합](migrations/package-consolidation.ko.md)과 [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
 
@@ -42,23 +42,23 @@
 Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령을 실행한다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
-# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
+# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
 ```
 
-프로젝트 생성 → 클라이언트 생성 → 의존성 설치 → Rust 빌드 → `echo` 데모 호출까지
+프로젝트 생성 → 클라이언트 생성 → 의존성 설치 → Rust 빌드 → 데모 호출까지
 수행한다. 설치할 때 프로젝트의 `packageManager` 또는 lockfile을 따른다.
 스캐폴드는 Bun을 선택하고 `setup`, `start`, `doctor`, `codegen`, `codegen:check`,
 `dev`, `demo` 스크립트를 만든다.
 
-`my-project/src/lib.rs`를 수정한 뒤 다음 명령으로 첫 호출 흐름을 반복한다.
+0.17에서는 `my-project/src/lib.rs`의 `echo`, 이 체크아웃의 0.18 템플릿에서는 `my-project/src/commands.rs`의 `add`를 수정한 뒤 다음 명령으로 첫 호출 흐름을 반복한다.
 
 ```bash
 cd my-project
 bun run start
 ```
 
-`start`는 `rustra setup --config unikit.json --run`을 실행한다. `bun run setup`은
+`start`는 `rustra setup --config unikit.json --run`을 실행한다. 0.18의 Node/Bun 템플릿은 `--reuse`를 추가한다. Cargo로 증분 빌드하고 설치 입력과 생성 파일을 확인해 불필요한 설치와 생성을 건너뛴다. TS만 바꿨다면 `bun run demo`를 실행한다. `bun run setup`은
 같은 준비를 수행하되 `demo`를 실행하지 않는다. 실패하면 오류를 해결하고 출력된
 setup 명령으로 재시도한다. `init --force`는 스캐폴드 파일을 의도적으로 교체할 때만 사용한다.
 
@@ -76,6 +76,47 @@ Tauri는 등록 헬퍼와 앱에 추가할 코드를 출력한다. 네이티브 
 setup을 실행한 뒤 기존 플랫폼 명령으로 빌드·실행한다. 준비 완료는
 Simulator·실기기·WebView 런타임 검증을 뜻하지 않는다.
 
+기존 프로젝트에 적용할 변경점은 [0.17에서 업그레이드하기](migrations/0.17-to-0.18.ko.md)를 참고한다. 0.18에서 `rustra doctor`는 전송 방식, RN 프로필과 기본 프레임 한도를 표시한다. 신뢰하는 프로젝트에서만 `rustra doctor --probe`를 실행한다. 이 옵션은 Node 디버그 바이너리를 직접 실행해 계약 해시와 Frame·자동 배치 지원 여부를 확인한다. 실행 중인 앱이나 릴리스 바이너리의 검증은 아니다.
+
+### 기존 앱과 일반 함수
+
+이 기능을 쓰려면 `@unikit-bridge/rustra` 0.17.0과 `unikit-bridge`·`unikit-bridge-macros` 0.13.1을 함께 사용한다.
+
+```bash
+rustra add --dry-run
+rustra add
+rustra dev
+```
+
+`package.json`이 있는 곳에서 실행한다. `add`는 Node, Bun, React Native/Expo, Tauri를 감지한다. 모호할 때만 `--host`로 선택한다. 파일과 설치 작업을 확인한 뒤 승인한다. 비대화형 승인은 `--yes`, 설치와 빌드를 `rustra setup`으로 미루려면 `--skip-setup`을 쓴다. 앱 진입점과 기존 `dev` 스크립트는 유지하고 `unikit:setup`, `unikit:dev`를 추가한다. Tauri는 출력된 등록 절차를 마치고, React Native는 네이티브 준비 후 앱을 다시 빌드한다.
+
+0.18의 첫 호출은 `await add(20, 22)`다. 수정할 파일은 `add`에서 `unikit/src/commands.rs`, `init`에서 `src/commands.rs`다. [RN minimal](extending/react-native-setup.ko.md)은 `exports!` 안에 동기 함수를 추가하고 네이티브 앱을 다시 빌드한다. 이 프로필은 다음 `query` 예제를 지원하지 않는다.
+
+나머지 호스트에서 `add`는 `unikit/src/lib.rs`에 아래 조회 예제도 만든다. `init`으로 시작했다면 `src/lib.rs`에 추가한다.
+
+```rust
+#[unikit::export(query)]
+fn greet(name: String) -> String { format!("Hello, {name}!") }
+```
+
+템플릿에는 크레이트 루트의 `use unikit_bridge as unikit;`과 `unikit::export_scope!();`, `.build()` 앞의 `.exports()`가 들어 있다. 기존 Rust 크레이트라면 한 번만 추가한다. 동기 함수에 소유권을 넘기는 인자 0~12개를 지원한다. 기존 `.command_fn(...)`·`.function(...)`의 ID는 유지되고 Rust 문서 주석은 생성 코드에 반영된다.
+
+```ts
+import { greet } from './generated/index.js';
+import { useUnikit } from '@unikit-bridge/rustra/react';
+
+export function Greeting() {
+  const { data, error } = useUnikit(greet, 'World');
+  return error?.message ?? data ?? '…';
+}
+```
+
+React 밖에서는 `await greet('World')`로 호출한다. Metro 등 디렉터리 경로를 지원하는 번들러는 `./generated`, Node ESM은 `./generated/index.js`에서 가져온다. 플랫폼별 기존 진입점도 그대로 쓸 수 있다. 여러 호스트를 함께 생성하면 Metro는 `index.native.ts`를 선택하고 나머지 공통 진입점은 최상위 await를 사용한다.
+
+읽기 전용 함수에만 `export(query)`를 붙인다. `useUnikit`은 엔진별로 같은 조회를 공유하고 성공한 결과만 최대 256개, 5분간 저장한다. 마지막 구독자가 떠나면 진행 중인 조회를 취소한다. 인자가 여러 개면 튜플로 전달한다. 일반 `#[unikit::export]` 함수는 `execute()`를 호출해야 실행되며 결과를 캐시하지 않는다.
+
+`dev`는 저장 시 다시 빌드하고 누락된 클라이언트 파일이나 오래된 계약을 복구한다. 컴파일 실패 시 마지막 정상 클라이언트를 유지하고, 다음 저장 때 빌드만 재시도한다. 이미 호출한 명령은 재실행하지 않는다. 운영 모드나 런타임 경로 직접 지정이 아니면 Node·Bun은 계약이 같은 디버그 빌드에 자동으로 다시 연결한다. 계약이 바뀌면 앱을 재시작한다. 네이티브 앱 바이너리는 플랫폼별로 다시 빌드해야 한다.
+
 ### 저장소에서 바로 체험하기
 
 Rust·Bun·저장소용 Node.js가 설치되어 있으면 다음 명령을 실행한다.
@@ -85,7 +126,7 @@ bun run try:node
 # Bun FFI를 쓰려면: bun run try:bun
 ```
 
-완료하면 독립 예제 폴더를 출력한다. 그 폴더의 `src/lib.rs`를 수정한 뒤 `bun run start`로
+완료하면 독립 예제 폴더를 출력한다. 그 폴더의 `src/commands.rs`를 수정한 뒤 `bun run start`로
 생성·설치·빌드·호출을 반복한다. 현재 체크아웃의 패키지를 사용하고 기존 프로젝트를
 보존한다. 이 검사는 registry 발행 여부를 검증하지 않는다.
 
@@ -93,7 +134,7 @@ bun run try:node
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.0"
+unikit-bridge = "0.13.1"
 serde = { version = "1", features = ["derive"] }
 schemars = { version = "0.8", features = ["derive"] }
 ```
@@ -107,7 +148,7 @@ TypeScript는 통합 npm 패키지를 한 번 설치한 뒤 필요한 서브패�
 [패키지 통합](migrations/package-consolidation.ko.md)을 참고한다.
 
 ```bash
-bun add @unikit-bridge/rustra@0.15.0
+bun add @unikit-bridge/rustra@0.17.0
 ```
 
 ### 모노레포 / workspace에서 사용
@@ -819,23 +860,33 @@ export const SCHEMA_VERSION = 1;
 
 ### Node
 
-`unikit.json`에 Node 블록을 추가한다 — `rustra init`은 같은 블록을
-`output: ./src/generated` 로 스캐폴드한다(`src/index.ts` 기준 import는 `./generated/...`).
+이 체크아웃의 `rustra init`은 `unikit.json`에 아래 설정을 넣는다. `src/index.ts`에서 생성된 함수를 가져오면 첫 호출이 자동으로 Rust에 연결된다. 이후 호출은 같은 프로세스와 상태를 사용한다.
 
 ```json
-{ "schema": "./generated/schema.json", "output": "./generated", "node": {} }
+{ "schema": "./generated/schema.json", "output": "./src/generated", "node": { "persistent": true } }
 ```
 
 ```ts
-import { addNumbers } from '../generated/node.js';
+import { echo } from './generated/node.js';
 
-const result = await addNumbers({ a: 20, b: 22 });
+console.log(await echo({ message: 'hello' }));
+const replies = await Promise.all([echo({ message: 'one' }), echo({ message: 'two' })]);
+console.log(replies);
 ```
 
-코드젠은 Cargo metadata의 기본 binary와 target directory를 고정한다. Release를
-먼저 사용하고 Debug로 폴백하며, transpile 뒤에는 현재 작업 디렉터리의 부모에서 같은
-Cargo target을 찾는다. 배포 디렉터리가 다르면 `UNIKIT_NODE_BINARY`를 지정한다.
-표준 runtime은 `{command, args}` → `{ok, result}` one-shot stdio protocol을 구현해야
+스크립트가 끝날 때 연결을 직접 닫을 필요는 없다. 이벤트를 구독했다면 수신을 마칠 때 구독 해제 함수를 호출한다. 서버에서 Rust 프로세스를 즉시 종료하려면 생성된 모듈에서 `unikit`도 가져와 `unikit.dispose()`를 호출한다.
+
+새 Node 프로젝트에서는 위처럼 `await` 전에 연달아 호출한 작은 요청을 자동으로 묶어 Rust에 한 번에 보낸다. 명령이 달라도 호출 순서를 지키며, 한 호출이 실패해도 나머지는 실행된다. 각 결과를 확인하려면 `Promise.allSettled()`를 쓴다. 순서대로 `await`한 호출, 취소 신호나 타임아웃이 있는 호출은 개별 전송한다. 기존 `serve` 호스트가 자동 배치를 지원하지 않으면 기존 방식으로 동작한다.
+
+**같은 명령을 명시적으로 묶으려면** `await echo.batch([{ message: 'one' }, { message: 'two' }])`를 쓴다. 이 체크아웃의 CLI와 런타임을 함께 업데이트하고 코드를 다시 생성하면 `addNumbers.batch([{ a: 1, b: 2 }, { a: 3, b: 4 }])`처럼 같은 명령을 여러 입력에 적용할 수 있다. 위치 인자를 받는 함수는 `add.batch([[1, 2], [3, 4]])`처럼 튜플을 넘긴다. 결과는 입력 순서대로 반환된다. 서로 다른 명령이나 항목별 옵션이 필요하면 생성된 모듈에서 `unikit`을 가져와 `const engine = await unikit.ready()` 후 `engine.invokeBatch(entries)`를 사용한다.
+
+`(await unikit.ready()).supports?.batch`가 `single-crossing`이면 위 `echo` 배치를 한 번에 전송한다. 구버전 `serve` 호스트는 항목별로 호출한다. 배치가 실패해도 다른 항목의 변경은 남을 수 있다.
+
+기존 프로젝트는 `serve`와 `__unikit_capabilities`를 지원하는 경우에만 `node.persistent`를 `true`로 바꾸고 `bun run start`로 다시 생성한다. `invoke` 전용 바이너리라면 `"node": {}`를 유지한다. 코드젠은 Cargo metadata에서 바이너리와 target 디렉터리를 찾는다. 배포 경로가 다르면 `UNIKIT_NODE_BINARY`를 지정한다.
+
+**호출별 프로세스가 필요한 경우 (`"node": {}`):**
+
+이 runtime은 `{command, args}` → `{ok, result}` one-shot stdio protocol을 구현해야
 한다. 여기에 `__unikit_contract` 예약 명령이 현재 계약 해시를 문자열로 반환해야
 생성 Node 진입점의 fail-fast 검사가 통과한다. calculator와 `rustra init` 스캐폴드의
 `run_invoke_stdio`가 참조 구현이다 — 아래가 그 스캐폴드를 일반화한 완전한 최소
@@ -875,8 +926,7 @@ fn run_invoke_stdio() -> unikit_bridge::Result<()> {
 }
 ```
 
-생성 진입점은 호출마다 이 바이너리를 stdin에 JSON 엔벨로프를 실어 한 번 spawn한다
-(one-shot). 요청이 계속 흐르는 서버라면 `createNodeLoopTransport`를 쓴다 —
+이 예제는 호출마다 새 프로세스를 실행한다. 직접 연결을 관리하려면 `createNodeLoopTransport`를 쓴다 —
 [`node-performance.ts`](../examples/calculator/apps/node-performance.ts) 참고.
 
 **커스텀 transport (napi-rs 등):**
@@ -930,7 +980,7 @@ await subscribeEvent('progress.tick', console.log);
 const result = await addNumbers({ a: 20, b: 22 });
 ```
 
-Tauri 어댑터는 내부적으로 모든 커맨드를 `unikit_dispatch` 단일 엔드포인트로 멀티플렉싱한다. `createTauriEngine`은 각 커맨드 호출을 `invoke('unikit_dispatch', { command, args })` 형태로 래핑한다.
+Tauri 어댑터는 개별 호출을 `unikit_dispatch`로 보낸다. 업데이트한 Rust 호스트에서는 동시에 들어온 작은 호출을 `unikit_dispatch_batch` 요청 하나로 보낼 수 있다. Bun FFI와 React Native JSI처럼 생성된 클라이언트가 [지원 여부를 자동으로 확인한다](compatibility-matrix.ko.md#invokebatch-시맨틱).
 
 Rust 쪽에서는 `unikit_bridge::tauri_support::register`로 패키지를 Tauri 빌더에 한 줄로 등록한다.
 
@@ -992,8 +1042,8 @@ RN JSI `invokeTyped` 진입을 직접 호출한다. 해당 형태 밖의 명령�
 `commands.ts` 경로를 유지한다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json
-bunx --bun @unikit-bridge/rustra@0.15.0 codegen --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.17.0 doctor --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.17.0 codegen --config unikit.json
 ```
 
 **TypeScript 측 사용:**

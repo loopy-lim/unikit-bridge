@@ -106,6 +106,46 @@ fn frame_into_dispatch(
     }
 }
 
+/// Dispatch 1..=256 scalar frames in place, stopping at the first error. Each
+/// 33-byte row holds a length byte and up to 32 bytes of request or response.
+/// Success returns null with `*error_len = 0`. Free a returned error frame with
+/// `unikit_ffi_free_owned_bytes`. Never retry a failed batch: a prefix may have run.
+///
+/// # Safety
+/// `rows` must be a uniquely borrowed, initialized buffer of `len` bytes and
+/// `error_len` a separate writable `usize`. Neither pointer may be null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn unikit_ffi_invoke_scalar_batch(
+    command_id: u16,
+    rows: *mut u8,
+    len: usize,
+    error_len: *mut usize,
+) -> *mut u8 {
+    const ROW: usize = 33;
+    if error_len.is_null() {
+        return std::ptr::null_mut();
+    }
+    let fail =
+        |error: crate::UnikitError| alloc_owned_bytes(crate::encode_frame_error(&error), error_len);
+    if rows.is_null() || len == 0 || len > ROW * 256 || !len.is_multiple_of(ROW) {
+        return fail(crate::UnikitError::invalid_args(
+            "invalid scalar batch buffer",
+        ));
+    }
+    let Some(package) = get_package() else {
+        return fail(crate::UnikitError::custom(
+            "ffi.not_registered",
+            "package not registered",
+        ));
+    };
+    let rows = unsafe { std::slice::from_raw_parts_mut(rows, len) };
+    if let Err(error) = package.invoke_scalar_batch(command_id, rows.as_chunks_mut::<ROW>().0) {
+        return fail(error);
+    }
+    unsafe { *error_len = 0 };
+    std::ptr::null_mut()
+}
+
 /// Frame caller-buffer 의 owned 응답 변형 — 동기 tail 의 probe-cache 2-FFI
 /// 왕복 제거(E1).
 ///

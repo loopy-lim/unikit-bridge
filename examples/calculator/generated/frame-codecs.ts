@@ -201,22 +201,15 @@ export const addCodec: FrameCodec<Tuple_of_int32_and_int32, int32> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: int32; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: int32; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -236,6 +229,7 @@ export const addCodec: FrameCodec<Tuple_of_int32_and_int32, int32> = {
       result = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as int32 };
   },
 };
@@ -272,22 +266,15 @@ export const addNumbersCodec: FrameCodec<AddNumbersInput, AddNumbersOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: AddNumbersOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: AddNumbersOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -307,6 +294,7 @@ export const addNumbersCodec: FrameCodec<AddNumbersInput, AddNumbersOutput> = {
       result.value = _pcDecodeZigzag64(_v.value);
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as AddNumbersOutput };
   },
 };
@@ -343,22 +331,15 @@ export const benchAddCodec: FrameCodec<BenchAddInput, BenchAddOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: BenchAddOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: BenchAddOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -378,6 +359,7 @@ export const benchAddCodec: FrameCodec<BenchAddInput, BenchAddOutput> = {
       result.value = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as BenchAddOutput };
   },
 };
@@ -418,22 +400,15 @@ export const benchEchoBytesCodec: FrameCodec<BenchBytesPayload, BenchBytesPayloa
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: BenchBytesPayload; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: BenchBytesPayload; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -454,6 +429,7 @@ export const benchEchoBytesCodec: FrameCodec<BenchBytesPayload, BenchBytesPayloa
       result.data = u8.slice(offset, offset + _len.value);
       offset += _len.value;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as BenchBytesPayload };
   },
 };
@@ -490,22 +466,15 @@ export const benchEchoPairCodec: FrameCodec<BenchPairPayload, BenchPairPayload> 
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: BenchPairPayload; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: BenchPairPayload; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -530,6 +499,7 @@ export const benchEchoPairCodec: FrameCodec<BenchPairPayload, BenchPairPayload> 
       result.value = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as BenchPairPayload };
   },
 };
@@ -564,22 +534,15 @@ export const benchEchoStringCodec: FrameCodec<BenchStringPayload, BenchStringPay
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: BenchStringPayload; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: BenchStringPayload; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -599,6 +562,7 @@ export const benchEchoStringCodec: FrameCodec<BenchStringPayload, BenchStringPay
       result.value = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as BenchStringPayload };
   },
 };
@@ -635,22 +599,15 @@ export const channelDemoCodec: FrameCodec<ChannelDemoInput, ChannelDemoOutput> =
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ChannelDemoOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ChannelDemoOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -675,6 +632,7 @@ export const channelDemoCodec: FrameCodec<ChannelDemoInput, ChannelDemoOutput> =
       result.droppedSends = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ChannelDemoOutput };
   },
 };
@@ -709,22 +667,15 @@ export const channelDemoBytesCodec: FrameCodec<ChannelDemoBytesInput, ChannelDem
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ChannelDemoBytesOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ChannelDemoBytesOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -749,6 +700,7 @@ export const channelDemoBytesCodec: FrameCodec<ChannelDemoBytesInput, ChannelDem
       result.droppedSends = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ChannelDemoBytesOutput };
   },
 };
@@ -787,22 +739,15 @@ export const clampCodec: FrameCodec<ClampInput, ClampOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ClampOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ClampOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -822,6 +767,7 @@ export const clampCodec: FrameCodec<ClampInput, ClampOutput> = {
       result.value = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ClampOutput };
   },
 };
@@ -858,22 +804,15 @@ export const createItemCodec: FrameCodec<CreateItemInput, CreateItemOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: CreateItemOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: CreateItemOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -906,6 +845,7 @@ export const createItemCodec: FrameCodec<CreateItemInput, CreateItemOutput> = {
       }
       result.item = _obj;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as CreateItemOutput };
   },
 };
@@ -936,22 +876,15 @@ export const deviceDemoCodec: FrameCodec<void, DeviceDemoOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: DeviceDemoOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: DeviceDemoOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -971,6 +904,7 @@ export const deviceDemoCodec: FrameCodec<void, DeviceDemoOutput> = {
       result.os = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as DeviceDemoOutput };
   },
 };
@@ -1007,22 +941,15 @@ export const divideCodec: FrameCodec<DivideInput, DivideOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: DivideOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: DivideOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1042,6 +969,7 @@ export const divideCodec: FrameCodec<DivideInput, DivideOutput> = {
       result.value = _pcDecodeZigzag64(_v.value);
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as DivideOutput };
   },
 };
@@ -1088,22 +1016,15 @@ export const emitDemoCodec: FrameCodec<EmitDemoInput, EmitDemoOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: EmitDemoOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: EmitDemoOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1123,6 +1044,7 @@ export const emitDemoCodec: FrameCodec<EmitDemoInput, EmitDemoOutput> = {
       result.emitted = _pcDecodeZigzag64(_v.value);
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as EmitDemoOutput };
   },
 };
@@ -1159,22 +1081,15 @@ export const gaugeCodec: FrameCodec<GaugeInput, GaugeOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: GaugeOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: GaugeOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1194,6 +1109,7 @@ export const gaugeCodec: FrameCodec<GaugeInput, GaugeOutput> = {
       result.next = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as GaugeOutput };
   },
 };
@@ -1228,22 +1144,15 @@ export const greetCodec: FrameCodec<GreetInput, GreetOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: GreetOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: GreetOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1263,6 +1172,7 @@ export const greetCodec: FrameCodec<GreetInput, GreetOutput> = {
       result.message = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as GreetOutput };
   },
 };
@@ -1297,22 +1207,15 @@ export const greetPersonCodec: FrameCodec<Tuple_of_String, String> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: String; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: String; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1332,6 +1235,7 @@ export const greetPersonCodec: FrameCodec<Tuple_of_String, String> = {
       result = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as String };
   },
 };
@@ -1366,22 +1270,15 @@ export const isEvenCodec: FrameCodec<IsEvenInput, IsEvenOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: IsEvenOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: IsEvenOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1400,6 +1297,7 @@ export const isEvenCodec: FrameCodec<IsEvenInput, IsEvenOutput> = {
       result.result = u8[offset] === 1;
       offset += 1;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as IsEvenOutput };
   },
 };
@@ -1446,22 +1344,15 @@ export const multiplyCodec: FrameCodec<MultiplyInput, MultiplyOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: MultiplyOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: MultiplyOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1481,6 +1372,7 @@ export const multiplyCodec: FrameCodec<MultiplyInput, MultiplyOutput> = {
       result.value = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as MultiplyOutput };
   },
 };
@@ -1538,22 +1430,15 @@ export const parityEchoCodec: FrameCodec<ParityTree, ParityTree> = {
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ParityTree; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ParityTree; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1630,6 +1515,7 @@ export const parityEchoCodec: FrameCodec<ParityTree, ParityTree> = {
       }
       result.nodes = _arr;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ParityTree };
   },
 };
@@ -1688,22 +1574,15 @@ export const parityFindCodec: FrameCodec<ParityFindInput, ParitySearch> = {
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ParitySearch; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ParitySearch; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1737,6 +1616,7 @@ export const parityFindCodec: FrameCodec<ParityFindInput, ParitySearch> = {
       result.visited = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ParitySearch };
   },
 };
@@ -1771,22 +1651,15 @@ export const parityIndexedCodec: FrameCodec<ParityQuery, ParitySearch> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ParitySearch; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ParitySearch; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1820,6 +1693,7 @@ export const parityIndexedCodec: FrameCodec<ParityQuery, ParitySearch> = {
       result.visited = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ParitySearch };
   },
 };
@@ -1854,22 +1728,15 @@ export const parityResidentCodec: FrameCodec<ParityQuery, ParitySearch> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ParitySearch; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ParitySearch; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1903,6 +1770,7 @@ export const parityResidentCodec: FrameCodec<ParityQuery, ParitySearch> = {
       result.visited = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ParitySearch };
   },
 };
@@ -1960,22 +1828,15 @@ export const parityStoreCodec: FrameCodec<ParityTree, ParityStored> = {
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ParityStored; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ParityStored; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -1995,6 +1856,7 @@ export const parityStoreCodec: FrameCodec<ParityTree, ParityStored> = {
       result.nodes = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ParityStored };
   },
 };
@@ -2025,22 +1887,15 @@ export const platformNativeInfoCodec: FrameCodec<void, PlatformNativeInfoOutput>
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: PlatformNativeInfoOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: PlatformNativeInfoOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2065,6 +1920,7 @@ export const platformNativeInfoCodec: FrameCodec<void, PlatformNativeInfoOutput>
       result.windowKind = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as PlatformNativeInfoOutput };
   },
 };
@@ -2085,22 +1941,15 @@ export const processItemCodec: FrameCodec<ProcessItemInput, ProcessItemOutput> =
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ProcessItemOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ProcessItemOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2137,6 +1986,7 @@ export const processItemCodec: FrameCodec<ProcessItemInput, ProcessItemOutput> =
       }
       result.item = _obj;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ProcessItemOutput };
   },
 };
@@ -2167,22 +2017,15 @@ export const readRememberedCodec: FrameCodec<void, int32> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: int32; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: int32; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2202,6 +2045,7 @@ export const readRememberedCodec: FrameCodec<void, int32> = {
       result = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as int32 };
   },
 };
@@ -2236,22 +2080,15 @@ export const rememberCodec: FrameCodec<Tuple_of_int32, void> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: void; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: void; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2263,6 +2100,7 @@ export const rememberCodec: FrameCodec<Tuple_of_int32, void> = {
       }
       return { ok: false, error: err };
     }
+    if (exactLength && u8.length !== 8) throw new Error('unexpected response length at offset 8');
     return { ok: true, result: undefined as void };
   },
 };
@@ -2293,22 +2131,15 @@ export const resetCodec: FrameCodec<void, void> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: void; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: void; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2320,6 +2151,7 @@ export const resetCodec: FrameCodec<void, void> = {
       }
       return { ok: false, error: err };
     }
+    if (exactLength && u8.length !== 8) throw new Error('unexpected response length at offset 8');
     return { ok: true, result: undefined as void };
   },
 };
@@ -2354,22 +2186,15 @@ export const resourceCloseCodec: FrameCodec<ResourceCloseInput, ResourceCloseOut
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ResourceCloseOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ResourceCloseOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2388,6 +2213,7 @@ export const resourceCloseCodec: FrameCodec<ResourceCloseInput, ResourceCloseOut
       result.closed = u8[offset] === 1;
       offset += 1;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ResourceCloseOutput };
   },
 };
@@ -2415,22 +2241,15 @@ export const resourceOpenCodec: FrameCodec<ResourceOpenInput, ResourceHandleOutp
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ResourceHandleOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ResourceHandleOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2450,6 +2269,7 @@ export const resourceOpenCodec: FrameCodec<ResourceOpenInput, ResourceHandleOutp
       result.handle = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ResourceHandleOutput };
   },
 };
@@ -2486,22 +2306,15 @@ export const resourceReadCodec: FrameCodec<ResourceReadInput, ResourceReadOutput
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ResourceReadOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ResourceReadOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2533,6 +2346,7 @@ export const resourceReadCodec: FrameCodec<ResourceReadInput, ResourceReadOutput
         }
       }
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ResourceReadOutput };
   },
 };
@@ -2571,22 +2385,15 @@ export const resourceWriteCodec: FrameCodec<ResourceWriteInput, ResourceWriteOut
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ResourceWriteOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ResourceWriteOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2606,6 +2413,7 @@ export const resourceWriteCodec: FrameCodec<ResourceWriteInput, ResourceWriteOut
       result.entries = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ResourceWriteOutput };
   },
 };
@@ -2642,22 +2450,15 @@ export const safeDivideCodec: FrameCodec<Tuple_of_double_and_double, double> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: double; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: double; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2677,6 +2478,7 @@ export const safeDivideCodec: FrameCodec<Tuple_of_double_and_double, double> = {
       result = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as double };
   },
 };
@@ -2704,22 +2506,15 @@ export const scoreTotalCodec: FrameCodec<ScoreTotalInput, ScoreTotalOutput> = {
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ScoreTotalOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ScoreTotalOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2744,6 +2539,7 @@ export const scoreTotalCodec: FrameCodec<ScoreTotalInput, ScoreTotalOutput> = {
       result.total = _pcDecodeZigzag64(_v.value);
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ScoreTotalOutput };
   },
 };
@@ -2780,22 +2576,15 @@ export const secureComputeCodec: FrameCodec<SecureComputeInput, SecureComputeOut
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: SecureComputeOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: SecureComputeOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2815,6 +2604,7 @@ export const secureComputeCodec: FrameCodec<SecureComputeInput, SecureComputeOut
       result.value = _pcDecodeZigzag64(_v.value);
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as SecureComputeOutput };
   },
 };
@@ -2855,22 +2645,15 @@ export const sizeOfCodec: FrameCodec<SizeOfInput, SizeOfOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: SizeOfOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: SizeOfOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2895,6 +2678,7 @@ export const sizeOfCodec: FrameCodec<SizeOfInput, SizeOfOutput> = {
       result.len = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as SizeOfOutput };
   },
 };
@@ -2916,22 +2700,15 @@ export const spanCodec: FrameCodec<SpanInput, SpanOutput> = {
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: SpanOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: SpanOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -2956,6 +2733,7 @@ export const spanCodec: FrameCodec<SpanInput, SpanOutput> = {
       result.second = _pcDecodeZigzag64(_v.value);
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as SpanOutput };
   },
 };
@@ -2980,22 +2758,15 @@ export const sumListCodec: FrameCodec<SumListInput, SumListOutput> = {
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: SumListOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: SumListOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -3020,6 +2791,7 @@ export const sumListCodec: FrameCodec<SumListInput, SumListOutput> = {
       result.total = _pcDecodeZigzag64(_v.value);
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as SumListOutput };
   },
 };
@@ -3064,22 +2836,15 @@ export const toUpperCodec: FrameCodec<ToUpperInput, ToUpperOutput> = {
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: ToUpperOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: ToUpperOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -3099,6 +2864,7 @@ export const toUpperCodec: FrameCodec<ToUpperInput, ToUpperOutput> = {
       result.result = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as ToUpperOutput };
   },
 };
@@ -3133,22 +2899,15 @@ export const unikitRegistryDemoCodec: FrameCodec<RegistryDemoInput, RegistryDemo
     return out.subarray(0, w);
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: RegistryDemoOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: RegistryDemoOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -3176,6 +2935,7 @@ export const unikitRegistryDemoCodec: FrameCodec<RegistryDemoInput, RegistryDemo
       result.message = _v.value;
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as RegistryDemoOutput };
   },
 };
@@ -3208,22 +2968,15 @@ export const wideAggCodec: FrameCodec<WideAggInput, WideAggOutput> = {
     return _pcConcatUint8Arrays(parts).buffer as ArrayBuffer;
   },
 
-  decode(buf: ArrayBuffer | ArrayBufferView): { ok: boolean; result?: WideAggOutput; error?: UnikitError } {
-    // caller-buffer 뷰(Uint8Array subarray 등)도 받는다 — node-loop 가 왕복당
-    // 사본 없이 프레임 뷰를 그대로 넘긴다. DataView 는 ArrayBuffer 만 받으므로
-    // (buf.buffer, byteOffset) 로 정규화한다.
-    const isView = ArrayBuffer.isView(buf);
-    const u8 = isView
-      ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+  decode(buf: ArrayBuffer | ArrayBufferView, exactLength = false): { ok: boolean; result?: WideAggOutput; error?: UnikitError } {
+    const u8 = buf instanceof Uint8Array && buf.constructor === Uint8Array ? buf
+      : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
       : new Uint8Array(buf);
-    const view = isView
-      ? new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-      : new DataView(buf);
-    if (view.byteLength < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
+    if (u8.length < 8) return { ok: false, error: { code: 'invoke.too_short', message: 'response too short' } };
     if (u8[0] !== 1) {
       let err: UnikitError = { code: 'invoke.failed', message: 'invoke failed' };
       try {
-        const errLen = view.getUint16(8, true);
+        const errLen = u8.length < 10 ? 0 : u8[8]! | (u8[9]! << 8);
         if (errLen > 0) {
           // postcard({ code: String, message: String })
           const c = _pcDecodeString(u8, 10);
@@ -3248,6 +3001,7 @@ export const wideAggCodec: FrameCodec<WideAggInput, WideAggOutput> = {
       result.adjusted = _pcDecodeZigzag64(_v.value);
       offset += _v.bytesRead;
     }
+    if (exactLength && offset !== u8.length) throw new Error('unexpected response length at offset ' + offset);
     return { ok: true, result: result as WideAggOutput };
   },
 };

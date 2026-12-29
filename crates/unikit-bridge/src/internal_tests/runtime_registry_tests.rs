@@ -597,8 +597,6 @@ fn dynamic_postcard_supported_command_gets_binary_handler() {
     let out: EchoOut = postcard::from_bytes(&resp[8..]).expect("postcard decode");
     assert_eq!(out.v, 7);
 
-    // 지원 형태 명령의 frame_tier3 플래그가 내려갔는지도 확인 — JS 엔진이
-    // Tier 3 로 라우팅하지 않도록 하는 Rust 측 계약.
     let tier3 = pkg
         .state
         .read()
@@ -606,7 +604,8 @@ fn dynamic_postcard_supported_command_gets_binary_handler() {
         .commands
         .get("echo")
         .unwrap()
-        .frame_tier3;
+        .frame_into_handler
+        .is_none();
     assert!(
         !tier3,
         "postcard-supported dynamic command must not be tier3"
@@ -640,7 +639,8 @@ fn dynamic_unsupported_schema_stays_tier3() {
         .commands
         .get("anyShape")
         .unwrap()
-        .frame_tier3;
+        .frame_into_handler
+        .is_none();
     assert!(tier3, "3-variant untagged dynamic command must stay tier3");
 }
 
@@ -668,7 +668,8 @@ fn dynamic_oneof_schema_gets_complex_binary_handler() {
         .commands
         .get("shape")
         .unwrap()
-        .frame_tier3;
+        .frame_into_handler
+        .is_none();
     assert!(
         !tier3,
         "oneOf dynamic command must take the complex binary route"

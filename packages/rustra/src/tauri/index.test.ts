@@ -88,6 +88,73 @@ void test('Tauri verifies an expected contract before commands and shares the st
   assert.deepEqual(calls, ['unikit_contract_hash', 'unikit_dispatch', 'unikit_dispatch_batch']);
 });
 
+void test('verified Tauri calls share IPC but not individual failures or cancellation', async () => {
+  const calls: string[] = [];
+  const engine = createTauriEngine({
+    contractHash: 'expected',
+    invoke(command, payload) {
+      calls.push(command);
+      if (command === 'unikit_contract_hash')
+        return { contractHash: 'expected', autoBatch: 'settled-v1' };
+      if (command === 'unikit_dispatch') return 4;
+      const { requests } = payload as { requests: Array<{ command: string; args: unknown }> };
+      assert.deepEqual(
+        requests.map((item) => item.command),
+        ['one', 'bad', 'three'],
+      );
+      return requests.map(({ command, args }) =>
+        command === 'bad'
+          ? { ok: false, error: { code: 'test.failed', message: 'bad entry' } }
+          : { ok: true, result: args },
+      );
+    },
+  });
+  const input = { n: 1 };
+  const pending = Promise.all([
+    engine.invoke('one', input),
+    assert.rejects(engine.invoke('bad'), { code: 'test.failed' }),
+    engine.invoke('three', new Proxy({ n: 1 }, { get: () => 7 })),
+    engine.invoke('solo', {}, { timeoutMs: 500 }),
+    assert.rejects(engine.invoke('aborted', {}, { signal: AbortSignal.abort() }), {
+      code: 'cancelled',
+    }),
+  ]);
+  input.n = 2;
+  assert.deepEqual(await pending, [{ n: 1 }, undefined, { n: 7 }, 4, undefined]);
+  assert.deepEqual(calls, ['unikit_contract_hash', 'unikit_dispatch_batch', 'unikit_dispatch']);
+});
+
+void test('malformed Tauri auto batch rejects without dispatching again', async () => {
+  let requests = 0;
+  const engine = createTauriEngine({
+    contractHash: 'expected',
+    invoke(command) {
+      if (command === 'unikit_contract_hash')
+        return { contractHash: 'expected', autoBatch: 'settled-v1' };
+      requests++;
+      return [{ ok: true, result: 1 }];
+    },
+  });
+  await Promise.all(
+    ['first', 'second'].map((command) =>
+      assert.rejects(engine.invoke(command), { code: 'invoke.malformed' }),
+    ),
+  );
+  assert.equal(requests, 1);
+});
+
+void test('a matching Tauri hash alone never enables automatic batches', async () => {
+  const engine = createTauriEngine({
+    contractHash: 'expected',
+    invoke(command) {
+      if (command === 'unikit_contract_hash') return 'expected';
+      assert.equal(command, 'unikit_dispatch');
+      return 1;
+    },
+  });
+  assert.deepEqual(await Promise.all([engine.invoke('a'), engine.invoke('b')]), [1, 1]);
+});
+
 void test('Tauri strict contract mismatch rejects before executing a command', async () => {
   const calls: string[] = [];
   const engine = createTauriEngine({
@@ -109,7 +176,7 @@ void test('Tauri preserves a native IPC contract mismatch error and sends the ex
     contractHash: 'expected',
     async invoke(command, args) {
       assert.equal(command, 'unikit_contract_hash');
-      assert.deepEqual(args, { expectedHash: 'expected' });
+      assert.deepEqual(args, { expectedHash: 'expected', includeCapabilities: true });
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- 비-Error throw 의 정규화 계약이 검증 대상이다
       throw { code: 'contract.mismatch', message: 'native rejected stale client' };
     },

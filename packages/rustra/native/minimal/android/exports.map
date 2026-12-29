@@ -1,0 +1,4 @@
+{
+  global: Java_dev_unikit_bridge_UnikitBridgeModule_nativeInstall;
+  local: *;
+};

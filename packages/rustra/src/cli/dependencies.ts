@@ -76,7 +76,8 @@ export async function ensureReactNativeDependency(
 
 // Keep the configured range or an exact stable version it admits. Do not expand
 // arbitrary user ranges: that could silently accept an incompatible release line.
-function acceptsDependency(existing: string, expected: string): boolean {
+export function acceptsDependency(existing: string, expected: string): boolean {
+  if (existing.startsWith('file:') || existing.startsWith('workspace:')) return true;
   if (existing === expected || existing === expected.replace(/^\^/, '')) return true;
   const exact = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
   const candidate = exact.exec(existing)?.slice(1).map(Number);
@@ -119,12 +120,7 @@ export async function ensureHostDependencies(
     const expected = ranges[name];
     if (!expected) throw new Error(`Missing compatibility range for ${name}`);
     const existing = dependencies[name] ?? manifest.devDependencies?.[name];
-    if (
-      existing !== undefined &&
-      !acceptsDependency(existing, expected) &&
-      !existing.startsWith('file:') &&
-      !existing.startsWith('workspace:')
-    ) {
+    if (existing !== undefined && !acceptsDependency(existing, expected)) {
       throw new Error(
         `Dependency ${name} already points to ${existing}; refusing to replace it with ${expected}. ` +
           'Align the Unikit release line explicitly.',

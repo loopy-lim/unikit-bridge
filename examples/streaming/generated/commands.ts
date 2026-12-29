@@ -7,7 +7,7 @@
 // ────────────────────────────────────────────────────────────
 
 import type { JobStatusInput, JobStatusOutput, StartJobInput, StartJobOutput } from './types.js';
-import { createGeneratedFields1, invokeGenerated, invokeGeneratedFields3 } from '@unikit-bridge/rustra/types';
+import { createGeneratedBatch, createGeneratedFields1, invokeGenerated, invokeGeneratedFields3 } from '@unikit-bridge/rustra/types';
 import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/types';
 
 /**
@@ -41,3 +41,4 @@ export function startJob(input: StartJobInput, options?: InvokeOptions): Promise
   return invokeGeneratedFields3<StartJobOutput>(1, 'startJob', input, input["jobId"], input["totalSteps"], input["stepDelayMs"], options);
 }
 startJob.commandId = 'startJob';
+startJob.batch = createGeneratedBatch<StartJobInput, StartJobOutput>('startJob');

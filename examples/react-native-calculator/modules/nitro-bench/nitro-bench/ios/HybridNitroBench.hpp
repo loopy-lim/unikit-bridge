@@ -12,6 +12,8 @@ public:
 
   double add(double a, double b) override;
   AddResult benchAdd(const AddPayload& value) override;
+  std::vector<AddResult> benchAddBatch(const std::vector<AddPayload>& values) override;
+  std::shared_ptr<Promise<std::vector<AddResult>>> benchAddBatchAsync(const std::vector<AddPayload>& values) override;
   StringPayload echoString(const StringPayload& value) override;
   BytesPayload echoBytes(const BytesPayload& value) override;
   BufferPayload echoBuffer(const BufferPayload& value) override;

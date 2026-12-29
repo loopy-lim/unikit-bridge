@@ -93,7 +93,9 @@ export async function runWatchJourney(
     const app = setup.projectDir;
     const configPath = join(app, 'unikit.json');
     const manifestPath = join(app, 'package.json');
-    const sourcePath = join(app, 'src/lib.rs');
+    const sourcePath = join(app, 'src/commands.rs');
+    const lib = join(app, 'src/lib.rs');
+    const originalLibrary = readFileSync(lib, 'utf8');
     const failurePath = host === 'node' ? join(app, 'src/main.rs') : sourcePath;
     const applicationPath = join(app, 'src/index.ts');
     const originalSource = readFileSync(sourcePath, 'utf8');
@@ -122,13 +124,33 @@ export async function runWatchJourney(
     };
     console.log = (...values) => consoleOutput('stdout', values);
     console.error = (...values) => consoleOutput('stderr', values);
-    const { runDev } = await import(pathToFileURL(join(repo, 'packages/rustra/dist/cli/dev.js')).href);
+    const { runDev } = await import(
+      pathToFileURL(join(repo, 'packages/rustra/dist/cli/dev.js')).href
+    );
     handle = await runDev(['--config', configPath]);
     // Drain any first-build dep-info discovery before measuring a user edit.
     await pause(900);
     assert.equal(failures().length, 0, 'initial dev build must succeed');
     const initial = snapshot('initial');
-    assert.equal(invoke(), 'hello from TypeScript');
+    assert.equal(invoke(), '42');
+    const idleStart = performance.now();
+    const usage = process.cpuUsage();
+    await pause(2000);
+    const idle = process.cpuUsage(usage);
+    receipt.measurements.idle = {
+      wallMs: performance.now() - idleStart,
+      processCpuUs: idle.user + idle.system,
+      processRssBytes: process.memoryUsage().rss,
+    };
+    const rustRuns = () =>
+      events.filter((event) => event.type === 'dev-log' && event.text.includes(' → codegen'))
+        .length;
+    const beforeEdit = rustRuns();
+    writeFileSync(applicationPath, originalApplication.replace('add(20, 22)', 'add(21, 22)'));
+    assert.equal(invoke(), '43');
+    await pause(400);
+    assert.equal(rustRuns(), beforeEdit, 'a TypeScript change must not start a Rust build');
+    writeFileSync(applicationPath, originalApplication);
     handle.onReload((reason) => {
       if (!scenario) return;
       calls++;
@@ -146,12 +168,9 @@ export async function runWatchJourney(
       if (scenario.error) throw scenario.error;
       return scenario.result;
     };
-    const changed = originalSource.replace(
-      'message: input.message',
-      'message: input.message.to_uppercase()',
-    );
+    const changed = originalSource.replace('a.saturating_add(b)', 'a.saturating_mul(b)');
     assert.notEqual(changed, originalSource, 'scaffold implementation anchor');
-    scenario = { name: 'implementation-change', expected: 'HELLO FROM TYPESCRIPT' };
+    scenario = { name: 'implementation-change', expected: '440' };
     const edit = stamp('source-edit', { scenario: scenario.name });
     writeFileSync(sourcePath, changed);
     const updatedCall = await complete();
@@ -166,6 +185,14 @@ export async function runWatchJourney(
     receipt.measurements.watchMutationToCallMs = updatedCall.afterMs - edit.afterMs;
     receipt.measurements.watchRunStartToCallMs = updatedCall.afterMs - firstWatchRun.afterMs;
     receipt.measurements.editToWatchRunStartMs = firstWatchRun.afterMs - edit.afterMs;
+    assert.ok(
+      events.some(
+        (event) =>
+          event.type === 'dev-log' &&
+          event.afterMs >= edit.afterMs &&
+          event.text.includes('Contract unchanged; reusing verified generated files.'),
+      ),
+    );
     const updated = snapshot('implementation-change');
     assert.equal(
       updated.contractSha256,
@@ -209,17 +236,17 @@ export async function runWatchJourney(
       updated.nativeSha256,
       'failed compilation preserves the last good binary',
     );
-    if (host === 'node')
-      assert.notEqual(
-        rejected.contractSha256,
-        updated.contractSha256,
-        'schema can advance before the runtime build fails',
-      );
+    assert.equal(
+      rejected.contractSha256,
+      updated.contractSha256,
+      'a failed runtime build must preserve the last working TypeScript contract',
+    );
     receipt.measurements.failureDetectionMs = failure.afterMs - broken.afterMs;
     receipt.reloadsDuringFailure = calls - callsBeforeFailure;
-    scenario = { name: 'compile-recovery', expected: 'HELLO FROM TYPESCRIPT' };
+    scenario = { name: 'compile-recovery', expected: '440' };
     const repair = stamp('source-repaired');
     writeFileSync(applicationPath, originalApplication);
+    if (host === 'node') writeFileSync(lib, originalLibrary);
     // Restore the exact last successful source, not a third distinct version.
     // A failed build must not let that old fingerprint bless newly generated,
     // incompatible schema files and skip the required recovery generation.

@@ -15,7 +15,7 @@ import { buildDylibCore, liveArtifactPath, publishGatedArtifact } from './dev-dy
 import { buildWasmEngine } from './dev-wasm.js';
 import { captureSchemaParity } from './dev-schema-capture.js';
 import {
-  devInputFingerprint,
+  createDevFingerprint,
   resolveRustInputPaths,
   type RustInputInvocation,
   type RustInputPaths,
@@ -24,7 +24,9 @@ import { runLegacyDev } from './legacy-dev.js';
 import { withDevGeneratedInputExclusions } from './dev-generated-inputs.js';
 import { createParityGate } from './parity-gate.js';
 import { readFile } from 'node:fs/promises';
-import { isAbortedOperation, spawnInherit } from './process.js';
+import { currentOutput } from './setup-reuse.js';
+import { isAbortedOperation } from './process.js';
+import { buildDevRuntime, createDevPublication } from './dev-runtime.js';
 
 export { createWatchLoop, createReloadHooks } from './watch.js';
 export type { WatchLoop } from './watch.js';
@@ -51,8 +53,8 @@ export interface DevOptions {
  * Watch handle returned by `runDev`/`runConfigDev` with the engine-reload hook.
  * The callback contract: invoked AFTER codegen and the configured native runtime
  * builds complete successfully, and BEFORE the loop idles again. A failed runtime
- * build can leave updated generated files beside the last good binary, but never
- * emits reload. The host drains its own in-flight invocations, then re-initializes
+ * build does not publish a new TypeScript client or a reload notice.
+ * The host drains its own in-flight invocations, then re-initializes
  * its engine. Errors from the
  * callback are logged (`[dev] reload failed: …`) and never kill the loop.
  *
@@ -74,7 +76,11 @@ export function parseDevArgs(args: string[]): DevOptions {
   });
   return {
     ...(parsed.flags.has('help') ? { help: true } : {}),
-    configPath: parsed.values.get('config'),
+    configPath:
+      parsed.values.get('config') ??
+      (!parsed.values.has('backend') && !parsed.values.has('app') && existsSync('unikit.json')
+        ? 'unikit.json'
+        : undefined),
     backendDir: parsed.values.get('backend') ?? 'backend',
     appDir: parsed.values.get('app') ?? 'app',
     inspect: parsed.flags.has('inspect'),
@@ -117,11 +123,8 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
   let configText = '';
   let regenerating = false;
   let lastGeneratedSchema: string | undefined;
-  // warm-loop Stage 1(§(b)) — 마지막 **성공** 파이프라인이 소비한 Rust 입력 지문.
-  // 프로세스 메모리에만 산다(디스크 상태 없음) — 시작 후 첫 틱은 항상 전체
-  // 파이프라인을 돈다. 채택은 성공 틱에서만(아래), 실패·게이트 거부 틱은 이
-  // 값을 건드리지 못한다 — 실패 상태의 지문이 다음 틱의 스킵 근거가 되는
-  // fail-open 을 막는다.
+  const devInputFingerprint = createDevFingerprint();
+  let rendered: string | undefined;
   let lastSuccessfulFingerprint: string | undefined;
   let inputPaths: RustInputPaths;
   let inputPathKey = '';
@@ -132,6 +135,13 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
   let gateKey = '';
   let gateArmed = false;
   const reload = createReloadHooks();
+  function scheduleRepair(reason: string) {
+    lastSuccessfulFingerprint = undefined;
+    loop.schedule(`repair: ${reason}`);
+  }
+  const publication = createDevPublication(configPath, (reason) => {
+    if (!disposed && !regenerating) scheduleRepair(reason);
+  });
 
   function subscribe(): void {
     for (const watch of subscriptions) watch.dispose();
@@ -165,6 +175,12 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
           tree,
           (changed) => {
             if (config.uniffiBindingPath && isBindingOutputPath(config.uniffiBindingPath, changed))
+              return;
+            if (
+              lastSuccessfulFingerprint &&
+              inputPaths.ignoreScripts &&
+              /\.[cm]?[jt]sx?$/i.test(changed)
+            )
               return;
             loop.schedule('Rust change');
           },
@@ -267,35 +283,16 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
         // fingerprint. Only the success path below may establish a new cache.
         lastSuccessfulFingerprint = undefined;
         const { runCodegen } = await import('./cli-codegen.js');
-        await runCodegen(['--config', configPath], { signal: cancellation.signal });
+        await runCodegen(['--config', configPath], {
+          signal: cancellation.signal,
+          skipGenerate: () => !!rendered && rendered === currentOutput(configPath),
+          beforeGenerate: config.nativeBuilds.length
+            ? () => buildDevRuntime(config, cancellation.signal)
+            : undefined,
+        });
         if (disposed) return;
+        rendered = currentOutput(configPath);
         lastGeneratedSchema = readSchemaSnapshot(config.schemaPath);
-        // cargo run --bin generate does not relink Node's invoke binary or Bun's
-        // cdylib. Announcing reload before this build silently runs old code when
-        // the implementation changes without changing its contract hash.
-        await config.nativeBuilds.reduce(
-          (previous, build) =>
-            previous.then(() =>
-              disposed
-                ? undefined
-                : spawnInherit(
-                    'cargo',
-                    [
-                      'build',
-                      '--manifest-path',
-                      build.manifestPath,
-                      '--package',
-                      build.packageName,
-                    ],
-                    build.cwd ?? config.root,
-                    {
-                      signal: cancellation.signal,
-                      progressLabel: `Dev runtime (${build.packageName})`,
-                    },
-                  ),
-            ),
-          Promise.resolve(),
-        );
         if (disposed) return;
         if (config.devWasm) {
           const artifact = await buildWasmEngine(config.devWasm, cancellation.signal);
@@ -340,11 +337,6 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
         const livePath = publishGatedArtifact(dylibPublish.artifact, dylibPublish.livePath);
         log(`[dev:dylib] launch the host with UNIKIT_HOT_CORE=${livePath}`);
       }
-      // 지문 채택 — 성공 틱 한정(게이트 거부는 위에서 return, 빌드 실패는 catch 로
-      // 가므로 여기에 못 미친다). 코드젠이 **소비한** 입력의 판정 시점 지문을
-      // 채택한다: 코드젠 도중의 편집은 다음 틱 지문을 바꿔놓았을 것이므로, 채택값이
-      // 코드젠 뒤 디스크 재계산값이라면 그 편집이 스킵에 삼켜지는 구멍이 생긴다.
-      // 계산 실패(undefined) 틱은 채택을 보류 — 다음 틱도 전체 파이프라인을 돈다.
       // A first build can discover include!/build-script inputs through Cargo
       // dep-info. Start watching them now, then run once with a pre-build
       // fingerprint of the expanded set rather than adopting a post-build read.
@@ -363,6 +355,11 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
       // Replacing subscriptions must not swallow edits between the last poll
       // and publication. A new watcher starts at the current disk snapshot.
       if (editedDuringBuild) loop.schedule('Rust inputs changed during build');
+      if (!skippedCargoStage && lastGeneratedSchema && !editedDuringBuild) {
+        const issue = publication.publish(config, lastGeneratedSchema);
+        if (issue) return scheduleRepair(issue);
+      }
+      regenerating = false;
       log(`[dev] ${new Date().toLocaleTimeString()} regenerated`);
       if (inspect) inspectHint();
       await reload.emitReload(reason);
@@ -385,6 +382,7 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
     dispose() {
       disposed = true;
       cancellation.abort();
+      publication.dispose();
       const drained = loop.dispose();
       configWatch.dispose();
       for (const watch of subscriptions) watch.dispose();

@@ -1141,12 +1141,11 @@ dependencies = [
 
 [[package]]
 name = "field-offset"
-version = "0.3.6"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f"
+checksum = "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
 dependencies = [
  "memoffset",
- "rustc_version",
 ]
 
 [[package]]
@@ -1963,6 +1962,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f4200d433cbd5178df7797c9c2e75b348b728e39631cf14520d1e2fc424201f4"
 dependencies = [
  "cfb",
+]
+
+[[package]]
+name = "inventory"
+version = "0.3.25"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6928282826c822ad91bf1c9a1cb90a30ba1c26770749929b4656cd6be829cd7c"
+dependencies = [
+ "rustversion",
 ]
 
 [[package]]
@@ -4611,7 +4619,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-auth-example"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "hex",
  "schemars 0.8.22",
@@ -4623,7 +4631,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-benchmark"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "postcard",
  "schemars 0.8.22",
@@ -4634,10 +4642,11 @@ dependencies = [
 
 [[package]]
 name = "unikit-bridge"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "criterion",
  "hex",
+ "inventory",
  "libloading 0.9.1",
  "postcard",
  "proptest",
@@ -4652,7 +4661,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-bridge-macros"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4664,7 +4673,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-calculator-example"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "postcard",
  "schemars 0.8.22",
@@ -4676,7 +4685,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-calculator-napi"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "napi",
  "napi-build",
@@ -4688,7 +4697,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-crud-example"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "schemars 0.8.22",
  "serde",
@@ -4698,7 +4707,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-hot-core-probe"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "serde_json",
  "unikit-bridge",
@@ -4706,7 +4715,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-hot-core-variant"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "schemars 0.8.22",
  "serde",
@@ -4715,7 +4724,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-rn-experiment"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "flate2",
  "schemars 0.8.22",
@@ -4727,7 +4736,7 @@ dependencies = [
 
 [[package]]
 name = "unikit-streaming-example"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "schemars 0.8.22",
  "serde",

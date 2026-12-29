@@ -6,8 +6,8 @@ New to unikit? [Call your first Rust command](learn.md). Already have a project?
 
 For ordinary functions with multiple arguments and plain returns, see [function registration](./function-registration.md).
 
-> **Release versions:** this guide targets Rust crates **0.13.0** and npm package
-> **`@unikit-bridge/rustra@0.15.0`** (subpath exports for adapters). Upgrade native
+> **Release versions:** this guide targets Rust crates **0.13.1** and npm package
+> **`@unikit-bridge/rustra@0.17.0`** (subpath exports for adapters). Upgrade native
 > libraries, the npm package, and generated output together; see
 > [package consolidation](migrations/package-consolidation.md) and
 > [0.11→0.12](migrations/0.11-to-0.12.md).
@@ -17,7 +17,7 @@ For ordinary functions with multiple arguments and plain returns, see [function 
 ## 10-Minute Summary
 
 1. Install Rust and Bun, then scaffold and run a project:
-   `bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup`.
+   `bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup`.
 2. Add Rust commands in `src/lib.rs`; expose them through the package builder.
 3. Run `bun run start` to generate the TypeScript client, build Rust, and call the demo.
 4. For platform integration, continue with [Tauri](extending/tauri-setup.md) or [React Native](extending/react-native-setup.md).
@@ -49,23 +49,23 @@ This is the fast path; the detailed sections below remain the complete reference
 With Rust and Bun 1.4+ installed, run:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
-# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
+# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
 ```
 
 This creates the project, generates its client, installs dependencies, builds
-Rust, and runs the `echo` demo. It respects the project's `packageManager` or
+Rust, and runs the demo. It respects the project's `packageManager` or
 lockfile when installing. The scaffold selects Bun and creates `setup`, `start`,
 `doctor`, `codegen`, `codegen:check`, `dev`, and `demo` scripts.
 
-Edit `my-project/src/lib.rs`, then repeat the first-call workflow:
+Edit `echo` in `my-project/src/lib.rs` on 0.17 or `add` in `my-project/src/commands.rs` with the 0.18 template in this checkout. Then run:
 
 ```bash
 cd my-project
 bun run start
 ```
 
-`start` runs `rustra setup --config unikit.json --run`; `bun run setup` performs
+`start` runs `rustra setup --config unikit.json --run`. The 0.18 Node/Bun templates add `--reuse` to let Cargo check its incremental build and skip installation and generation when inputs and outputs still match. Run `bun run demo` for TS-only changes. `bun run setup` performs
 the same preparation without running `demo`. If setup fails, fix the reported
 error and rerun the printed setup command. Retry setup directly; `init --force`
 is only for deliberately replacing scaffold files.
@@ -86,6 +86,45 @@ remaining app connection. Use setup without `--run` for native-only apps; then
 build and launch with the existing platform commands. Preparation does not prove
 simulator/device or WebView runtime acceptance.
 
+[Upgrading from 0.17](migrations/0.17-to-0.18.md) explains which template changes to port. In 0.18 `rustra doctor` reports the transport, RN profile and default frame limit. Only in trusted projects, use `rustra doctor --probe` to execute the Node debug binary and verify its contract hash, Frame support and automatic batching. This does not inspect a running app or release binary.
+
+### Existing apps and plain functions
+
+Use `@unikit-bridge/rustra` 0.17.0 with `unikit-bridge` and `unikit-bridge-macros` 0.13.1 for these features.
+
+```bash
+rustra add --dry-run
+rustra add
+rustra dev
+```
+
+Run these next to `package.json`. `add` detects Node, Bun, React Native/Expo or Tauri. Use `--host` to resolve ambiguity. Review the files and installation steps before confirming. `--yes` confirms non-interactively; `--skip-setup` defers installation and builds until `rustra setup`. Existing app entry points are left alone. The new `unikit:setup` and `unikit:dev` scripts do not replace `dev`. Finish the printed native registration steps for Tauri, or prepare and rebuild the app for React Native.
+
+In 0.18 the first call is `await add(20, 22)`. Edit `unikit/src/commands.rs` after `add` or `src/commands.rs` after `init`. With [RN minimal](extending/react-native-setup.md), put synchronous functions inside `exports!` and rebuild the native app. This profile does not support the `query` example below.
+
+On the other hosts `add` also puts this query in `unikit/src/lib.rs`. In a new `init` project add it to `src/lib.rs`:
+
+```rust
+#[unikit::export(query)]
+fn greet(name: String) -> String { format!("Hello, {name}!") }
+```
+
+The templates include `use unikit_bridge as unikit;`, `unikit::export_scope!();` at the crate root and `.exports()` before `.build()`. Add those once in an existing Rust crate. Exports take 0–12 owned arguments and run synchronously. An existing `.command_fn(...)` or `.function(...)` keeps its ID. Rust doc comments become generated documentation.
+
+```ts
+import { greet } from './generated/index.js';
+import { useUnikit } from '@unikit-bridge/rustra/react';
+
+export function Greeting() {
+  const { data, error } = useUnikit(greet, 'World');
+  return error?.message ?? data ?? '…';
+}
+```
+
+Use `await greet('World')` outside React. Bundlers with directory resolution, including Metro, can import `./generated`; Node ESM needs `./generated/index.js`. Existing host-specific entries still work. In mixed projects Metro selects `index.native.ts`; other multi-host entries use top-level await. Only mark read-only functions `export(query)`. `useUnikit` shares identical queries per engine, caches successes (up to 256 entries, five minutes), and cancels the pending request when its last reader leaves. Pass multiple arguments as a tuple. With plain `#[unikit::export]`, call `execute()` explicitly; the hook never caches writes.
+
+`dev` rebuilds on save, repairs missing generated client files or a stale contract, and keeps the last working client when compilation fails. The next save retries the build, not your commands. Generated Node/Bun clients reconnect on a compatible debug build, unless production mode or a runtime override is active. Restart the app after a contract change. Native app binaries still require a platform rebuild.
+
 ### Try this checkout in one command
 
 With Rust, Bun and the repository's Node.js runtime installed, run:
@@ -95,7 +134,7 @@ bun run try:node
 # For Bun FFI: bun run try:bun
 ```
 
-The command prints an isolated example directory. Edit its `src/lib.rs`, then
+The command prints an isolated example directory. Edit its `src/commands.rs`, then
 run `bun run start` there to generate, install, rebuild and call again. It uses
 this checkout's packages, preserves existing projects, and does not verify
 registry publication.
@@ -104,7 +143,7 @@ registry publication.
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.0"
+unikit-bridge = "0.13.1"
 serde = { version = "1", features = ["derive"] }
 schemars = { version = "0.8", features = ["derive"] }
 ```
@@ -116,7 +155,7 @@ subpath you need (`@unikit-bridge/rustra/node`, `/bun`, `/tauri`,
 `/react-native`, and so on). See [package consolidation](migrations/package-consolidation.md).
 
 ```bash
-bun add @unikit-bridge/rustra@0.15.0
+bun add @unikit-bridge/rustra@0.17.0
 ```
 
 ### Using in a Monorepo / Workspace
@@ -834,23 +873,33 @@ engine or call `configure()` themselves — the platform entry point installs th
 
 ### Node
 
-Add a Node block to `unikit.json` — `rustra init` scaffolds the same block with
-`output: ./src/generated` (imports from `src/index.ts` are then `./generated/...`).
+`rustra init` from this checkout adds the following block to `unikit.json`. Import the generated function in `src/index.ts`. The first call connects to Rust; subsequent calls reuse the same process and state.
 
 ```json
-{ "schema": "./generated/schema.json", "output": "./generated", "node": {} }
+{ "schema": "./generated/schema.json", "output": "./src/generated", "node": { "persistent": true } }
 ```
 
 ```ts
-import { addNumbers } from '../generated/node.js';
+import { echo } from './generated/node.js';
 
-const result = await addNumbers({ a: 20, b: 22 });
+console.log(await echo({ message: 'hello' }));
+const replies = await Promise.all([echo({ message: 'one' }), echo({ message: 'two' })]);
+console.log(replies);
 ```
 
-Codegen pins the default binary and target directory from Cargo metadata. It prefers
-Release and falls back to Debug; after transpilation it looks for the same Cargo target
-in the parent of the current working directory. If the deployment directory differs,
-set `UNIKIT_NODE_BINARY`. The standard runtime must implement the one-shot stdio
+Scripts can exit without closing the connection. If you subscribe to events, call the returned unsubscribe function when you're done listening. To stop the Rust process immediately on a server, also import `unikit` from the generated module and call `unikit.dispose()`.
+
+In new Node projects, small calls made together before `await` automatically travel to Rust in one request. Commands can differ. They run in order, and a failed call does not stop the others. Use `Promise.allSettled()` to inspect individual outcomes. Sequential `await` calls and calls with a signal or timeout travel separately. Older `serve` hosts keep their existing behavior.
+
+**To batch the same command explicitly**, use `await echo.batch([{ message: 'one' }, { message: 'two' }])`. Update the CLI and runtime together and regenerate with this checkout to use `addNumbers.batch([{ a: 1, b: 2 }, { a: 3, b: 4 }])`. Positional functions take tuples: `add.batch([[1, 2], [3, 4]])`. Results follow input order. For mixed commands or per-entry options, import `unikit` from the generated module, get `const engine = await unikit.ready()` and use `engine.invokeBatch(entries)`.
+
+If `(await unikit.ready()).supports?.batch` is `single-crossing`, the `echo` batch above travels in one request. Older `serve` hosts dispatch per entry. A failed batch does not roll back other commands.
+
+For an existing scaffold, set `node.persistent` to `true` and regenerate with `bun run start` only if the binary supports `serve` and `__unikit_capabilities`. Keep `"node": {}` for an `invoke`-only binary. Codegen locates the binary and target directory from Cargo metadata. Set `UNIKIT_NODE_BINARY` for a different deployment path.
+
+**One process per call (`"node": {}`):**
+
+This runtime must implement the one-shot stdio
 protocol `{command, args}` → `{ok, result}`. On top of that, the reserved `__unikit_contract`
 command must return the current contract hash as a string for the generated Node entry
 point's fail-fast check to pass. `run_invoke_stdio` in the calculator and the `rustra init`
@@ -891,8 +940,7 @@ fn run_invoke_stdio() -> unikit_bridge::Result<()> {
 }
 ```
 
-The generated entry spawns this binary once per invoke with the JSON envelope on stdin
-(one-shot). For continuous request flow, use `createNodeLoopTransport` instead — see
+This example starts a new process per call. For manual connection management, use `createNodeLoopTransport` — see
 [`node-performance.ts`](../examples/calculator/apps/node-performance.ts).
 
 **Custom transports (napi-rs, etc.):**
@@ -947,7 +995,7 @@ await subscribeEvent('progress.tick', console.log);
 const result = await addNumbers({ a: 20, b: 22 });
 ```
 
-The Tauri adapter multiplexes all commands through the single `unikit_dispatch` endpoint internally. `createTauriEngine` wraps each command call as `invoke('unikit_dispatch', { command, args })`.
+The Tauri adapter sends individual calls through `unikit_dispatch`. With an updated Rust host, small concurrent calls can share one `unikit_dispatch_batch` request. As on Bun FFI and React Native JSI, the generated client [detects support automatically](compatibility-matrix.md#invokebatch-semantics).
 
 On the Rust side, register the package with the Tauri builder in one line via `unikit_bridge::tauri_support::register`.
 
@@ -1009,8 +1057,8 @@ commands whose input has 0–3 fields are published as field-positional helpers
 outside that shape keep the object-input `commands.ts` path.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 doctor --config unikit.json
-bunx --bun @unikit-bridge/rustra@0.15.0 codegen --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.17.0 doctor --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.17.0 codegen --config unikit.json
 ```
 
 **TypeScript-side usage:**

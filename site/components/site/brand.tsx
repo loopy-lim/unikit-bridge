@@ -16,7 +16,7 @@ function RustraMark({
       alt=""
       width={size}
       height={size}
-      className={cn("shrink-0 rounded-[22%] object-cover", className)}
+      className={cn("shrink-0 object-contain", className)}
       aria-hidden
     />
   );

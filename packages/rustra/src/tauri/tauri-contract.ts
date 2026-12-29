@@ -3,13 +3,16 @@ import type { TauriEngineOptions, TauriInvoke } from './index.js';
 
 /** Share one successful startup handshake; a failed attempt can be retried. */
 export function createTauriContractVerifier(invoke: TauriInvoke, options: TauriEngineOptions) {
-  let verification: Promise<void> | undefined;
+  let verification: Promise<boolean> | undefined;
   const check = async () => {
-    if (options.contractHash === undefined || options.contractVerification === 'off') return;
+    if (options.contractHash === undefined || options.contractVerification === 'off') return false;
     try {
       let native: unknown;
       try {
-        native = await invoke('unikit_contract_hash', { expectedHash: options.contractHash });
+        native = await invoke('unikit_contract_hash', {
+          expectedHash: options.contractHash,
+          includeCapabilities: true,
+        });
       } catch (error) {
         const normalized = normalizeUnikitError(error);
         if (
@@ -26,6 +29,9 @@ export function createTauriContractVerifier(invoke: TauriInvoke, options: TauriE
           error,
         );
       }
+      const capabilities =
+        native && typeof native === 'object' && 'contractHash' in native ? native : undefined;
+      if (capabilities) native = capabilities.contractHash;
       if (typeof native !== 'string' || native.trim() === '') {
         throw new UnikitCommandError(
           UnikitErrorCode.ContractUnenforceable,
@@ -38,11 +44,15 @@ export function createTauriContractVerifier(invoke: TauriInvoke, options: TauriE
           `Tauri contract hash mismatch: native="${native.slice(0, 16)}…" vs expected="${options.contractHash.slice(0, 16)}…". Regenerate the client and rebuild the Rust host.`,
         );
       }
+      return (
+        !!capabilities && 'autoBatch' in capabilities && capabilities.autoBatch === 'settled-v1'
+      );
     } catch (error) {
       if (options.contractVerification !== 'warn') throw error;
       console.warn(
         `[unikit] ${error instanceof Error ? error.message : String(error)} (contractVerification: 'warn' — continuing without strict verification)`,
       );
+      return false;
     }
   };
   return () => {

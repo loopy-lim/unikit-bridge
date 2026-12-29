@@ -8,6 +8,7 @@ import {
   createChannel,
   invokeTypedSync,
   getUnikitNative,
+  forEachChunk,
   UnikitCommandError,
 } from './index.js';
 import type { UnikitJSINative } from './index.js';
@@ -16,7 +17,111 @@ import {
   decodeUtf8,
   encodeUtf8,
   exactArrayBuffer,
+  type InternalEngineClient,
+  resolveGeneratedFieldsSync,
 } from '../types/index.js';
+
+void test('chunks are sequential bounded views, with backpressure and cancellation', async () => {
+  const bytes = new Uint8Array(65539).subarray(1);
+  const offsets: number[] = [];
+  await forEachChunk(bytes, async (chunk, offset) => {
+    assert.equal(chunk.buffer, bytes.buffer);
+    assert.equal(chunk.byteOffset, offset + 1);
+    assert.equal(chunk.length, offset === 0 ? 65536 : 2);
+    await Promise.resolve();
+    offsets.push(offset);
+  });
+  assert.deepEqual(offsets, [0, 65536]);
+  const controller = new AbortController();
+  let calls = 0;
+  await assert.rejects(
+    forEachChunk(
+      bytes,
+      async () => {
+        calls++;
+        controller.abort(new Error('cancelled'));
+      },
+      { signal: controller.signal },
+    ),
+    /cancelled/,
+  );
+  assert.equal(calls, 1);
+  for (const size of [0, -1, 0.5, 65537]) {
+    await assert.rejects(
+      forEachChunk(bytes, async () => {}, { size }),
+      RangeError,
+    );
+  }
+  await forEachChunk(new Uint8Array(), async () => assert.fail('unexpected empty chunk'));
+});
+
+void test('chunk scheduling yields on budget exhaustion and abort cancels a queued frame', async () => {
+  const raf = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame');
+  const caf = Object.getOwnPropertyDescriptor(globalThis, 'cancelAnimationFrame');
+  const clock = Object.getOwnPropertyDescriptor(globalThis, 'performance');
+  let elapsed = 0;
+  let frames = 0;
+  let cancelled = 0;
+  let paused = false;
+  Object.defineProperties(globalThis, {
+    performance: { configurable: true, value: { now: () => elapsed } },
+    requestAnimationFrame: {
+      configurable: true,
+      value: (resume: () => void) => {
+        if (!paused) queueMicrotask(resume);
+        return ++frames;
+      },
+    },
+    cancelAnimationFrame: { configurable: true, value: (id: number) => (cancelled = id) },
+  });
+  try {
+    const bytes = new Uint8Array(5);
+    const calls: number[] = [];
+    await forEachChunk(
+      bytes,
+      async () => {
+        calls.push(frames);
+        elapsed += 2;
+      },
+      { size: 1 },
+    );
+    assert.deepEqual(calls, [0, 0, 1, 1, 2]);
+    paused = true;
+    const controller = new AbortController();
+    let consumed = 0;
+    const pending = forEachChunk(
+      bytes,
+      async () => {
+        consumed++;
+      },
+      { size: 1, frameBudgetMs: 0, signal: controller.signal },
+    );
+    await Promise.resolve();
+    controller.abort(new Error('paused transfer cancelled'));
+    await assert.rejects(pending, /paused transfer cancelled/);
+    assert.equal(cancelled, 3);
+    assert.equal(consumed, 1);
+    await assert.rejects(
+      forEachChunk(bytes, async () => assert.fail(), { signal: controller.signal }),
+      /paused transfer cancelled/,
+    );
+    for (const frameBudgetMs of [-1, Infinity, NaN]) {
+      await assert.rejects(
+        forEachChunk(bytes, async () => {}, { frameBudgetMs }),
+        RangeError,
+      );
+    }
+  } finally {
+    for (const [key, descriptor] of [
+      ['requestAnimationFrame', raf],
+      ['cancelAnimationFrame', caf],
+      ['performance', clock],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});
 
 const encoder = new TextEncoder();
 
@@ -53,6 +158,158 @@ function createSetupNative(): UnikitJSINative {
     invokeFrame: () => new ArrayBuffer(0),
   };
 }
+
+void test('minimal JSI batches decode shared views in order with independent failures', async () => {
+  const { invokeGenerated } = await import('../types/index.js');
+  const batches: number[] = [];
+  const bootstrap = createUnikitBootstrap({
+    install: async () => {},
+    frameCodecs: new Map([
+      [
+        'probe',
+        {
+          commandId: 1,
+          execution: 'sync',
+          encode: (n) => Uint8Array.of(1, 0, Number(n)).buffer,
+          decode: (frame) => {
+            const value = ArrayBuffer.isView(frame)
+              ? new Uint8Array(frame.buffer, frame.byteOffset, frame.byteLength)[0]
+              : new Uint8Array(frame)[0];
+            return value === 0
+              ? { ok: false, error: { code: 'internal', message: 'Rust handler panicked' } }
+              : { ok: true, result: value };
+          },
+        },
+      ],
+    ]),
+    getNative: () => ({
+      ...createSetupNative(),
+      invokeFrame: (frame) => frame.slice(2),
+      invokeFrameBatch(frames) {
+        batches.push(frames.length);
+        const bytes = Uint8Array.from(frames, (frame) => new Uint8Array(frame)[2]!);
+        return frames.map((_, i) => bytes.subarray(i, i + 1));
+      },
+    }),
+  });
+  try {
+    await bootstrap.ready();
+    const probe = (n: number) => invokeGenerated<number>(1, 'probe', n);
+    const results = await Promise.all([probe(1), assert.rejects(probe(0), /panicked/), probe(3)]);
+    assert.deepEqual(results, [1, undefined, 3]);
+    const values = Array.from({ length: 65 }, (_, i) => i + 1);
+    assert.deepEqual(await Promise.all(values.map(probe)), values);
+    assert.deepEqual(batches, [3, 64]);
+  } finally {
+    bootstrap.dispose();
+  }
+});
+
+void test('generated RN calls use settled JSI batches and keep sync, signal and disposal barriers', async () => {
+  const { createGeneratedFields2, bindSync } = await import('../types/index.js');
+  const add = createGeneratedFields2<{ a: number; b: number }, number>(1, 'add', 'a', 'b');
+  const log: string[] = [];
+  const bootstrap = createUnikitBootstrap({
+    install: async () => {},
+    frameCodecs: new Map([
+      [
+        'add',
+        {
+          commandId: 1,
+          execution: 'sync',
+          syncFields: ['a', 'b'],
+          encode: () => new ArrayBuffer(0),
+          decode: () => ({ ok: true }),
+        },
+      ],
+    ]),
+    contractHash: 'contract',
+    getNative: () => ({
+      ...createSetupNative(),
+      getContractHash: () => encoder.encode('contract').buffer,
+      bindSyncCommand: () => () => {
+        log.push('sync');
+        return 5;
+      },
+      invokeTypedById() {
+        log.push('single');
+        return 4;
+      },
+      getCodecCapabilities: () => 1,
+      invokeTypedBatchById() {
+        throw new Error('fail-fast must not handle automatic calls');
+      },
+      invokeTypedBatchSettledById(ids, inputs) {
+        log.push(`batch:${ids.length}`);
+        return inputs.map((input) => {
+          const { a, b } = input as { a: number; b: number };
+          return a < 0 ? { ok: false, error: new Error('negative') } : { ok: true, result: a + b };
+        });
+      },
+    }),
+  });
+  try {
+    await bootstrap.ready();
+    const sync = bindSync('add');
+    const input = { a: 1, b: 2 };
+    const pending = Promise.all([
+      add(input),
+      assert.rejects(add({ a: -1, b: 0 }), /negative/),
+      add({ a: 3, b: 4 }),
+    ]);
+    input.a = 20;
+    assert.equal(sync(input), 5);
+    assert.deepEqual(log, ['batch:3', 'sync']);
+    assert.deepEqual(await pending, [3, undefined, 7]);
+    assert.equal(await add(input, { signal: new AbortController().signal }), 4);
+    assert.equal(await add(input), 4);
+    const queued = [add(input), add(input)];
+    bootstrap.dispose();
+    await Promise.all(queued.map((call) => assert.rejects(call, /disposed/)));
+    assert.deepEqual(log, ['batch:3', 'sync', 'single', 'single']);
+  } finally {
+    bootstrap.dispose();
+  }
+});
+
+void test('invokeTypedSync sees pending writes and generated calls preserve proxy values', async () => {
+  const { createFastEngine } = await import('./index.js');
+  let value = 0;
+  const calls: number[] = [];
+  const write = (input: unknown) => (value = (input as { n: number }).n);
+  const native = {
+    ...createSetupNative(),
+    getCodecCapabilities: () => 1,
+    invokeTyped: () => value,
+    invokeTypedById: (_id: number, input: unknown) => write(input),
+    invokeTypedBatchSettledById(ids: number[], inputs: unknown[]) {
+      calls.push(ids.length);
+      return inputs.map((input) => ({ ok: true, result: write(input) }));
+    },
+  };
+  const engine = createFastEngine(native, {
+    frameCodecs: new Map([
+      [
+        'set',
+        {
+          commandId: 1,
+          execution: 'sync',
+          encode: () => new ArrayBuffer(0),
+          decode: () => ({ ok: true }),
+        },
+      ],
+    ]),
+  });
+  const input = new Proxy({ n: 1 }, { get: () => 7 });
+  const first = engine.invoke('set', input);
+  assert.equal(invokeTypedSync('get', {}, native), 7);
+  assert.equal(await first, 7);
+  const pending = Array.from({ length: 65 }, (_, n) => engine.invoke('set', { n }));
+  pending.push(engine.invoke('set', input));
+  assert.equal(invokeTypedSync('get', {}, native), 7);
+  assert.deepEqual(await Promise.all(pending), [...Array.from({ length: 65 }, (_, n) => n), 7]);
+  assert.deepEqual(calls, [64, 2]);
+});
 
 void test('missing JSI module error points through native linking to the Rust ABI', () => {
   const globalRecord = globalThis as Record<string, unknown>;
@@ -1430,6 +1687,60 @@ void test('captured RN engine rejects replacement and old dispose preserves the 
   } finally {
     bootstrap.dispose();
     configure(A05_SLOT_ENGINE);
+  }
+});
+
+void test('cached RN field routes preserve arity, failure and bootstrap ownership', async () => {
+  const { configure, createGeneratedFields1, createGeneratedFields2, invokeGeneratedFields3 } =
+    await import('../types/index.js');
+  const one = createGeneratedFields1<{ a: number }, number>(1, 'one', 'a');
+  const two = createGeneratedFields2<{ a: number; b: number }, number>(2, 'two', 'a', 'b');
+  for (const retirement of ['dispose', 'replace'] as const) {
+    configure(A05_SLOT_ENGINE);
+    const calls: unknown[][] = [];
+    const bootstrap = createUnikitBootstrap({
+      install: async () => {},
+      getNative: () => ({
+        ...createSetupNative(),
+        getCodecCapabilities: () => 1 | 2 | 4,
+        invokeTypedById: () => assert.fail('unexpected fallback'),
+        invokeTypedRaw: (id: number, ...fields: unknown[]) => {
+          calls.push([id, ...fields]);
+          if (fields[0] === -1) throw new Error('raw failed');
+          return fields.length;
+        },
+      }),
+      frameCodecs: new Map(
+        ['one', 'two', 'three'].map((name, i) => [
+          name,
+          {
+            commandId: i + 1,
+            encode: () => new ArrayBuffer(0),
+            decode: () => ({ ok: true as const, result: 0 }),
+          },
+        ]),
+      ),
+    });
+    try {
+      const engine = await bootstrap.ready();
+      const retained = (engine as InternalEngineClient)[resolveGeneratedFieldsSync]!(2, 'two', 2)!;
+      assert.equal(await one({ a: 7 }), 1);
+      assert.equal(await two({ a: 5, b: 9 }), 2);
+      assert.equal(await invokeGeneratedFields3(3, 'three', {}, 1, 2, 3), 3);
+      await assert.rejects(two({ a: -1, b: 0 }), /raw failed/);
+      if (retirement === 'dispose') bootstrap.dispose();
+      else configure(A05_SLOT_ENGINE);
+      assert.throws(() => retained({}, 8, 9), retirement === 'dispose' ? /disposed/ : /replaced/);
+      assert.deepEqual(calls, [
+        [1, 7],
+        [2, 5, 9],
+        [3, 1, 2, 3],
+        [2, -1, 0],
+      ]);
+    } finally {
+      bootstrap.dispose();
+      configure(A05_SLOT_ENGINE);
+    }
   }
 });
 

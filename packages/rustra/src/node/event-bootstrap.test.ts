@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { configure, ensureConfigured } from '../types/index.js';
+import { configure, ensureConfigured, invoke } from '../types/index.js';
 import { createNodeBootstrap, type NodeProcessTransport } from './index.js';
 
 const processTest = process.versions.bun ? test.skip : test;
@@ -22,6 +23,37 @@ const script = String.raw`
   });
 `;
 
+void processTest('persistent calls and polling keep Node alive only while needed', () => {
+  const client = `
+    import assert from 'node:assert/strict';
+    import { createNodeBootstrap } from ${JSON.stringify(new URL('./index.js', import.meta.url))};
+    const bootstrap = createNodeBootstrap({
+      command: process.execPath, args: ['-e', ${JSON.stringify(script)}], persistent: true,
+    });
+    const engine = await bootstrap.ready();
+    const first = await engine.invoke('emit');
+    const lastEvent = new Promise(resolve => {
+      const unsubscribe = bootstrap.subscribeEvent('tick', count => {
+        if (count !== 3) return;
+        unsubscribe();
+        resolve(count);
+      });
+    });
+    const results = await Promise.all([engine.invoke('emit'), engine.invoke('emit')]);
+    assert.deepEqual(results, [2, 3].map(count => ({ count, pid: first.pid })));
+    await lastEvent;
+    const final = await engine.invoke('emit');
+    assert.deepEqual(final, { count: 4, pid: first.pid });
+    console.log('complete');
+  `;
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', client], {
+    encoding: 'utf8',
+    timeout: 5_000,
+  });
+  assert.equal(result.status, 0, result.stderr || String(result.error));
+  assert.equal(result.stdout.trim(), 'complete');
+});
+
 void processTest(
   'a persistent bootstrap shares command state and emitted events in one runtime',
   async () => {
@@ -37,6 +69,7 @@ void processTest(
     try {
       const unsubscribe = bootstrap.subscribeEvent('tick', (payload) => events.push(payload));
       const engine = await bootstrap.ready();
+      assert.equal(engine.supports?.batch, 'per-entry');
       const first = await engine.invoke<{ count: number; pid: number }>('emit');
       const second = await engine.invoke<{ count: number; pid: number }>('emit');
       assert.deepEqual([first.count, second.count], [1, 2]);
@@ -44,7 +77,14 @@ void processTest(
       await waitFor(() => events.length === 2);
       assert.deepEqual(events, [1, 2]);
       unsubscribe();
-      await engine.invoke('emit');
+      const after = await engine.invokeBatch<{ count: number }>([
+        { command: 'emit' },
+        { command: 'emit' },
+      ]);
+      assert.deepEqual(
+        after.map(({ count }) => count),
+        [3, 4],
+      );
       await new Promise((resolve) => setTimeout(resolve, 20));
       assert.deepEqual(events, [1, 2]);
     } finally {
@@ -118,6 +158,157 @@ void test('an old bootstrap unsubscribe cannot remove a replacement using the sa
     bootstrap.dispose();
   }
 });
+
+void test('persistent batch negotiation preserves arguments, options and failure boundaries', async () => {
+  const calls: string[] = [];
+  const bootstrap = createNodeBootstrap({
+    persistent: true,
+    createTransport: () => ({
+      pid: null,
+      dispose() {},
+      getContractHash: async () => 'valid-contract',
+      invoke(command, args) {
+        if (command === '__unikit_capabilities') return { events: 'polling', batch: 'invoke-v1' };
+        calls.push(command);
+        if (command !== '__unikit_batch') return args;
+        assert.deepEqual(args, [
+          { command: 'first', args: null },
+          { command: 'next', args: {} },
+        ]);
+        return calls.length === 1 ? [null, {}] : [];
+      },
+    }),
+  });
+  try {
+    const engine = await bootstrap.ready();
+    assert.equal(engine.supports?.batch, 'single-crossing');
+    const entries = [{ command: 'first', args: null }, { command: 'next' }];
+    assert.deepEqual(await engine.invokeBatch([]), []);
+    assert.deepEqual(await engine.invokeBatch(entries), [null, {}]);
+    await assert.rejects(engine.invokeBatch(entries), { code: 'invoke.malformed' });
+    await engine.invokeBatch([{ command: 'deadline', options: { timeoutMs: 500 } }]);
+    await assert.rejects(
+      engine.invokeBatch([{ command: 'cancel', options: { signal: AbortSignal.abort() } }]),
+      { code: 'cancelled' },
+    );
+    await engine.invokeBatch([{ command: '__unikit_contract' }]);
+    assert.deepEqual(calls, ['__unikit_batch', '__unikit_batch', 'deadline', '__unikit_contract']);
+  } finally {
+    bootstrap.dispose();
+  }
+});
+
+const batchHost = String.raw`
+  const requests = [];
+  require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
+    const { id, command, args } = JSON.parse(line);
+    let result;
+    if (command === '__unikit_capabilities') {
+      result = { events: 'polling', batch: 'invoke-v1', autoBatch: process.argv[1] };
+    } else if (command === '__requests') {
+      result = requests.splice(0);
+    } else if (command === '__unikit_batch_settled') {
+      requests.push(args.map(entry => entry.command));
+      result = args.map(entry => ({ id: entry.id, ok: true, result: entry.args }));
+      if (args[0].command === 'wrongId') result.reverse();
+      if (args[0].command === 'short') result.pop();
+    } else {
+      requests.push(command);
+      result = args;
+    }
+    console.log(JSON.stringify({ id, ok: true, result }));
+  });
+`;
+
+function startBatchHost(version = 'settled-v1') {
+  return createNodeBootstrap({
+    command: process.execPath,
+    args: ['-e', batchHost, version],
+    persistent: true,
+  });
+}
+
+void processTest(
+  'ordinary calls share a negotiated request from cold start and respect ordering barriers',
+  async () => {
+    const bootstrap = startBatchHost();
+    try {
+      assert.deepEqual(await Promise.all([invoke('a', null), invoke('b', 2)]), [null, 2]);
+      const input = { n: 1 };
+      const calls = [
+        invoke('c', input),
+        invoke('d'),
+        invoke('deadline', {}, { timeoutMs: 1000 }),
+        invoke('signal', {}, { signal: new AbortController().signal }),
+        invoke('e'),
+        invoke('f'),
+        invoke('large', 'x'.repeat(1024)),
+        invoke('g'),
+      ];
+      input.n++;
+      const observed = invoke('__requests');
+      assert.deepEqual((await Promise.all(calls))[0], { n: 1 });
+      assert.deepEqual(await observed, [
+        ['a', 'b'],
+        ['c', 'd'],
+        'deadline',
+        'signal',
+        ['e', 'f'],
+        'large',
+        'g',
+      ]);
+      await invoke('one');
+      await invoke('two');
+      assert.deepEqual(await invoke('__requests'), ['one', 'two']);
+    } finally {
+      bootstrap.dispose();
+    }
+  },
+);
+
+void processTest(
+  'automatic batches are bounded, drain on reload and never replay malformed replies',
+  async () => {
+    const bootstrap = startBatchHost();
+    try {
+      const engine = await bootstrap.ready();
+      const inputs = Array.from({ length: 257 }, (_, i) => i);
+      assert.deepEqual(await Promise.all(inputs.map((n) => engine.invoke('echo', n))), inputs);
+      assert.deepEqual(await invoke('__requests'), [Array(256).fill('echo'), 'echo']);
+      for (const command of ['wrongId', 'short']) {
+        await Promise.all(
+          [command, 'other'].map((name) =>
+            assert.rejects(invoke(name), { code: 'invoke.malformed' }),
+          ),
+        );
+        assert.deepEqual(await invoke('__requests'), [[command, 'other']]);
+      }
+      const pending = Promise.all([engine.invoke('x', 1), engine.invoke('y', 2)]);
+      await Promise.all([bootstrap.reload(), pending]);
+      assert.deepEqual(await pending, [1, 2]);
+      const queued = [invoke('x'), invoke('y')];
+      bootstrap.dispose();
+      await Promise.all(
+        queued.map((call) => assert.rejects(call, { code: 'transport.unavailable' })),
+      );
+    } finally {
+      bootstrap.dispose();
+    }
+  },
+);
+
+void processTest(
+  'invoke-v1 alone never opts ordinary calls into a shared failure boundary',
+  async () => {
+    const bootstrap = startBatchHost('unknown');
+    try {
+      await Promise.all([invoke('a'), invoke('b')]);
+      assert.deepEqual(await invoke('__requests'), ['a', 'b']);
+    } finally {
+      bootstrap.dispose();
+    }
+  },
+);
 
 void processTest(
   'persistent readiness rejects a silent runtime within its configured deadline',

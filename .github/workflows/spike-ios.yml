@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   simulator:
     runs-on: >-
@@ -35,7 +39,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Use Homebrew Ruby and job-local gems on the Mac queue
+        if: runner.environment == 'self-hosted'
+        run: |
+          export PATH="/opt/homebrew/opt/ruby/bin:$PATH"
+          ruby -e 'abort "Ruby 3.3 or newer is required" if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.3")'
+          export GEM_HOME="$RUNNER_TEMP/gems"
+          bundler=$(awk '/^BUNDLED WITH$/ { getline; print $1 }' Gemfile.lock)
+          gem install bundler --version "$bundler" --no-document --install-dir "$GEM_HOME" --bindir "$GEM_HOME/bin"
+          echo "/opt/homebrew/opt/ruby/bin" >> "$GITHUB_PATH"
+          echo "$GEM_HOME/bin" >> "$GITHUB_PATH"
+          echo "GEM_HOME=$GEM_HOME" >> "$GITHUB_ENV"
+          echo "BUNDLE_PATH=$RUNNER_TEMP/bundle" >> "$GITHUB_ENV"
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        if: runner.environment != 'self-hosted'
         with:
           ruby-version: '3.4'
           working-directory: examples/rn-wasm-spike/app

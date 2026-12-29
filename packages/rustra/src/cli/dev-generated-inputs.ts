@@ -11,7 +11,10 @@ type GeneratedOutputs = {
 };
 
 /** Never infer generated ownership from a filename or its parent directory. */
-function recordedFiles(output: string, manifestPath: string): string[] {
+export function recordedFiles(
+  output: string,
+  manifestPath = join(output, '.unikit-generated.json'),
+): string[] {
   try {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     if (manifest?.schemaVersion !== 1 || !Array.isArray(manifest.files)) return [];

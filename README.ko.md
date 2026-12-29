@@ -32,17 +32,31 @@ fn add_numbers(input: AddNumbersInput) -> Result<AddNumbersOutput> {
 import { addNumbers } from './generated/node.js';
 
 const { sum } = await addNumbers({ a: 42, b: 58 });
+console.log(sum);
 ```
 
-구조체 없이 쓰고 싶다면? 같은 코어에 일반 Rust 함수도 그대로 등록된다:
+### 일반 함수 쓰기
+
+기존 프로젝트에 적용할 변경점과 롤백 방법은 [0.17에서 업그레이드하기](docs/migrations/0.17-to-0.18.ko.md)를 참고한다.
+
+이 체크아웃의 0.18 템플릿은 모든 호스트에서 `await add(20, 22)`로 시작한다. `init`은 `src/commands.rs`, `add`는 `unikit/src/commands.rs`에 함수를 만든다. `rustra dev`를 실행하고 저장하면 Rust를 다시 빌드한다. RN minimal은 [동기 함수와 네이티브 재빌드 안내](docs/extending/react-native-setup.ko.md)를 따른다.
+
+Node, Bun, Tauri, RN full에서는 일반 함수에 다음처럼 속성을 붙인다.
 
 ```rust
-fn add(a: i32, b: i32) -> i32 { a + b }
-
-let package = Package::builder("app.functions")
-    .function("add", add)
-    .build();
+#[unikit::export]
+fn greet(name: String) -> String { format!("Hello, {name}!") }
 ```
+
+```ts
+import { greet } from './generated/index.js';
+
+console.log(await greet('World'));
+```
+
+Rustra 0.17부터 새 React Native 프로젝트에는 최소형 브릿지를 기본으로 생성합니다. [프로필 선택 및 롤백](docs/migrations/0.16-to-0.17.ko.md)을 참고하세요.
+
+기존 앱은 `rustra add --dry-run`으로 변경 내역을 확인한 뒤 `rustra add`를 실행한다. 생성된 진입점이 호스트를 선택한다. [설치·재연결·React 조회](docs/getting-started.ko.md#기존-앱과-일반-함수)에는 `@unikit-bridge/rustra` 0.17.0과 Rust 크레이트 0.13.1 이상이 필요하다.
 
 `PackageBuilder::function`은 매크로 없이 0~12개 위치 인자 함수를 등록한다 —
 래퍼 구조체도 `#[bridge_type]`도 필요 없다. async 핸들러나 상태 주입이
@@ -100,19 +114,19 @@ unikit의 선택: **RPC 표면 전체(정의→코드젠→와이어→검증)�
 Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령으로 프로젝트 생성부터 첫 호출까지 실행한다:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
-# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
+# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
 ```
 
-`--setup`은 클라이언트 생성, 의존성 설치, Rust 빌드, 스캐폴드의 `echo` 데모 실행을
-한 번에 한다. `my-project/src/lib.rs`를 수정한 뒤:
+`--setup`은 클라이언트 생성, 의존성 설치, Rust 빌드, 데모 실행을 한 번에 한다.
+0.17은 `src/lib.rs`의 `echo`, 0.18은 `src/commands.rs`의 `add`가 첫 예제다. 수정한 뒤:
 
 ```bash
 cd my-project
 bun run start
 ```
 
-`start`는 setup과 데모를 다시 실행하며, `bun run setup`은 데모 없이 준비만 한다.
+0.18의 `start`는 Cargo로 빌드 상태를 확인하고 검증된 의존성과 생성물을 재사용한다. TS만 바꿨다면 `bun run demo`로 충분하다. `bun run setup`은 데모 없이 전체 준비를 다시 한다.
 실패하면 오류를 해결하고 출력된 `rustra setup` 명령으로 재시도한다. RN/Tauri의
 setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 실기기·WebView 런타임
 검증을 대신하지는 않는다.
@@ -121,6 +135,10 @@ setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 
 `bun run try:bun`을 실행한다 — 독립 예제를 만들고 체크아웃 패키지를 설치한 뒤
 첫 Rust 호출을 실행한다.
 
+Node, Bun FFI, Tauri, React Native에서 `Promise.all()`처럼 작은 요청을 동시에 보내면 [지원하는 호스트](docs/compatibility-matrix.ko.md#invokebatch-시맨틱)에서는 자동으로 묶어 전송한다. `.batch()`를 쓸 필요가 없고, 한 호출이 실패해도 나머지는 실행된다.
+
+이 체크아웃에서 만든 [Node 프로젝트](docs/getting-started.ko.md#node)는 첫 호출에 Rust에 연결하고 이후에도 같은 프로세스와 상태를 쓴다. 진행 중인 요청이나 이벤트 구독이 없으면 연결이 스크립트 종료를 막지 않는다.
+
 내부 동작은 이렇다: 스캐폴드의 Rust 프로브가 `schema.json`을 발행하고,
 `rustra codegen`이 그 단일 파일에서 모든 TS 표면을 렌더링한다. 설정은 프로젝트
 루트의 `unikit.json`이다:
@@ -128,15 +146,15 @@ setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 
 ```json
 {
   "schema": "./generated/schema.json",
-  "output": "./generated",
-  "node": {}
+  "output": "./src/generated",
+  "node": { "persistent": true }
 }
 ```
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 codegen --config unikit.json   # 모든 표면 렌더링
-bunx --bun @unikit-bridge/rustra@0.15.0 dev --config unikit.json       # Rust 감시 + 재생성
-bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   # CI 동기화 게이트
+bunx --bun @unikit-bridge/rustra@0.17.0 codegen --config unikit.json   # 모든 표면 렌더링
+bunx --bun @unikit-bridge/rustra@0.17.0 dev --config unikit.json       # Rust 감시 + 재생성
+bunx --bun @unikit-bridge/rustra@0.17.0 generate --config unikit.json --check   # CI 동기화 게이트
 ```
 
 → 전체 워크스루: [시작하기 가이드](docs/getting-started.ko.md)
@@ -146,7 +164,7 @@ bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.0"
+unikit-bridge = "0.13.1"
 serde = { version = "1", features = ["derive"] }
 schemars = { version = "0.8", features = ["derive"] }
 ```
@@ -156,7 +174,7 @@ schemars = { version = "0.8", features = ["derive"] }
 [패키지 통합](docs/migrations/package-consolidation.ko.md)을 참고한다.
 
 ```bash
-bun add @unikit-bridge/rustra@0.15.0
+bun add @unikit-bridge/rustra@0.17.0
 # 어댑터 import: @unikit-bridge/rustra/node, /bun, /tauri, /react-native 등
 ```
 
@@ -195,19 +213,13 @@ bun add @unikit-bridge/rustra@0.15.0
 아래 코드는 모두 같은 Rust `addNumbers` 명령을 호출한다.
 
 ```ts
-// Node 배치 작업 — 기본 one-shot 경로는 저빈도 CLI에 적합하다.
-import { addNumbers, unikit } from './generated/node.js';
+import { addNumbers } from './generated/node.js';
 
-try {
-  const { value } = await addNumbers({ a: 20, b: 22 });
-  console.log(value);
-} finally {
-  unikit.dispose();
-}
+const results = await Promise.all([addNumbers({ a: 20, b: 22 }), addNumbers({ a: 1, b: 2 })]);
+console.log(results);
 ```
 
-요청이 계속 들어오는 서버에서는 `createNodeLoopTransport`를, 마이크로초 단위 호출이
-필요하면 N-API Frame fast-path를 선택한다. 실제 코드는
+이벤트 없이 호출마다 별도 프로세스가 필요하면 `"node": {}`로 설정한다. 직접 전송 계층을 제어하려면 `createNodeLoopTransport` 또는 N-API Frame을 쓴다. 실제 코드는
 [`node-app.ts`](examples/calculator/apps/node-app.ts)와 성능별 선택을 담은
 [`node-performance.ts`](examples/calculator/apps/node-performance.ts)에 있다.
 Bun FFI, Tauri WebView, React Native JSI equivalents는

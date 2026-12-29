@@ -10,6 +10,7 @@ use unikit_bridge::{DirectResponse, Package, UnikitError};
 static CALLS: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Serialize, JsonSchema)]
+#[schemars(rename = "createGeneratedBatch")]
 struct User {
     id: u32,
     name: String,

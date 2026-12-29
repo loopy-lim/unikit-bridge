@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "schemaHash": "f663b8cab6684cca4dc587b0faa0a3189613c000b27d9bd30a82458b5c922218",
-  "generatorVersion": "0.15.0",
+  "generatorVersion": "0.17.0",
   "files": [
     {
       "path": "commands.ts",
@@ -13,7 +13,7 @@
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "63e629037920648114bad717ed3de1a62ae28172a244f523a90c0a675f15158b"
+      "sha256": "1e235efecebe01ed066205c0c29bda41c04e1878b20d97f3616d09086417771c"
     },
     {
       "path": "frame-registry.ts",

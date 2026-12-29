@@ -74,6 +74,7 @@ function createPollingEventBridge(options: BunEventBridgeOptions): BunEventBridg
   const intervalMs = options.pollIntervalMs ?? DEFAULT_POLL_MS;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
+  let draining = false;
 
   const stop = (): void => {
     if (timer !== null) {
@@ -82,39 +83,26 @@ function createPollingEventBridge(options: BunEventBridgeOptions): BunEventBridg
     }
   };
 
-  const tick = (): void => {
-    if (disposed) return;
-    // drainEvents 가 동기 throw 할 수도 있다 — try/catch 로 가둬 폴링 루프와
-    // 이후 subscribe 가 죽지 않게 한다(아래 Promise catch 와 동일 정책).
-    let draining: Promise<Array<{ name: string; payload: unknown }>>;
+  const tick = async (): Promise<void> => {
+    if (disposed || draining || subscribers.isEmpty()) return;
+    timer = null;
+    draining = true;
     try {
-      draining = Promise.resolve(source.drainEvents());
+      const events = await source.drainEvents();
+      for (const event of events) subscribers.dispatch(event.name, event.payload);
     } catch (error) {
       console.error('Unikit: drainEvents failed:', error);
-      timer = setTimeout(tick, intervalMs);
-      return;
+    } finally {
+      draining = false;
+      if (!disposed && !subscribers.isEmpty()) timer = setTimeout(() => void tick(), intervalMs);
     }
-    void draining
-      .then((events) => {
-        for (const event of events) subscribers.dispatch(event.name, event.payload);
-      })
-      .catch((error) => {
-        console.error('Unikit: drainEvents failed:', error);
-      })
-      .then(() => {
-        if (disposed || subscribers.isEmpty()) {
-          timer = null;
-          return;
-        }
-        timer = setTimeout(tick, intervalMs);
-      });
   };
 
   return {
     subscribeEvent(name, callback: EventCallback) {
       if (disposed) return () => {};
       subscribers.add(name, callback);
-      if (timer === null) tick();
+      if (timer === null) void tick();
       let active = true;
       return () => {
         if (!active) return;

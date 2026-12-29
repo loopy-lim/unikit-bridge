@@ -685,6 +685,8 @@ test('generateFrameCodecsCpp emits by_id switch dispatch (P0-3)', () => {
 test('generateFrameCodecsCpp emits raw capability and public result-shape restoration', () => {
   const cpp = generateFrameCodecsCpp(simpleSchema);
   assert.ok(cpp.includes('bool has_raw_codec(uint16_t cmd_id)'));
+  assert.ok(cpp.includes('case 1: return encode_rows<1, encode_body_add, 2>'));
+  assert.ok(cpp.includes('case 1: return decode_rows<decode_body_add, 1>'));
   assert.ok(cpp.includes('case 1: return true;'));
   assert.ok(cpp.includes('void encode_raw_slots(Runtime& rt, uint16_t cmd_id'));
   assert.ok(cpp.includes('int64_t value = unikit_i64(rt, argv[0], "a")'));
@@ -1840,7 +1842,9 @@ test('init scaffold has a real shared package and executable codegen bin', () =>
   assert.match(files.generateRs, /schema\.json/);
   assert.doesNotMatch(files.generateRs, /write_schema_to_dir|write_to_dir/);
   assert.match(files.mainRs, /__unikit_contract/);
-  assert.match(files.appTs, /generated\/node\.js/);
+  assert.match(files.appTs, /generated\/index\.js/);
+  assert.match(files.libRs, /unikit::export_scope!\(\);/);
+  assert.match(files.libRs, /\.exports\(\)\.build\(\)/);
   assert.doesNotMatch(files.generateRs, /see src\/main\.rs/);
   // 최소 템플릿 — $schema 참조 + schema/output + 감지된 호스트 섹션만.
   // codegen/node 바이너리는 CLI 폴백 선택(selectCodegenBinary)이 scaffold 레이아웃에서 정답을 고른다.
@@ -1848,7 +1852,7 @@ test('init scaffold has a real shared package and executable codegen bin', () =>
     $schema: INIT_CONFIG_SCHEMA_PATH,
     schema: './generated/schema.json',
     output: './src/generated',
-    node: {},
+    node: { persistent: true },
   });
   assert.match(files.packageJson, /"doctor": "rustra doctor --config unikit\.json"/);
   assert.match(files.packageJson, /"codegen": "rustra codegen --config unikit\.json"/);
@@ -2315,6 +2319,8 @@ test('React Native scaffold is Expo-independent and collision-resistant', () => 
     assert.ok(!Object.keys(files).some((name) => name.includes('expo')));
     assert.ok(!Object.values(files).some((content) => content.includes('expo-modules-core')));
     assert.match(files['UnikitBridge.podspec']!, /UnikitBridge/);
+    assert.match(files['UnikitBridge.podspec']!, /-Wl,-U,_unikit_ffi_invoke_scalar_batch/);
+    assert.match(files['UnikitBridge.podspec']!, /s\.user_target_xcconfig.*#\{optional_batch\}/);
     assert.match(files['android/CMakeLists.txt']!, /unikit_bridge/);
   } finally {
     rmSync(root, { recursive: true, force: true });

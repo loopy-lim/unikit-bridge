@@ -7,7 +7,7 @@
 // ────────────────────────────────────────────────────────────
 
 import type { GzipPayload, UuidV7Input, UuidV7Output } from './types.js';
-import { invokeGenerated, invokeGeneratedBytes } from '@unikit-bridge/rustra/types';
+import { createGeneratedBatch, invokeGenerated, invokeGeneratedBytes } from '@unikit-bridge/rustra/types';
 import type { InvokeOptions as CoreInvokeOptions } from '@unikit-bridge/rustra/types';
 
 /**
@@ -36,11 +36,13 @@ export function gzipCompress(input: GzipPayload, options?: InvokeOptions): Promi
   return invokeGeneratedBytes<GzipPayload>(2, 'gzipCompress', input, input["data"], options);
 }
 gzipCompress.commandId = 'gzipCompress';
+gzipCompress.batch = createGeneratedBatch<GzipPayload, GzipPayload>('gzipCompress');
 
 export function gzipDecompress(input: GzipPayload, options?: InvokeOptions): Promise<GzipPayload> {
   return invokeGeneratedBytes<GzipPayload>(3, 'gzipDecompress', input, input["data"], options);
 }
 gzipDecompress.commandId = 'gzipDecompress';
+gzipDecompress.batch = createGeneratedBatch<GzipPayload, GzipPayload>('gzipDecompress');
 
 /**
  * UUID v7(UTC 기준 ms 타임스탬프 + 랜덤)을 생성해 문자열로 반환한다.
@@ -49,3 +51,4 @@ export function uuidV7(input: UuidV7Input, options?: InvokeOptions): Promise<Uui
   return invokeGenerated<UuidV7Output>(1, 'uuidV7', input, options);
 }
 uuidV7.commandId = 'uuidV7';
+uuidV7.batch = createGeneratedBatch<UuidV7Input, UuidV7Output>('uuidV7');

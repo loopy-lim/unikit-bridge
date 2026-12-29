@@ -1,4 +1,38 @@
+/// Declare a crate-local registry for [`#[export]`](crate::export) at the crate root.
+/// Call `.exports()` to append its functions in name order after explicit commands.
+/// In nested modules, import `crate::UnikitExports` to bring the method into scope.
+#[macro_export]
+macro_rules! export_scope {
+    () => {
+        #[doc(hidden)]
+        struct __UnikitExport($crate::__private::Export);
+        $crate::__private::inventory::collect!(__UnikitExport);
+
+        pub(crate) trait UnikitExports {
+            fn exports(self) -> Self;
+        }
+        impl UnikitExports for $crate::PackageBuilder {
+            fn exports(self) -> Self {
+                self.__with_exports(
+                    $crate::__private::inventory::iter::<__UnikitExport>
+                        .into_iter()
+                        .map(|entry| &entry.0),
+                )
+            }
+        }
+    };
+}
+
 impl PackageBuilder {
+    #[doc(hidden)]
+    pub fn __with_exports(
+        mut self,
+        exports: impl IntoIterator<Item = &'static crate::__private::Export>,
+    ) -> Self {
+        self.exports.extend(exports);
+        self
+    }
+
     /// Register an unchanged safe synchronous function with zero to twelve arguments.
     ///
     /// The generated TypeScript helper takes positional arguments. A `Result`

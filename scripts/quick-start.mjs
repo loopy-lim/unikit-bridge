@@ -147,7 +147,7 @@ export function runQuickStart(
         throw new Error(
           `${name}: ${command} failed (${result.signal ?? result.status}). Project kept at ${app}`,
         );
-      if (expectedOutput && !text.includes(expectedOutput))
+      if (expectedOutput && !text.replaceAll('\r\n', '\n').includes(expectedOutput))
         throw new Error(
           `${name}: expected Rust result ${JSON.stringify(expectedOutput)} was not observed`,
         );
@@ -164,13 +164,16 @@ export function runQuickStart(
         'package-lock.json',
         'bun.lock',
         'src/lib.rs',
+        'src/commands.rs',
         'src/index.ts',
         'src/generated/contract.ts',
       ]
         .map((path) => benchmarkArtifact(app, path))
         .filter(Boolean),
       native: benchmarkArtifact(targetDir, scaffoldNativeArtifactPath(options.host)),
-      installedPackages: [onboardingPackageArtifact(join(app, 'node_modules/@unikit-bridge/rustra'))],
+      installedPackages: [
+        onboardingPackageArtifact(join(app, 'node_modules/@unikit-bridge/rustra')),
+      ],
     });
   try {
     run('init', process.execPath, [cli, 'init', app, '--host', options.host], repo);
@@ -195,40 +198,39 @@ export function runQuickStart(
     run(
       'first-call',
       process.execPath,
-      [cli, 'setup', '--config', join(app, 'unikit.json'), '--run'],
+      [cli, 'setup', '--config', join(app, 'unikit.json'), '--run', '--reuse'],
       app,
-      'hello from TypeScript',
+      '\n42\n',
     );
     snapshot('first-call');
     // The second start must resolve the candidate CLI installed by the selected package manager.
-    run('warm-start', options.manager, ['run', 'start'], app, 'hello from TypeScript');
+    const warm = run('warm-start', options.manager, ['run', 'start'], app, '\n42\n');
+    if (
+      options.manager === 'bun' &&
+      !warm.includes('Reusing verified generated files and dependencies.')
+    )
+      throw new Error('Warm start unexpectedly repeated installation or generation');
     snapshot('warm-start');
     if (options.measure) {
       const appPath = join(app, 'src/index.ts');
-      const libPath = join(app, 'src/lib.rs');
+      const libPath = join(app, 'src/commands.rs');
       const originalApp = readFileSync(appPath, 'utf8');
       const originalLib = readFileSync(libPath, 'utf8');
       record('javascript-change', () =>
-        writeFileSync(
-          appPath,
-          originalApp.replace('hello from TypeScript', 'javascript iteration'),
-        ),
+        writeFileSync(appPath, originalApp.replace('add(20, 22)', 'add(21, 22)')),
       );
-      run('javascript-verify', options.manager, ['run', 'demo'], app, 'javascript iteration');
+      run('javascript-verify', options.manager, ['run', 'demo'], app, '43\n');
       snapshot('javascript-change');
       writeFileSync(appPath, originalApp);
       record('implementation-change', () =>
-        writeFileSync(
-          libPath,
-          originalLib.replace('message: input.message', 'message: input.message.to_uppercase()'),
-        ),
+        writeFileSync(libPath, originalLib.replace('a.saturating_add(b)', 'a.saturating_mul(b)')),
       );
       run(
         'implementation-verify',
         process.execPath,
         [cli, 'setup', '--config', join(app, 'unikit.json'), '--skip-install', '--run'],
         app,
-        'HELLO FROM TYPESCRIPT',
+        '\n440\n',
       );
       snapshot('implementation-change');
       // Start the schema-change fixture from the original handler; setup must rebuild it.
@@ -261,7 +263,7 @@ export function runQuickStart(
     report.ok = true;
     if (!options.clean)
       console.log(
-        `\nYour ${options.host} example is ready: ${app}\nEdit src/lib.rs, then run ${options.manager} run start in that directory.`,
+        `\nYour ${options.host} example is ready: ${app}\nEdit src/commands.rs, then run ${options.manager} run start in that directory.`,
       );
   } catch (error) {
     report.error = error instanceof Error ? error.message : String(error);

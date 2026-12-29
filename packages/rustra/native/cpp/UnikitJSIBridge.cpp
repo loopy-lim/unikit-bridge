@@ -82,6 +82,7 @@ const CoreTable kStaticCoreTable = {
     // (E1) 옵셔널 — 정적 코어는 셸과 함께 빌드되므로 항상 존재한다. 엔트리
     // null(롤백·구형 핫코어) 시 소비 측이 기존 probe 경로로 폴백한다.
     unikit_ffi_invoke_frame_owned,
+    unikit_ffi_invoke_scalar_batch,
 };
 
 // C++17 호환 홀더 — `std::atomic<std::shared_ptr<const CoreTable>>` 는
@@ -1428,7 +1429,11 @@ UnikitHostObject::UnikitHostObject(Runtime& rt) {
         // 라우팅 마스크 조회도 현재 코어 기준 — 스왑 뒤 신 코어의 실제
         // handler 보유를 따라간다(오래된 코어를 광고하지 않는다).
         const CoreTable* core = core::currentCoreTable();
-        return Value(static_cast<double>(codecCapabilities(core, cmdId)));
+        auto capabilities = codecCapabilities(core, cmdId);
+#if defined(UNIKIT_GENERATED_SCALAR_BATCH)
+        if ((capabilities & 4) && core->invoke_scalar_batch) capabilities |= 16 | 32;
+#endif
+        return Value(static_cast<double>(capabilities));
       });
     cache_["getCodecCapabilities"] = std::make_unique<CachedFunction>(
       CachedFunction{std::move(propNameId), std::move(hostFn)});
@@ -1609,6 +1614,39 @@ UnikitHostObject::UnikitHostObject(Runtime& rt) {
       CachedFunction{std::move(propNameId), std::move(hostFn)});
   }
 
+#if defined(UNIKIT_GENERATED_SCALAR_BATCH)
+  {
+    auto name = PropNameID::forAscii(rt, "invokeTypedScalarBatch");
+    auto function = Function::createFromHostFunction(rt, name, 2,
+      [](Runtime& rt, const Value&, const Value* args, size_t count) -> Value {
+        if (count != 2) throw JSError(rt, "UnikitJSI: expected scalar command id and inputs");
+        const auto id = requireU16(rt, args[0], "batch command id");
+        const auto* core = core::currentCoreTable();
+        if (!core->invoke_scalar_batch || !gen::has_raw_codec(id) || !core->has_raw(id)) {
+          return Value::null();
+        }
+        auto inputs = args[1].asObject(rt).getArray(rt);
+        const size_t n = inputs.length(rt);
+        if (n < 2 || n > 256) return Value::null();
+        std::vector<uint8_t> rows(n * gen::scalar_batch_stride);
+        gen::encode_scalar_batch(rt, id, inputs, n, rows.data());
+        JsNativeCallScope nativeScope(rt);
+        size_t errorLength = 0;
+        OwnedFrameGuard owned;
+        auto* error = core->invoke_scalar_batch(id, rows.data(), rows.size(), &errorLength);
+        if (error) {
+          const auto* frame = owned.adopt(error, errorLength, core);
+          if (errorLength < 10) throw JSError(rt, "UnikitJSI: malformed scalar batch error");
+          throw JSError(rt, parseFrameErrorBody(frame, errorLength));
+        }
+        if (errorLength) throw JSError(rt, "UnikitJSI: missing scalar batch error");
+        return gen::decode_scalar_batch(rt, id, rows.data(), n);
+      });
+    cache_["invokeTypedScalarBatch"] = std::make_unique<CachedFunction>(
+      CachedFunction{std::move(name), std::move(function)});
+  }
+#endif
+
   // ── P0-2 byId: invokeTypedBatchById(cmdIds, args) — id 인덱싱 배치 진입 ──
   // invokeTypedBatch 와 동일 계약(단일 횡단, fail-fast, 결과 Array 순서 보존)이지만
   // encode/decode 를 이름 대신 u16 cmd_id 로 디스패치한다 — 항목당 문자열
@@ -1655,6 +1693,41 @@ UnikitHostObject::UnikitHostObject(Runtime& rt) {
       });
     cache_["invokeTypedBatchById"] = std::make_unique<CachedFunction>(
       CachedFunction{std::move(propNameId), std::move(hostFn)});
+  }
+
+  {
+    auto name = PropNameID::forAscii(rt, "invokeTypedBatchSettledById");
+    auto function = Function::createFromHostFunction(rt, name, 2,
+      [](Runtime& rt, const Value&, const Value* args, size_t count) -> Value {
+        if (count != 2) throw JSError(rt, "UnikitJSI: expected command ids and inputs");
+        auto ids = args[0].asObject(rt).getArray(rt);
+        auto inputs = args[1].asObject(rt).getArray(rt);
+        const size_t n = ids.length(rt);
+        if (n > 64 || inputs.length(rt) != n) throw JSError(rt, "UnikitJSI: invalid settled batch length");
+        Array replies(rt, n);
+        for (size_t i = 0; i < n; ++i) {
+          Object reply(rt);
+          try {
+            const auto id = requireU16(rt, ids.getValueAtIndex(rt, i), "batch command id");
+            auto result = invokeTypedById(rt, id, inputs.getValueAtIndex(rt, i));
+            if (result.status == TypedInvokeStatus::NoStaticCodec)
+              throw JSError(rt, "UnikitJSI: no C++ codec for cmd_id " + std::to_string(id));
+            if (result.status != TypedInvokeStatus::Ok) throw JSError(rt, result.message);
+            reply.setProperty(rt, "ok", true);
+            reply.setProperty(rt, "result", std::move(result.value));
+          } catch (const JSError& error) {
+            reply.setProperty(rt, "ok", false);
+            reply.setProperty(rt, "error", error.value());
+          } catch (const std::exception& error) {
+            reply.setProperty(rt, "ok", false);
+            reply.setProperty(rt, "error", JSError(rt, error.what()).value());
+          }
+          replies.setValueAtIndex(rt, i, std::move(reply));
+        }
+        return replies;
+      });
+    cache_["invokeTypedBatchSettledById"] = std::make_unique<CachedFunction>(
+      CachedFunction{std::move(name), std::move(function)});
   }
 
   // ── follow-up 3: invokeTypedAsync + invokeCancel ────────────
@@ -2515,6 +2588,7 @@ int pollHotCoreOnce() {
     UNIKIT_BIND(contract_hash, "unikit_ffi_contract_hash");
     // (E1) 옵셔널 — 심볼 부재는 스왑 실패가 아니라 null(폴백 신호) 이다.
     UNIKIT_BIND_OPTIONAL(invoke_frame_owned, "unikit_ffi_invoke_frame_owned");
+    UNIKIT_BIND_OPTIONAL(invoke_scalar_batch, "unikit_ffi_invoke_scalar_batch");
 #undef UNIKIT_BIND_OPTIONAL
 #undef UNIKIT_BIND
     if (!bound) {

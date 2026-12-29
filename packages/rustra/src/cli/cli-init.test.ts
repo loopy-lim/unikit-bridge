@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInit } from './cli-init.js';
+import { runAdd } from './cli-add.js';
 import { UsageError } from './cli-usage-error.js';
 import { readConfigSync } from './config.js';
 import {
@@ -50,6 +51,61 @@ function seedReactNativeAdapter(project: string): void {
     JSON.stringify({ name: '@unikit-bridge/rustra', version }),
   );
 }
+
+for (const [host, manifest] of [
+  ['node', { packageManager: 'npm@11' }],
+  ['bun', { packageManager: 'bun@1.4.0' }],
+  ['reactNative', { dependencies: { expo: '*' } }],
+  ['reactNative', { dependencies: { 'react-native': '*' } }],
+  ['tauri', { devDependencies: { '@tauri-apps/cli': '*' } }],
+] as const) {
+  test(`add previews ${host} and preserves existing app scripts and files`, async () => {
+    await withTempDir(async (root) => {
+      const original = JSON.stringify({ ...manifest, scripts: { dev: 'my-dev' } });
+      const path = join(root, 'package.json');
+      writeFileSync(path, original);
+      writeFileSync(join(root, 'Cargo.toml'), 'untouched');
+      if (host === 'tauri') {
+        mkdirSync(join(root, 'src-tauri'));
+        writeFileSync(join(root, 'src-tauri/Cargo.toml'), '');
+        writeFileSync(join(root, 'src-tauri/tauri.conf.json'), '{}');
+      }
+      await runAdd(['--dry-run'], root);
+      assert.equal(readFileSync(path, 'utf8'), original);
+      assert.equal(existsSync(join(root, 'unikit')), false);
+      await runAdd(['--yes', '--skip-setup'], root);
+      const config = readConfigSync(join(root, 'unikit.json'));
+      assert.ok(config[host]);
+      assert.equal(config.codegen?.rustManifest, './unikit/Cargo.toml');
+      assert.equal(JSON.parse(readFileSync(path, 'utf8')).scripts.dev, 'my-dev');
+      assert.equal(readFileSync(join(root, 'Cargo.toml'), 'utf8'), 'untouched');
+      assert.match(readFileSync(join(root, 'unikit/src/commands.rs'), 'utf8'), /fn add/);
+      if (host === 'reactNative') {
+        assert.match(
+          readFileSync(join(root, 'unikit/Cargo.toml'), 'utf8'),
+          /rn-profile = "minimal"/,
+        );
+      } else assert.match(readFileSync(join(root, 'unikit/src/lib.rs'), 'utf8'), /export\(query\)/);
+      await assert.rejects(runAdd(['--yes', '--skip-setup'], root), /Refusing/);
+    });
+  });
+}
+
+test('add never follows an existing source symlink or overwrites app-owned generated files', async () => {
+  await withTempDir(async (root) => {
+    writeFileSync(join(root, 'package.json'), '{}');
+    mkdirSync(join(root, 'real'));
+    symlinkSync(join(root, 'real'), join(root, 'src'), 'dir');
+    await assert.rejects(runAdd(['--yes', '--skip-setup'], root), /regular directory/);
+    assert.equal(existsSync(join(root, 'unikit')), false);
+  });
+  await withTempDir(async (root) => {
+    writeFileSync(join(root, 'package.json'), '{}');
+    mkdirSync(join(root, 'src/generated'), { recursive: true });
+    await assert.rejects(runAdd(['--yes', '--skip-setup'], root), /Refusing/);
+    assert.equal(existsSync(join(root, 'unikit')), false);
+  });
+});
 
 test('runInit refuses to overwrite an existing scaffold and --force replaces it', async () => {
   await withTempDir(async (root) => {
@@ -135,7 +191,7 @@ test('node-only detection emits only the node host section and passes full confi
       $schema: INIT_CONFIG_SCHEMA_PATH,
       schema: './generated/schema.json',
       output: './src/generated',
-      node: {},
+      node: { persistent: true },
     });
     // 통합 게이트 — 생성물이 Task 6의 L1+L2 검증을 통과해야 한다.
     const loaded = readConfigSync(join(project, 'unikit.json'));
@@ -155,17 +211,18 @@ test('Bun scaffold template selects the FFI host, dependency and native crate en
   assert.match(files.cargoToml, /crate-type\s*=\s*\["rlib", "cdylib"\]/);
   assert.match(files.libRs, /unikit_bridge::native_entry!\(package\)/);
   assert.match(files.libRs, /OnceLock/);
-  assert.match(files.appTs, /import \{ echo, unikit \} from '\.\/generated\/bun\.js'/);
-  assert.match(files.appTs, /finally\s*\{\s*unikit\.dispose\(\)/);
+  assert.match(files.appTs, /import \{ add \} from '\.\/generated\/index\.js'/);
 });
 
-test('Node and Bun scaffold templates offer setup/start and clean up the selected runtime', () => {
+test('Node and Bun offer setup/start and demos need only the generated command', () => {
   for (const hosts of [{ reactNative: false }, { bun: true, reactNative: false }]) {
     const files = renderInitProjectFiles(templateVersions('0.11.3', '^0.12.0', '^0.11.0'), hosts);
     const manifest = JSON.parse(files.packageJson);
     assert.equal(manifest.scripts.setup, 'rustra setup --config unikit.json');
-    assert.equal(manifest.scripts.start, 'rustra setup --config unikit.json --run');
-    assert.match(files.appTs, /finally\s*\{\s*unikit\.dispose\(\)/);
+    assert.equal(manifest.scripts.start, 'rustra setup --config unikit.json --run --reuse');
+    assert.match(files.appTs, /import \{ add \} from '\.\/generated\/index\.js'/);
+    assert.match(files.appTs, /await add\(20, 22\)/);
+    assert.doesNotMatch(files.appTs, /unikit\./);
   }
 });
 
@@ -177,7 +234,7 @@ test('--host bun creates a validated Bun-only config and matching app entry', as
     assert.deepEqual(config.bun, {});
     assert.equal(config.node, undefined);
     assert.equal(config.reactNative, undefined);
-    assert.match(readFileSync(join(project, 'src/index.ts'), 'utf8'), /generated\/bun\.js/);
+    assert.match(readFileSync(join(project, 'src/index.ts'), 'utf8'), /generated\/index\.js/);
   });
 });
 
@@ -251,7 +308,7 @@ test('--host node suppresses a detected react-native host and says so', async ()
       // 감지를 억제한 오버라이드 분기 고정 — config 는 node-only.
       const config = readGeneratedConfig(project);
       assert.equal(config.reactNative, undefined);
-      assert.deepEqual(config.node, {});
+      assert.deepEqual(config.node, { persistent: true });
       // 안내 라인에 오버라이드 표시 — "왜 RN이 빠졌는지"가 한 눈에 보여야 한다.
       const hostLine = lines.find((line) => line.includes('Config host sections'));
       assert.match(hostLine ?? '', /node \(--host\)/);
@@ -413,6 +470,11 @@ test(
         written.some((file) => file.endsWith('react-native.ts')),
         `RN scaffold must emit the react-native entry, got: ${written.join(', ')}`,
       );
+      assert.ok(written.some((file) => file.endsWith('StaticFrames.hpp')));
+      assert.match(
+        readFileSync(join(project, 'modules/unikit-bridge/build.sh'), 'utf8'),
+        /libunikit_app\.a/,
+      );
     });
   },
 );
@@ -428,7 +490,18 @@ test(
       const written = await runGenerate(['--config', join(project, 'unikit.json')], undefined, {
         quiet: true,
       });
+      const entry = join(project, 'src/generated/node.ts');
+      assert.match(
+        readFileSync(join(project, 'src/generated/index.ts'), 'utf8'),
+        /export \* from '\.\/node\.js'/,
+      );
       assert.ok(written.some((file) => file.endsWith('node.ts')));
+      assert.match(readFileSync(entry, 'utf8'), /args: \["serve"\],\s+persistent: true/);
+      const configPath = join(project, 'unikit.json');
+      writeFileSync(configPath, JSON.stringify({ ...readGeneratedConfig(project), node: {} }));
+      await runGenerate(['--config', configPath], undefined, { quiet: true });
+      assert.match(readFileSync(entry, 'utf8'), /args: \["invoke"\]/);
+      assert.doesNotMatch(readFileSync(entry, 'utf8'), /persistent: true/);
       assert.ok(
         !written.some((file) => file.endsWith('react-native.ts')),
         'node-only scaffold must not emit the react-native entry',
@@ -466,13 +539,75 @@ test(
 );
 
 test(
+  'minimal scaffold compiles the same ordinary functions for the schema and static ABI',
+  { timeout: 180_000 },
+  async () => {
+    const { spawnSync } = await import('node:child_process');
+    await withTempDir(async (project) => {
+      await runInit([project, '--host', 'react-native']);
+      const commands = join(project, 'src/commands.rs');
+      writeFileSync(
+        commands,
+        readFileSync(commands, 'utf8').replace(
+          '    checked {',
+          `    #[unikit::export]
+    fn twice(value: i32) -> i32 { value.saturating_mul(2) }
+    checked {`,
+        ),
+      );
+      const lib = join(project, 'src/lib.rs');
+      writeFileSync(
+        lib,
+        readFileSync(lib, 'utf8') +
+          `
+#[cfg(all(test, not(any(target_os = "android", target_os = "ios"))))]
+mod bridge;
+#[test]
+fn same_contract() {
+    mod ids { include!(concat!(env!("OUT_DIR"), "/ids.rs")); }
+    let package = package();
+    assert_eq!(package.invoke_json("add", serde_json::json!([20, 22])).unwrap(), 42);
+    assert_eq!(package.invoke_json("twice", serde_json::json!([21])).unwrap(), 42);
+    assert_eq!(package.generate_typescript().unwrap().contract_hash, include_str!(concat!(env!("OUT_DIR"), "/contract.hash")));
+    for (id, args) in [(ids::add, &[40u8, 44][..]), (ids::twice, &[42][..])] {
+        let input = [&id.to_le_bytes()[..], args].concat();
+        unsafe {
+            let result = bridge::unikit_static_invoke(input.as_ptr(), input.len());
+            assert_eq!(std::slice::from_raw_parts(result.data, result.len), [1, 0, 0, 0, 0, 0, 0, 0, 84]);
+            bridge::unikit_static_free(result);
+        }
+    }
+}
+`,
+      );
+      const repo = fileURLToPath(new URL('../../../../', import.meta.url));
+      const manifest = join(project, 'Cargo.toml');
+      await import('node:fs/promises').then(({ appendFile }) =>
+        appendFile(
+          manifest,
+          `\n[patch.crates-io]\n${['unikit-bridge', 'unikit-bridge-macros'].map((name) => `${name} = { path = ${JSON.stringify(join(repo, 'crates', name))} }`).join('\n')}\n`,
+        ),
+      );
+      const result = spawnSync('cargo', ['test', '--lib', '--all-features', '--quiet'], {
+        cwd: project,
+        encoding: 'utf8',
+        timeout: 150_000,
+        env: { ...process.env, CARGO_TARGET_DIR: join(repo, 'target/init-smoke') },
+      });
+      assert.equal(result.status, 0, `${result.error ?? ''}\n${result.stdout}\n${result.stderr}`);
+      assert.match(result.stdout, /1 passed/);
+    });
+  },
+);
+
+test(
   'RN scaffold native entry registers its actual FFI package',
   { timeout: 180_000 },
   async () => {
     const { spawnSync } = await import('node:child_process');
     await withTempDir(async (root) => {
       const project = join(root, 'app');
-      await runInit([project, '--host', 'react-native']);
+      await runInit([project, '--host', 'react-native', '--rn-profile', 'full']);
       const repo = fileURLToPath(new URL('../../../../', import.meta.url));
       const manifest = join(project, 'Cargo.toml');
       writeFileSync(
@@ -514,92 +649,147 @@ fn native_entry_registers_echo() {
   },
 );
 
-test(
-  'Bun scaffold builds its native entry and executes the generated first echo',
-  { timeout: 180_000 },
-  async () => {
-    const { spawnSync } = await import('node:child_process');
-    await withTempDir(async (root) => {
-      const project = join(root, 'app');
-      const repo = fileURLToPath(new URL('../../../../', import.meta.url));
-      const versions = templateVersions(
-        cliManifest.version,
-        cliManifest.unikitTemplate.npmRange,
-        cliManifest.unikitTemplate.cargoRange,
-      );
-      const files = renderInitProjectFiles(versions, {
-        bun: true,
-        npmRange: cliManifest.unikitTemplate.npmRange,
-        reactNative: false,
-      });
-      const contents = {
-        'Cargo.toml': files.cargoToml,
-        'src/lib.rs': files.libRs,
-        'src/main.rs': files.mainRs,
-        'src/bin/generate.rs': files.generateRs,
-        'src/index.ts': files.appTs,
-        'package.json': files.packageJson,
-        'unikit.json': files.unikitJson,
-      };
-      for (const [name, content] of Object.entries(contents)) {
-        const path = join(project, name);
-        mkdirSync(join(path, '..'), { recursive: true });
-        writeFileSync(path, content);
-      }
-      // Validate the current source adapters/Rust ABI, independently of registry
-      // publication. The generated package still declares its release ranges.
-      const manifest = join(project, 'Cargo.toml');
-      writeFileSync(
-        manifest,
-        readFileSync(manifest, 'utf8') +
-          '\n[patch.crates-io]\n' +
-          ['unikit-bridge', 'unikit-bridge-macros']
-            .map(
-              (name) =>
-                `${name} = { path = ${JSON.stringify(join(repo, 'crates', name).replaceAll('\\', '/'))} }`,
-            )
-            .join('\n') +
-          '\n',
-      );
-      const adapters = join(project, 'node_modules/@unikit-bridge');
-      mkdirSync(adapters, { recursive: true });
-      symlinkSync(join(repo, 'packages', 'rustra'), join(adapters, 'rustra'), 'dir');
-      const previousTarget = process.env.CARGO_TARGET_DIR;
-      process.env.CARGO_TARGET_DIR = join(repo, 'target/init-smoke');
-      try {
-        for (const args of [
-          ['build', '--quiet'],
-          ['run', '--quiet', '--bin', 'generate'],
-        ]) {
-          const result = spawnSync('cargo', [...args, '--manifest-path', manifest], {
+for (const host of ['node', 'bun'])
+  test(
+    `${host} scaffold builds its runtime and executes the generated add function`,
+    { timeout: 180_000 },
+    async () => {
+      const { spawnSync } = await import('node:child_process');
+      await withTempDir(async (root) => {
+        const project = join(root, 'app');
+        const repo = fileURLToPath(new URL('../../../../', import.meta.url));
+        await runInit([project, '--host', host]);
+        const manifest = join(project, 'Cargo.toml');
+        writeFileSync(
+          manifest,
+          readFileSync(manifest, 'utf8') +
+            '\n[patch.crates-io]\n' +
+            ['unikit-bridge', 'unikit-bridge-macros']
+              .map(
+                (name) =>
+                  `${name} = { path = ${JSON.stringify(join(repo, 'crates', name).replaceAll('\\', '/'))} }`,
+              )
+              .join('\n') +
+            '\n',
+        );
+        const adapters = join(project, 'node_modules/@unikit-bridge');
+        mkdirSync(adapters, { recursive: true });
+        symlinkSync(join(repo, 'packages', 'rustra'), join(adapters, 'rustra'), 'dir');
+        const previousTarget = process.env.CARGO_TARGET_DIR;
+        process.env.CARGO_TARGET_DIR = join(repo, 'target/init-smoke');
+        try {
+          for (const args of [
+            ['build', '--quiet'],
+            ['run', '--quiet', '--bin', 'generate'],
+          ]) {
+            const result = spawnSync('cargo', [...args, '--manifest-path', manifest], {
+              cwd: project,
+              encoding: 'utf8',
+              timeout: 150_000,
+              env: process.env,
+            });
+            assert.equal(
+              result.status,
+              0,
+              `${result.error ?? ''}\n${result.stdout}\n${result.stderr}`,
+            );
+          }
+          const written = await runGenerate(['--config', join(project, 'unikit.json')], undefined, {
+            quiet: true,
+          });
+          assert.ok(written.some((file) => file.endsWith(`${host}.ts`)));
+          assert.ok(!written.some((file) => file.endsWith(host === 'bun' ? 'node.ts' : 'bun.ts')));
+          const firstCall = spawnSync('bun', ['src/index.ts'], {
             cwd: project,
             encoding: 'utf8',
-            timeout: 150_000,
+            timeout: 5_000,
             env: process.env,
           });
-          assert.equal(
-            result.status,
-            0,
-            `${result.error ?? ''}\n${result.stdout}\n${result.stderr}`,
-          );
+          assert.equal(firstCall.status, 0, `${firstCall.error ?? ''}\n${firstCall.stderr}`);
+          assert.equal(firstCall.stdout.trim(), '42');
+          if (host === 'node') {
+            const { probeNode } = await import('./doctor-transport.js');
+            const config = join(project, 'unikit.json');
+            const probe = probeNode(config);
+            assert.equal(probe.status, 'pass', probe.detail);
+            assert.match(probe.summary, /Frame \+ NDJSON; automatic batching supported/);
+            const contract = join(project, 'src/generated/contract.ts');
+            const original = readFileSync(contract, 'utf8');
+            writeFileSync(contract, 'stale');
+            assert.equal(probeNode(config).status, 'fail');
+            writeFileSync(contract, original);
+            const batch = spawnSync(
+              'bun',
+              [
+                '-e',
+                `
+            import assert from 'node:assert/strict';
+            import { echo, unikit } from './src/generated/node.ts';
+            import { createNodeBootstrap } from '@unikit-bridge/rustra/node';
+            import { GENERATED_CONTRACT_HASH } from './src/generated/contract.ts';
+            import { addCodec } from './src/generated/frame-codecs.ts';
+            const reply = Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0, 84, 128);
+            assert.throws(() => addCodec.decode(reply, true), /unexpected response length/);
+            assert.equal(addCodec.decode(reply).result, 42);
+            assert.equal(addCodec.decode(reply.subarray(0, 9), true).result, 42);
+            try {
+              const buffered = { message: '가'.repeat(180) };
+              assert.deepEqual(await echo(buffered), buffered);
+              const mixed = await Promise.allSettled([
+                echo({ message: 'before' }), echo({ message: 42 }), echo({ message: 'after' }),
+              ]);
+              assert.deepEqual(mixed[0], { status: 'fulfilled', value: { message: 'before' } });
+              assert.equal(mixed[1].status, 'rejected');
+              assert.equal(mixed[1].reason.code, 'command.invalid_args');
+              assert.deepEqual(mixed[2], { status: 'fulfilled', value: { message: 'after' } });
+              const engine = await unikit.ready();
+              assert.equal(engine.supports.batch, 'single-crossing');
+              assert.equal((await engine.invoke('__unikit_capabilities')).autoBatch, 'settled-v1');
+              const entries = ['first', '둘째', 'last'].map(message => ({ command: echo.commandId, args: { message } }));
+              assert.deepEqual(await engine.invokeBatch(entries), entries.map(entry => entry.args));
+              await assert.rejects(engine.invokeBatch([{ command: 'echo', args: null }, { command: 'missing' }]),
+                error => error.code === 'command.invalid_args');
+              for (const message of [JSON.rawJSON('1e400'), JSON.rawJSON('"\\\\uD800"')]) {
+                const [before, , after] = await Promise.all([
+                  echo({ message: 'first' }),
+                  assert.rejects(echo({ message }), { code: 'command.invalid_args' }),
+                  echo({ message: 'last' }),
+                ]);
+                assert.deepEqual([before.message, after.message], ['first', 'last']);
+              }
+              const invalid = { message: String.fromCharCode(0xd800) };
+              const [, valid] = await Promise.all([
+                assert.rejects(echo(invalid), { code: 'command.invalid_args' }),
+                echo({ message: 'still ready' }),
+                assert.rejects(engine.invokeBatch([{ command: echo.commandId, args: invalid }]),
+                  { code: 'command.invalid_args' }),
+              ]);
+              assert.deepEqual(valid, { message: 'still ready' });
+              const fallback = createNodeBootstrap({
+                binaryName: 'unikit-app', persistent: true, contractHash: GENERATED_CONTRACT_HASH,
+                commandCandidates: [process.env.CARGO_TARGET_DIR + '/debug/unikit-app' + (process.platform === 'win32' ? '.exe' : '')],
+              });
+              try {
+                const large = { message: '가'.repeat(6 * 1024 * 1024) };
+                for (const client of [engine, await fallback.ready()]) {
+                  const [, next] = await Promise.all([
+                    assert.rejects(client.invoke('echo', large), { code: 'payload.too_large' }),
+                    client.invoke('add', [20, 22]),
+                  ]);
+                  assert.equal(next, 42);
+                }
+              } finally { fallback.dispose(); }
+            } finally { unikit.dispose(); }
+          `,
+              ],
+              { cwd: project, encoding: 'utf8', timeout: 5_000 },
+            );
+            assert.equal(batch.status, 0, `${batch.error ?? ''}\n${batch.stderr}`);
+          }
+        } finally {
+          if (previousTarget === undefined) delete process.env.CARGO_TARGET_DIR;
+          else process.env.CARGO_TARGET_DIR = previousTarget;
         }
-        const written = await runGenerate(['--config', join(project, 'unikit.json')], undefined, {
-          quiet: true,
-        });
-        assert.ok(written.some((file) => file.endsWith('bun.ts')));
-        assert.ok(!written.some((file) => file.endsWith('node.ts')));
-        const firstCall = spawnSync('bun', ['src/index.ts'], {
-          cwd: project,
-          encoding: 'utf8',
-          timeout: 5_000,
-          env: process.env,
-        });
-        assert.equal(firstCall.status, 0, `${firstCall.error ?? ''}\n${firstCall.stderr}`);
-        assert.equal(firstCall.stdout.trim(), 'hello from TypeScript');
-      } finally {
-        if (previousTarget === undefined) delete process.env.CARGO_TARGET_DIR;
-        else process.env.CARGO_TARGET_DIR = previousTarget;
-      }
-    });
-  },
-);
+      });
+    },
+  );

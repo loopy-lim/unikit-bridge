@@ -17,7 +17,7 @@ import type {
 export type JsonWireBatchTransport = {
   // T | unknown ≡ unknown 동치지만 api-surface 스냅샷 계약이라 원형을 유지한다.
   // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- 스냅샷 고정(재생성 태스크가 인수할 때 정리)
-  invoke(command: string, args?: unknown): Promise<unknown> | unknown;
+  invoke(command: string, args?: unknown, options?: InvokeOptions): Promise<unknown> | unknown;
   /** 와이어 배치 — `unikit_dispatch_batch` 커맨드 한 번으로 N 개 명령 실행. */
   invokeBatch?(requests: BatchEntry[]): Promise<unknown[]> | unknown[];
 };
@@ -88,20 +88,26 @@ export function createJsonEngine(
   const rawTransport: JsonWireBatchTransport =
     typeof transport === 'function' ? { invoke: transport } : transport;
   const rawEngine: EngineClient = {
-    invoke<T>(command: string, args?: unknown): Promise<T> {
+    invoke<T>(command: string, args?: unknown, options?: InvokeOptions): Promise<T> {
+      const fail = (error: unknown): never => {
+        debugUnikit({ direction: 'error', transport: 'json', command, error: String(error) });
+        throw normalizeUnikitError(error);
+      };
       try {
         const normalizedArgs = normalizeArgs(args);
         debugUnikit({ direction: 'request', transport: 'json', command, value: normalizedArgs });
-        return Promise.resolve(rawTransport.invoke(command, normalizedArgs))
-          .then((result) => {
-            debugUnikit({ direction: 'response', transport: 'json', command, value: result });
-            reportResponseShape(command, result);
-            return result as T;
-          })
-          .catch((error: unknown) => {
-            debugUnikit({ direction: 'error', transport: 'json', command, error: String(error) });
-            throw normalizeUnikitError(error);
-          });
+        return Promise.resolve(rawTransport.invoke(command, normalizedArgs, options)).then(
+          (result) => {
+            try {
+              debugUnikit({ direction: 'response', transport: 'json', command, value: result });
+              reportResponseShape(command, result);
+              return result as T;
+            } catch (error) {
+              return fail(error);
+            }
+          },
+          fail,
+        );
       } catch (error: unknown) {
         debugUnikit({ direction: 'error', transport: 'json', command, error: String(error) });
         return Promise.reject(normalizeUnikitError(error));

@@ -1,0 +1,31 @@
+{
+  "name": "unikit-rn-minimal",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.tsx",
+  "workspaces": [
+    "modules/bridge"
+  ],
+  "scripts": {
+    "codegen": "bun generate.ts",
+    "typecheck": "bun run codegen && tsc --noEmit",
+    "rust:ios": "sh modules/bridge/build.sh ios",
+    "rust:android": "sh modules/bridge/build.sh android",
+    "ios": "bun run codegen && bun run rust:ios && expo run:ios --configuration Release",
+    "android": "bun run codegen && expo run:android --variant release"
+  },
+  "dependencies": {
+    "@unikit-bridge/generated-react-native": "workspace:*",
+    "@unikit-bridge/rustra": "file:../../packages/rustra",
+    "expo": "54.0.38",
+    "react": "19.1.0",
+    "react-native": "0.81.5"
+  },
+  "devDependencies": {
+    "@react-native-community/cli": "20.2.0",
+    "@react-native-community/cli-platform-android": "20.2.0",
+    "@react-native-community/cli-platform-ios": "21.1.1",
+    "@types/react": "~19.1.0",
+    "typescript": "~5.9.2"
+  }
+}

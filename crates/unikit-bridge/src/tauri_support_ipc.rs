@@ -45,7 +45,8 @@ async fn on_blocking_pool<T: Send + 'static>(
 pub(super) async fn unikit_contract_hash_ipc(
     state: State<'_, UnikitState>,
     expected_hash: Option<String>,
-) -> Result<String, Value> {
+    include_capabilities: Option<bool>,
+) -> Result<Value, Value> {
     let dispatch = state.dispatch.clone();
     on_blocking_pool(move || {
         let native_hash = dispatch.contract_hash()?;
@@ -58,7 +59,11 @@ pub(super) async fn unikit_contract_hash_ipc(
                 "retryable": false,
             }));
         }
-        Ok(native_hash)
+        Ok(if include_capabilities == Some(true) {
+            json!({"contractHash": native_hash, "autoBatch": "settled-v1"})
+        } else {
+            Value::String(native_hash)
+        })
     })
     .await?
 }

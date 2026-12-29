@@ -34,6 +34,7 @@ export type {
   UnikitBootstrapOptions,
   UnikitBootstrap,
 } from './react-native-core.js';
+export { forEachChunk } from './chunks.js';
 export { createAsyncEngine } from './react-native-async.js';
 export type { UnikitJSIAsyncNative } from './react-native-async.js';
 export {

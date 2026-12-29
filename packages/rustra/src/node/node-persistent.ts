@@ -2,6 +2,33 @@ import { UnikitCommandError } from '../types/index.js';
 import type { NodeBootstrapOptions, NodeProcessTransport } from './node-core.js';
 import { createNodeLoopTransport } from './node-loop.js';
 
+export async function verifyNodeContract(
+  spawned: NodeProcessTransport,
+  options: NodeBootstrapOptions,
+) {
+  const expected = options.contractHash;
+  if (expected === undefined || options.contractVerification === 'off') return;
+  const actual = await awaitNodeReadiness(
+    () => spawned.getContractHash(),
+    spawned,
+    options,
+    '__unikit_contract',
+    'contract.unenforceable',
+  );
+  if (actual === expected) return;
+  const mismatch = `contract hash mismatch: native="${actual.slice(0, 16)}…" vs expected="${expected.slice(0, 16)}…"`;
+  if (options.contractVerification === 'warn') {
+    console.warn(
+      `[unikit] ${mismatch} — continuing in degraded mode (contractVerification: 'warn'); regenerate the client or rebuild the Rust host`,
+    );
+    return;
+  }
+  throw new UnikitCommandError(
+    'contract.mismatch',
+    `${mismatch} — generated client and native binary are out of sync; regenerate the TypeScript and native codecs, rebuild the Rust archive, then rebuild the native app`,
+  );
+}
+
 export function createNodePersistentTransport(
   command: string,
   options: NodeBootstrapOptions,
@@ -10,6 +37,10 @@ export function createNodePersistentTransport(
     command,
     args: options.args ?? ['serve'],
     spawnOptions: options.spawnOptions,
+    mixed:
+      options.contractVerification !== 'off' && options.frameCodecs && options.frameInputs
+        ? options
+        : undefined,
   });
   return Object.assign(loop, {
     async getContractHash() {
@@ -58,10 +89,10 @@ export async function awaitNodeReadiness<T>(
   }
 }
 
-export async function verifyNodeEventRuntime(
+export async function negotiateNodeRuntime(
   transport: NodeProcessTransport,
   options: NodeBootstrapOptions,
-) {
+): Promise<NodeProcessTransport['invokeBatch']> {
   try {
     const capabilities = (await awaitNodeReadiness(
       () => transport.invoke('__unikit_capabilities'),
@@ -69,9 +100,17 @@ export async function verifyNodeEventRuntime(
       options,
       '__unikit_capabilities',
       'event.unavailable',
-    )) as { events?: unknown };
+    )) as { events?: unknown; batch?: unknown };
     if (capabilities?.events !== 'polling' && capabilities?.events !== 'push')
       throw new Error('runtime did not advertise event delivery');
+    if (capabilities.batch !== 'invoke-v1') return undefined;
+    return async (entries) => {
+      if (!entries.length) return [];
+      if (entries.some(({ command }) => command.startsWith('__')))
+        return Promise.all(entries.map(({ command, args }) => transport.invoke(command, args)));
+      const requests = entries.map(({ command, args = {} }) => ({ command, args }));
+      return (await transport.invoke('__unikit_batch', requests)) as unknown[];
+    };
   } catch (error) {
     if (error instanceof UnikitCommandError && error.code === 'event.unavailable') throw error;
     throw new UnikitCommandError(

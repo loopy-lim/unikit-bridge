@@ -1,8 +1,19 @@
-import React, { createContext, useContext, type ReactNode } from 'react';
+import React, { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import type { EngineClient, InvokeOptions } from '../types/index.js';
-import { getEngineRegistrationToken, invoke, UnikitCommandError } from '../types/index.js';
+import {
+  getEngineRegistrationToken,
+  subscribeEngineRegistration,
+  invoke,
+  UnikitCommandError,
+} from '../types/index.js';
 
 const UnikitContext = createContext<EngineClient | null>(null);
+const ignoreGlobal = () => () => {};
+const manualGlobal: EngineClient = { invoke };
+
+export function useManualEngine() {
+  return useContext(UnikitContext) ?? manualGlobal;
+}
 
 export interface UnikitProviderProps {
   engine: EngineClient;
@@ -47,5 +58,11 @@ export function getDefaultEngine(): EngineClient {
  * a default engine invoking the global `invoke` singleton.
  */
 export function useUnikitEngine(): EngineClient {
-  return useContext(UnikitContext) ?? getDefaultEngine();
+  const scoped = useContext(UnikitContext);
+  useSyncExternalStore(
+    scoped ? ignoreGlobal : subscribeEngineRegistration,
+    getEngineRegistrationToken,
+    getEngineRegistrationToken,
+  );
+  return scoped ?? getDefaultEngine();
 }

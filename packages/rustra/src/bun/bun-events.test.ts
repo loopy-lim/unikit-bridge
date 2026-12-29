@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test, expect } from 'bun:test';
+import { test } from 'bun:test';
 import { createBunEventBridge, type BunEventDrainSource } from './bun-events.js';
 
 /**
@@ -63,9 +63,11 @@ test('multiple subscribers share one polling loop', async () => {
   const b: unknown[] = [];
   const unA = bridge.subscribeEvent('tick', (p) => a.push(p));
   bridge.subscribeEvent('tick', (p) => b.push(p));
+  const initialDrains = drainCount;
   await waitFor(() => a.length >= 2 && b.length >= 2);
   unA();
   bridge.dispose();
+  assert.equal(initialDrains, 1);
   assert.deepEqual(a, b);
 });
 
@@ -81,11 +83,10 @@ test('unsubscribe is idempotent and safe after dispose', async () => {
   const un = bridge.subscribeEvent('x', () => {});
   await waitFor(() => drainCount >= 1);
   un();
-  un();
+  assert.doesNotThrow(un);
   bridge.dispose();
-  bridge.dispose();
-  un();
-  expect(true).toBe(true);
+  assert.doesNotThrow(() => bridge.dispose());
+  assert.doesNotThrow(un);
 });
 
 test('disposing a polling bridge suppresses events from an in-flight drain', async () => {

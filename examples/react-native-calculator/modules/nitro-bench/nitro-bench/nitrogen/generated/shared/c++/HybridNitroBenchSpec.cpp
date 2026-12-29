@@ -16,11 +16,13 @@ namespace margelo::nitro::nitrobench {
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridMethod("add", &HybridNitroBenchSpec::add);
       prototype.registerHybridMethod("benchAdd", &HybridNitroBenchSpec::benchAdd);
+      prototype.registerHybridMethod("benchAddBatch", &HybridNitroBenchSpec::benchAddBatch);
       prototype.registerHybridMethod("echoString", &HybridNitroBenchSpec::echoString);
       prototype.registerHybridMethod("echoBytes", &HybridNitroBenchSpec::echoBytes);
       prototype.registerHybridMethod("echoBuffer", &HybridNitroBenchSpec::echoBuffer);
       prototype.registerHybridMethod("echoPair", &HybridNitroBenchSpec::echoPair);
       prototype.registerHybridMethod("benchAddAsync", &HybridNitroBenchSpec::benchAddAsync);
+      prototype.registerHybridMethod("benchAddBatchAsync", &HybridNitroBenchSpec::benchAddBatchAsync);
       prototype.registerHybridMethod("echoStringAsync", &HybridNitroBenchSpec::echoStringAsync);
       prototype.registerHybridMethod("echoPairAsync", &HybridNitroBenchSpec::echoPairAsync);
       prototype.registerHybridMethod("echoBufferAsync", &HybridNitroBenchSpec::echoBufferAsync);

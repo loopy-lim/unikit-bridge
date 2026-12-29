@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "schemaHash": "be8826170c3764da609a4ce6cda76a8eb105ff818dab1425d52a51b3133df747",
-  "generatorVersion": "0.15.0",
+  "generatorVersion": "0.17.0",
   "files": [
     {
       "path": "bun.ts",
@@ -9,7 +9,7 @@
     },
     {
       "path": "commands.ts",
-      "sha256": "e7c2ce38807e4cbe5759988bf941aae8a5021f05cd53fee9d61f8ad9bfe64705"
+      "sha256": "52d5f3ecd956589179782bb7a4983e86aea18f4ac05c009c1baccbba2aead43a"
     },
     {
       "path": "contract.ts",
@@ -25,11 +25,15 @@
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "72067668b551675a1c2a2adec4e4039af0afff8d9aa0ada0f7b37b8f551f5f32"
+      "sha256": "00853a0c3ebcfde89507cea0e435d6dd50c51a27c62fbc983fdee337490f11f0"
     },
     {
       "path": "frame-registry.ts",
       "sha256": "e87fcb5e4effd39155ee470491ce50e3a215302053b2b74eccba82f773a66dbb"
+    },
+    {
+      "path": "index.ts",
+      "sha256": "a6b0fae14dc47065f6669fe68a7e65f8914769c05dcec847fa56e25d02a122f0"
     },
     {
       "path": "node.ts",

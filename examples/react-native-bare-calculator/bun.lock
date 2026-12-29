@@ -22,7 +22,7 @@
       "name": "@unikit-bridge/generated-react-native",
       "version": "0.0.0",
       "peerDependencies": {
-        "@unikit-bridge/rustra": "^0.15.0",
+        "@unikit-bridge/rustra": "^0.17.0",
         "react-native": ">=0.76",
       },
     },

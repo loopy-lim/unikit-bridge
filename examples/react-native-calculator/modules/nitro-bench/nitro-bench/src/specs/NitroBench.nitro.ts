@@ -8,12 +8,14 @@ export interface NitroBench extends HybridObject<{
   add(a: number, b: number): number
   /** 아래 네 메서드는 unikit bench* 명령과 입출력 모양·연산이 같다. */
   benchAdd(value: AddPayload): AddResult
+  benchAddBatch(values: AddPayload[]): AddResult[]
   echoString(value: StringPayload): StringPayload
   echoBytes(value: BytesPayload): BytesPayload
   /** Contiguous byte-buffer comparison lane for Unikit's native buffer path. */
   echoBuffer(value: BufferPayload): BufferPayload
   echoPair(value: PairPayload): PairPayload
   benchAddAsync(value: AddPayload): Promise<AddResult>
+  benchAddBatchAsync(values: AddPayload[]): Promise<AddResult[]>
   echoStringAsync(value: StringPayload): Promise<StringPayload>
   echoPairAsync(value: PairPayload): Promise<PairPayload>
   echoBufferAsync(value: BufferPayload): Promise<BufferPayload>

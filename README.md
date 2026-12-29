@@ -32,17 +32,31 @@ same contract, same binary wire:
 import { addNumbers } from './generated/node.js';
 
 const { sum } = await addNumbers({ a: 42, b: 58 });
+console.log(sum);
 ```
 
-No structs needed? The same core registers plain Rust functions too:
+### Plain functions
+
+[Upgrading from 0.17](docs/migrations/0.17-to-0.18.md) covers the changes to existing projects and how to roll back.
+
+This checkout's 0.18 templates start with `await add(20, 22)` on every host. Edit `src/commands.rs` after `init`, or `unikit/src/commands.rs` after `add`. Keep `rustra dev` running to rebuild on save. For RN minimal, see [synchronous functions and native rebuilds](docs/extending/react-native-setup.md).
+
+On Node, Bun, Tauri and RN full, export a plain function like this:
 
 ```rust
-fn add(a: i32, b: i32) -> i32 { a + b }
-
-let package = Package::builder("app.functions")
-    .function("add", add)
-    .build();
+#[unikit::export]
+fn greet(name: String) -> String { format!("Hello, {name}!") }
 ```
+
+```ts
+import { greet } from './generated/index.js';
+
+console.log(await greet('World'));
+```
+
+Rustra 0.17 defaults to a minimal bridge for new React Native integrations. See [profile selection and rollback](docs/migrations/0.16-to-0.17.md) before creating a new integration.
+
+For an existing app, preview `rustra add --dry-run` before running `rustra add`. The generated entry selects the configured host. [Setup, reload and React queries](docs/getting-started.md#existing-apps-and-plain-functions) require `@unikit-bridge/rustra` 0.17.0 and Rust crates 0.13.1 or later.
 
 `PackageBuilder::function` registers a macro-free function with 0–12
 positional arguments — no wrapper structs, no `#[bridge_type]`. When you need
@@ -105,19 +119,19 @@ hosts, not that the others have no codegen.
 With Rust and Bun 1.4+ installed, create a project and run its first call:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 init my-project --setup
-# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.15.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
+# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
 ```
 
 `--setup` generates the clients, installs dependencies, builds Rust, and runs the
-scaffold's `echo` demo. Edit `my-project/src/lib.rs`, then run:
+scaffold demo. Edit `echo` in `src/lib.rs` on 0.17, or `add` in `src/commands.rs` on 0.18, then run:
 
 ```bash
 cd my-project
 bun run start
 ```
 
-`start` repeats setup and runs the demo; `bun run setup` prepares without running
+On 0.18, `start` checks the Cargo build and reuses verified dependencies and generated files. For TS-only changes run `bun run demo`. `bun run setup` prepares without running
 it. If setup fails, fix the reported error and rerun the printed `rustra setup`
 command. RN/Tauri setup prepares the integration and prints the remaining native
 app steps; it does not establish device or WebView runtime acceptance.
@@ -126,6 +140,10 @@ To try this repository's checkout instead of the published packages, run
 `bun run try:node` or `bun run try:bun` — it creates a separate example,
 installs the checkout's packages, and runs the first Rust call.
 
+On [supported Node, Bun FFI, Tauri and React Native hosts](docs/compatibility-matrix.md#invokebatch-semantics), small concurrent calls such as those in `Promise.all()` batch automatically. You don't need `.batch()`, and a failed call doesn't stop the others from running.
+
+New [Node projects](docs/getting-started.md#node) from this checkout connect on the first call and reuse the Rust process and its state. When no requests or event subscriptions remain, the connection lets the script exit.
+
 Under the hood, the scaffold's Rust probe publishes `schema.json` and
 `rustra codegen` renders every TS surface from it. The config is `unikit.json`
 at the project root:
@@ -133,15 +151,15 @@ at the project root:
 ```json
 {
   "schema": "./generated/schema.json",
-  "output": "./generated",
-  "node": {}
+  "output": "./src/generated",
+  "node": { "persistent": true }
 }
 ```
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.15.0 codegen --config unikit.json   # render all surfaces
-bunx --bun @unikit-bridge/rustra@0.15.0 dev --config unikit.json       # watch Rust + regen
-bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   # CI sync gate
+bunx --bun @unikit-bridge/rustra@0.17.0 codegen --config unikit.json   # render all surfaces
+bunx --bun @unikit-bridge/rustra@0.17.0 dev --config unikit.json       # watch Rust + regen
+bunx --bun @unikit-bridge/rustra@0.17.0 generate --config unikit.json --check   # CI sync gate
 ```
 
 → Full walkthrough: the [getting-started guide](docs/getting-started.md)
@@ -151,7 +169,7 @@ bunx --bun @unikit-bridge/rustra@0.15.0 generate --config unikit.json --check   
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.0"
+unikit-bridge = "0.13.1"
 serde = { version = "1", features = ["derive"] }
 schemars = { version = "0.8", features = ["derive"] }
 ```
@@ -162,7 +180,7 @@ npm package with subpath exports. See the manifest-derived
 [package consolidation migration](docs/migrations/package-consolidation.md).
 
 ```bash
-bun add @unikit-bridge/rustra@0.15.0
+bun add @unikit-bridge/rustra@0.17.0
 # import adapters: @unikit-bridge/rustra/node, /bun, /tauri, /react-native, …
 ```
 
@@ -201,19 +219,13 @@ Generated host entrypoints own the connection, so no transport setup remains in
 product code. All of the following call the same Rust `addNumbers` command.
 
 ```ts
-// Node batch job — the default one-shot path suits low-frequency CLIs.
-import { addNumbers, unikit } from './generated/node.js';
+import { addNumbers } from './generated/node.js';
 
-try {
-  const { value } = await addNumbers({ a: 20, b: 22 });
-  console.log(value);
-} finally {
-  unikit.dispose();
-}
+const results = await Promise.all([addNumbers({ a: 20, b: 22 }), addNumbers({ a: 1, b: 2 })]);
+console.log(results);
 ```
 
-For servers with continuous request flow, use `createNodeLoopTransport`; for
-microsecond-scale calls, choose the N-API Frame fast-path. Working code lives in
+For a fresh process per call without events, use `"node": {}`. For direct control over the transport, use `createNodeLoopTransport` or N-API Frame. Working code lives in
 [`node-app.ts`](examples/calculator/apps/node-app.ts) and the per-performance-tier
 picks in [`node-performance.ts`](examples/calculator/apps/node-performance.ts).
 Bun FFI, Tauri WebView, and React Native JSI equivalents are in the

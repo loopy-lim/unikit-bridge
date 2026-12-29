@@ -94,6 +94,7 @@ impl std::fmt::Debug for Package {
 
 pub struct PackageBuilder {
     pub(crate) id: String,
+    pub(crate) exports: Vec<&'static crate::__private::Export>,
     pub(crate) commands: BTreeMap<String, Command>,
     pub(crate) next_command_id: u16,
     /// (T2, OTA) `alias_command_id` 로 선언된 (명령, 구 command_id) 목록.

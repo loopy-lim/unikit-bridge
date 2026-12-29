@@ -34,7 +34,7 @@ resolver = "3"
 [workspace.package]
 edition = "2024"
 license = "MIT"
-version = "0.13.0"
+version = "0.13.1"
 description = "Rust → TypeScript bridge framework with auto-generated type-safe clients"
 repository = "https://github.com/loopy-lim/unikit-bridge"
 homepage = "https://github.com/loopy-lim/unikit-bridge"
@@ -45,8 +45,8 @@ categories = ["api-bindings", "development-tools::ffi"]
 rust-version = "1.88"
 
 [workspace.dependencies]
-unikit-bridge-macros = { version = "0.13.0", path = "crates/unikit-bridge-macros" }
-unikit-bridge = { version = "0.13.0", path = "crates/unikit-bridge" }
+unikit-bridge-macros = { version = "0.13.1", path = "crates/unikit-bridge-macros" }
+unikit-bridge = { version = "0.13.1", path = "crates/unikit-bridge" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 schemars = { version = "0.8", features = ["derive", "preserve_order"] }

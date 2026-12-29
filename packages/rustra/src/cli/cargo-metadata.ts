@@ -12,6 +12,7 @@ export type CargoMetadata = {
     id?: string;
     name: string;
     manifest_path: string;
+    metadata?: { unikit?: { 'rn-profile'?: string } };
     dependencies?: Array<{ path?: string }>;
     targets: Array<{ name: string; crate_types: string[]; kind?: string[]; src_path?: string }>;
   }>;

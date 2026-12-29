@@ -1,41 +1,12 @@
 impl Package {
     #[inline]
     fn invoke_frame_command(&self, command: &Command, payload: &[u8]) -> crate::Result<Vec<u8>> {
-        // Runtime Authority: deny-by-default — capability 가 요구되는데 부여되지
-        // 않았으면 바이너리 핸들러(또는 JSON fallback)를 호출하지 않고
-        // capability.denied 를 반환한다. 에러는 Frame error wire 로 인코딩되어
-        // JS UnikitCommandError("capability.denied") 로 재구성된다.
-        self.capability_satisfied(command)?;
-
-        // panic guard — 이 디스패치는 FFI 진입점(extern "C", nounwind) 에서 직접
-        // 호출된다. 핸들러 패닉이 그대로 unwinding 하면 경계에서 프로세스 abort 다
-        // (RN 호스트 크래시). JSON/postcard FFI 의 `ffi::with_panic_guard` 와 동일한
-        // 계약으로, 패닉을 `internal` 에러로 정규화해 Frame 에러 프레임으로 반환한다.
-        // AssertUnwindSafe: 클로저가 캡처한 값(command/payload) 은 패닉 후 다시
-        // 사용되지 않는다 — 결과만 반환한다.
-        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            with_state_context(&self.states, || {
-                // Fast path: use typed postcard binary handler (bypasses JSON Value entirely)
-                if let Some(ref handler) = command.frame_handler {
-                    return handler(payload);
-                }
-
-                // Fallback: legacy JSON-based path for commands without binary handler
-                if !command.frame_tier3 && payload.len() < 8 {
-                    return Err(UnikitError::invalid_args("frame: payload too short"));
-                }
-
-                let params = (command.frame_decode)(payload)?;
-                let result = (command.invoke)(params)?;
-                let response = (command.frame_encode_response)(&result);
-                let limit = crate::limits::max_payload_bytes();
-                if response.len() > limit {
-                    return Err(UnikitError::payload_too_large(response.len(), limit));
-                }
-                Ok(response)
-            })
-        }));
-        catch_handler_panic(outcome)
+        match self.invoke_frame_into_command(command, payload, &mut [])? {
+            DirectResponse::Buffered(response) => Ok(response),
+            DirectResponse::Written(_) => Err(UnikitError::internal(
+                "frame handler reported a write to an empty buffer",
+            )),
+        }
     }
 
     /// Frame caller-buffer 경로. 정적 postcard command는 호스트가 제공한
@@ -78,20 +49,60 @@ impl Package {
         self.invoke_frame_into_command(command.as_ref(), payload, target)
     }
 
+    pub(crate) fn invoke_scalar_batch(
+        &self,
+        command_id: u16,
+        rows: &mut [[u8; 33]],
+    ) -> crate::Result<()> {
+        let command = self.command_by_id(command_id)?;
+        let Some(handler) = command.frame_into_handler.as_ref() else {
+            return Err(UnikitError::invalid_args("missing scalar frame handler"));
+        };
+        if command.raw_handler.is_none()
+            || rows
+                .iter()
+                .any(|row| !(2..=32).contains(&row[0]) || row[1..3] != command_id.to_le_bytes())
+        {
+            return Err(UnikitError::invalid_args("invalid scalar batch frame"));
+        }
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            with_state_context(&self.states, || {
+                let mut output = [0u8; 32];
+                for row in rows {
+                    let frame = &row[1..=usize::from(row[0])];
+                    let limit = crate::limits::max_payload_bytes();
+                    if frame.len() > limit {
+                        return Err(UnikitError::payload_too_large(frame.len(), limit));
+                    }
+                    self.capability_satisfied(&command)?;
+                    let DirectResponse::Written(n @ 8..=32) = handler(frame, &mut output)? else {
+                        return Err(UnikitError::internal("invalid scalar batch response"));
+                    };
+                    row[0] = n as u8;
+                    row[1..=n].copy_from_slice(&output[..n]);
+                }
+                Ok(())
+            })
+        }));
+        catch_handler_panic(outcome)
+    }
+
     fn invoke_frame_into_command(
         &self,
         command: &Command,
         payload: &[u8],
         target: &mut [u8],
     ) -> crate::Result<DirectResponse> {
-        let Some(handler) = command.frame_into_handler.as_ref() else {
-            return self
-                .invoke_frame_command(command, payload)
-                .map(DirectResponse::Buffered);
-        };
         self.capability_satisfied(command)?;
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            with_state_context(&self.states, || handler(payload, target))
+            with_state_context(&self.states, || {
+                if let Some(handler) = &command.frame_into_handler {
+                    return handler(payload, target);
+                }
+                let params = crate::frame_codec::decode_tier3_json(payload)?;
+                let result = (command.invoke)(params)?;
+                crate::frame_codec::encode_tier3_json(&result).map(DirectResponse::Buffered)
+            })
         }));
         catch_handler_panic(outcome)
     }
