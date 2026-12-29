@@ -205,7 +205,8 @@ const udid = '99D0A3F0-1CF8-4D96-B81C-FDB551B475C2';
 const isolated = { UNIKIT_CI_SIM_SET: '/job/devices', UNIKIT_CI_SIM_UDID: udid };
 const timeout = { error: Object.assign(new Error('boot timed out'), { code: 'ETIMEDOUT' }) };
 
-test('a stalled private boot restarts only its assigned simulator once', () => {
+test('a stalled private boot restarts only its assigned simulator once', (t) => {
+  const warnings = t.mock.method(console, 'warn', () => {});
   for (const stalledAgain of [false, true]) {
     const calls = [];
     const boot = () =>
@@ -213,18 +214,36 @@ test('a stalled private boot restarts only its assigned simulator once', () => {
         assert.equal(command, 'xcrun');
         assert.deepEqual(args.slice(0, 3), ['simctl', '--set', '/job/devices']);
         assert.equal(options.killSignal, 'SIGKILL');
+        if (args[3] === 'spawn') {
+          assert.deepEqual(args.slice(4, 7), [udid, 'log', 'show']);
+          assert.equal(options.timeout, 10_000);
+          assert.notEqual(options.stdio, 'inherit');
+          calls.push(['diagnose']);
+          return stalledAgain
+            ? timeout
+            : {
+                status: 0,
+                stdout:
+                  'private-value Domain=NSOSStatusErrorDomain Code=-25308\nDomain=private-value Code=1',
+              };
+        }
         calls.push([...args.slice(3), options.timeout]);
-        if (calls.length === 1 || (calls.length === 3 && stalledAgain)) return timeout;
+        if (calls.length === 1 || (calls.length === 4 && stalledAgain)) return timeout;
         return { status: 0 };
       });
     if (stalledAgain) assert.throws(boot, /boot timed out/);
     else boot();
     assert.deepEqual(calls, [
-      ['bootstatus', udid, '-b', 240_000],
+      ['bootstatus', udid, '-b', 300_000],
+      ['diagnose'],
       ['shutdown', udid, 30_000],
-      ['bootstatus', udid, '-b', 240_000],
+      ['bootstatus', udid, '-b', 180_000],
     ]);
   }
+  const output = JSON.stringify(warnings.mock.calls.map((call) => call.arguments));
+  assert.match(output, /NSOSStatusErrorDomain:-25308/);
+  assert.match(output, /migration log unavailable/);
+  assert.doesNotMatch(output, /private-value/);
 });
 
 test('a timeout never shuts down shared, unassigned or wildcard devices', () => {
