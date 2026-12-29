@@ -34,5 +34,13 @@ target 'UnikitWasmSpike' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    installer.pods_project.targets.each do |pod|
+      next unless pod.name == 'fmt'
+
+      pod.build_configurations.each do |build|
+        build.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+      end
+    end
   end
 end
