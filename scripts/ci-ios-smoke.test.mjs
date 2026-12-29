@@ -84,6 +84,18 @@ if (a[1] === 'getenv') {
 }
 if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(6);
 if (a[1] === 'install' && scenario === 'install-failure') process.exit(7);
+if (a[1] === 'install' && /^(icon|metadata)-/.test(scenario)) {
+  const first = !fs.existsSync(simFile('attempted'));
+  fs.writeFileSync(simFile('attempted'), '1');
+  if (first || scenario.endsWith('-persistent')) {
+    const domain = scenario === 'icon-other-domain' ? 'NSCocoaErrorDomain' : 'IXErrorDomain';
+    const suffix = scenario === 'icon-foreign' ? '.other' : '';
+    console.error('Underlying error (domain=' + domain + ', code=2):');
+    const field = scenario.startsWith('icon-') ? 'icon resources promise' : 'metadata';
+    console.error('\\tFailed to set ' + field + ' for com.alt-shifted.react-native-calculator' + suffix);
+    process.exit(2);
+  }
+}
 if (a[1] === 'launch') {
   if (scenario === 'launch-failure') process.exit(8);
   const stdout = a.find(value => value.startsWith('--stdout='));
@@ -100,7 +112,7 @@ if (a[1] === 'spawn' && a.includes('log') && a.includes('show')) {
   if (scenario === 'log-failure') process.exit(9);
   const predicate = a[a.indexOf('--predicate') + 1];
   const ownPidOnly = !a.includes('--process') && predicate.includes('processIdentifier == 4242');
-  if (['success', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
+  if (['success', 'icon-transient', 'metadata-transient', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
   if (['failure', 'both'].includes(scenario)) console.log('__UNIKIT_SMOKE_FAIL__');
   // Apple's log selectors are OR-combined unless the PID is in the same predicate.
   if (scenario === 'foreign-ok' && !ownPidOnly) console.log('__UNIKIT_SMOKE_OK__ another process');
@@ -214,7 +226,34 @@ test('queue smoke requires a successful isolated boot before installation', () =
   assert.ok(!failure.calls.some((a) => a.includes('shutdown') || a.includes('install')));
 });
 
-test('only a stalled address book migration gets one isolated restart', () => {
+test('only the queue device retries its own install metadata failure, once, before launch', () => {
+  const metadata = runSmoke('metadata-transient', { deviceId: queueDevice });
+  assert.equal(metadata.status, 0, metadata.stdout + metadata.stderr);
+  assert.equal(metadata.calls.filter((a) => a.includes('install')).length, 2);
+  const recovered = runSmoke('icon-transient', { deviceId: queueDevice });
+  assert.equal(recovered.status, 0, recovered.stdout + recovered.stderr);
+  const installs = recovered.calls.filter((a) => a.includes('install'));
+  assert.equal(installs.length, 2);
+  assert.deepEqual(installs[0], installs[1]);
+  assert.deepEqual(installs[0].slice(0, 5), ['simctl', '--set', recovered.simulatorRoot, 'install', queueDevice]);
+  assert.equal(recovered.calls.filter((a) => a.includes('launch')).length, 1);
+  assert.match(recovered.stdout, /smoke OK:/);
+  for (const [scenario, deviceId, count, status] of [
+    ['icon-persistent', queueDevice, 2, 2],
+    ['metadata-persistent', queueDevice, 2, 2],
+    ['icon-foreign', queueDevice, 1, 2],
+    ['icon-other-domain', queueDevice, 1, 2],
+    ['icon-transient', '', 1, 2],
+    ['install-failure', queueDevice, 1, 7],
+  ]) {
+    const failed = runSmoke(scenario, { deviceId });
+    assert.equal(failed.status, status, failed.stdout + failed.stderr);
+    assert.equal(failed.calls.filter((a) => a.includes('install')).length, count);
+    assert.ok(!failed.calls.some((a) => a.includes('launch')));
+  }
+});
+
+test('only a stalled address book or location migration gets one isolated restart', () => {
   const result = spawnSync('python3', ['-B', 'scripts/ci-ios-boot.test.py'], { cwd: root, encoding: 'utf8' });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
