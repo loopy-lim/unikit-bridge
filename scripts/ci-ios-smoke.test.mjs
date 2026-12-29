@@ -95,6 +95,8 @@ if (a[1] === 'install' && scenario.startsWith('promise-')) {
 }
 if (a[1] === 'launch') {
   if (scenario === 'launch-failure') process.exit(8);
+  if (scenario === 'launch-hung') setTimeout(() => {}, 5000);
+  if (scenario === 'launch-inherited' && !fs.fstatSync(1).isFile()) process.exit(17);
   const stdout = a.find(value => value.startsWith('--stdout='));
   const stderr = a.find(value => value.startsWith('--stderr='));
   if (stdout) writeNative(stdout.slice('--stdout='.length), 'controlled native stdout\\n');
@@ -109,7 +111,7 @@ if (a[1] === 'spawn' && a.includes('log') && a.includes('show')) {
   if (scenario === 'log-failure') process.exit(9);
   const predicate = a[a.indexOf('--predicate') + 1];
   const ownPidOnly = !a.includes('--process') && predicate.includes('processIdentifier == 4242');
-  if (['success', 'both', 'dead', 'permission-denied', 'helper-failure', 'promise-recovered'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
+  if (['success', 'both', 'dead', 'permission-denied', 'helper-failure', 'promise-recovered', 'launch-inherited'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
   if (['failure', 'both'].includes(scenario)) console.log('__UNIKIT_SMOKE_FAIL__');
   // Apple's log selectors are OR-combined unless the PID is in the same predicate.
   if (scenario === 'foreign-ok' && !ownPidOnly) console.log('__UNIKIT_SMOKE_OK__ another process');
@@ -183,6 +185,7 @@ console.log('4242 501 S reactnativecalculator');
         SMOKE_CALLS: calls,
         SMOKE_SCENARIO: scenario,
         SMOKE_APP_PID: '4242',
+        UNIKIT_SMOKE_LAUNCH_TIMEOUT_MS: '1500',
         SMOKE_NATIVE_STDERR: nativeStderr ? '1' : '0',
         SMOKE_NATIVE_STDERR_BODY: nativeStderrBody,
         SMOKE_SIMULATOR_ROOT: simulatorRoot,
@@ -327,6 +330,20 @@ for (const [scenario, deviceId, count] of [
     assert.match(result.stderr, /IXErrorDomain, code=2/);
   });
 }
+
+test('simctl launch does not depend on descendants closing the stdout pipe', () => {
+  const result = runSmoke('launch-inherited', { deviceId: 'private-id' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /smoke OK: pid=4242/);
+});
+
+test('a hung launch fails before marker polling even if it printed a PID', () => {
+  const result = runSmoke('launch-hung', { deviceId: 'private-id' });
+  assert.equal(result.status, 124);
+  assert.match(result.stderr, /simctl launch timed out/);
+  assert.match(result.stdout, /calculator: 4242/);
+  assert.ok(!result.calls.some((a) => a.includes('show')));
+});
 
 test('iOS reads the launched app success marker from unified logging', () => {
   const result = runSmoke('success');

@@ -70,8 +70,25 @@ cleanup_native_logs() {
 }
 trap cleanup_native_logs EXIT
 echo "smoke: launching $bundle_id"
-launch_output="$("${simctl[@]}" launch "${native_launch_args[@]}" "$sim_id" "$bundle_id")"
+launch_path="$RUNNER_TEMP/unikit-ios-launch.log"
+launch_status=0
+node -e '
+const { spawnSync } = require("node:child_process");
+const timeout = Number(process.env.UNIKIT_SMOKE_LAUNCH_TIMEOUT_MS ?? 60000);
+if (!Number.isInteger(timeout) || timeout < 1 || timeout > 60000) process.exit(2);
+const result = spawnSync(process.argv[1], process.argv.slice(2), {
+  stdio: "inherit", timeout, killSignal: "SIGKILL",
+});
+if (result.error?.code === "ETIMEDOUT") {
+  console.error(`::error::simctl launch timed out after ${timeout}ms`);
+  process.exit(124);
+}
+if (result.error) throw result.error;
+process.exitCode = result.status ?? 1;
+' -- "${simctl[@]}" launch "${native_launch_args[@]}" "$sim_id" "$bundle_id" > "$launch_path" || launch_status=$?
+launch_output="$(<"$launch_path")"
 echo "$launch_output"
+if (( launch_status != 0 )); then exit "$launch_status"; fi
 app_pid="${launch_output##*: }"
 if [[ ! "$app_pid" =~ ^[1-9][0-9]*$ ]]; then
   echo "::error::simctl launch did not return a valid app PID" >&2
