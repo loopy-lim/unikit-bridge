@@ -84,6 +84,15 @@ if (a[1] === 'getenv') {
 }
 if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(13);
 if (a[1] === 'install' && scenario === 'install-failure') process.exit(7);
+if (a[1] === 'install' && scenario.startsWith('promise-')) {
+  const previous = simFile('install-attempt');
+  if (scenario !== 'promise-recovered' || !fs.existsSync(previous)) {
+    fs.writeFileSync(previous, '1');
+    console.error('An error was encountered processing the command (domain=IXErrorDomain, code=2):');
+    if (scenario !== 'promise-unrelated') console.error('Failed to locate promise.');
+    process.exit(2);
+  }
+}
 if (a[1] === 'launch') {
   if (scenario === 'launch-failure') process.exit(8);
   const stdout = a.find(value => value.startsWith('--stdout='));
@@ -100,7 +109,7 @@ if (a[1] === 'spawn' && a.includes('log') && a.includes('show')) {
   if (scenario === 'log-failure') process.exit(9);
   const predicate = a[a.indexOf('--predicate') + 1];
   const ownPidOnly = !a.includes('--process') && predicate.includes('processIdentifier == 4242');
-  if (['success', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
+  if (['success', 'both', 'dead', 'permission-denied', 'helper-failure', 'promise-recovered'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
   if (['failure', 'both'].includes(scenario)) console.log('__UNIKIT_SMOKE_FAIL__');
   // Apple's log selectors are OR-combined unless the PID is in the same predicate.
   if (scenario === 'foreign-ok' && !ownPidOnly) console.log('__UNIKIT_SMOKE_OK__ another process');
@@ -288,6 +297,36 @@ test('private iOS smoke uses only the requested UDID and device set, even for cu
   assert.notEqual(missing.status, 0);
   assert.ok(!missing.calls.some((a) => a.includes('bootstatus')));
 });
+
+test('a private install retries a missing promise once and still requires the app marker', () => {
+  const result = runSmoke('promise-recovered', { deviceId: 'private-id' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const installs = result.calls.filter((a) => a.includes('install'));
+  assert.equal(installs.length, 2);
+  assert.deepEqual(installs[0], installs[1]);
+  assert.deepEqual(installs[0].slice(0, 5), [
+    'simctl',
+    '--set',
+    result.simulatorRoot,
+    'install',
+    'private-id',
+  ]);
+  assert.match(result.stdout, /smoke OK: pid=4242/);
+});
+
+for (const [scenario, deviceId, count] of [
+  ['promise-persistent', 'private-id', 2],
+  ['promise-unrelated', 'private-id', 1],
+  ['promise-recovered', '', 1],
+]) {
+  test(`install stops before launch: ${scenario} on ${deviceId || 'shared device'}`, () => {
+    const result = runSmoke(scenario, { deviceId });
+    assert.equal(result.status, 2);
+    assert.equal(result.calls.filter((a) => a.includes('install')).length, count);
+    assert.ok(!result.calls.some((a) => a.includes('launch')));
+    assert.match(result.stderr, /IXErrorDomain, code=2/);
+  });
+}
 
 test('iOS reads the launched app success marker from unified logging', () => {
   const result = runSmoke('success');

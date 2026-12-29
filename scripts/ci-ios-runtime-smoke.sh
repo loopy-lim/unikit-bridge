@@ -34,7 +34,20 @@ process.stdin.on("end", () => {
 echo "smoke: booting simulator $sim_id"
 node "$(dirname "${BASH_SOURCE[0]}")/ci-ios-boot.mjs" "$sim_id"
 echo "smoke: installing $bundle_id"
-"${simctl[@]}" install "$sim_id" "$app"
+install_log="$RUNNER_TEMP/unikit-ios-install.stderr.log"
+install_status=0
+"${simctl[@]}" install "$sim_id" "$app" 2>"$install_log" || install_status=$?
+cat "$install_log" >&2
+if (( install_status != 0 )); then
+  if [[ -z ${UNIKIT_CI_SIM_SET:-} || ${UNIKIT_CI_SIM_UDID:-} != "$sim_id" ]] ||
+    ! grep -Fq '(domain=IXErrorDomain, code=2)' "$install_log" ||
+    ! grep -Fq 'Failed to locate promise.' "$install_log"; then
+    exit "$install_status"
+  fi
+  echo '::warning::Simulator install could not locate its promise; retrying once in 5s' >&2
+  sleep 5
+  "${simctl[@]}" install "$sim_id" "$app"
+fi
 started_at="@$(date +%s)"
 native_sim_dir="/tmp/unikit-ios-native-${started_at#@}-$$"
 native_sim_stdout_path="$native_sim_dir/unikit-ios-native.stdout.log"
