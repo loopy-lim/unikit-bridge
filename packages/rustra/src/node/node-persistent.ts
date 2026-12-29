@@ -37,6 +37,10 @@ export function createNodePersistentTransport(
     command,
     args: options.args ?? ['serve'],
     spawnOptions: options.spawnOptions,
+    mixed:
+      options.contractVerification !== 'off' && options.frameCodecs && options.frameInputs
+        ? options
+        : undefined,
   });
   return Object.assign(loop, {
     async getContractHash() {

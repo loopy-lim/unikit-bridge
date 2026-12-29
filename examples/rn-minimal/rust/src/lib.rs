@@ -17,6 +17,28 @@ mod tests {
         take(unsafe { unikit_static_invoke(input.as_ptr(), input.len()) })
     }
 
+    fn batch(inputs: &[&[u8]]) -> Vec<Vec<u8>> {
+        let mut frames: Vec<_> = inputs
+            .iter()
+            .map(|bytes| Frame {
+                data: bytes.as_ptr().cast_mut(),
+                len: bytes.len(),
+            })
+            .collect();
+        let output = take(unsafe { unikit_static_invoke_batch(frames.as_mut_ptr(), frames.len()) });
+        let mut remaining = output.as_slice();
+        let responses = frames
+            .iter()
+            .map(|frame| {
+                let (response, tail) = remaining.split_at(frame.len);
+                remaining = tail;
+                response.to_vec()
+            })
+            .collect();
+        assert!(remaining.is_empty());
+        responses
+    }
+
     fn call(id: u16, args: &[u8]) -> Vec<u8> {
         invoke(&[&id.to_le_bytes()[..], args].concat())
     }
@@ -57,11 +79,38 @@ mod tests {
         assert_eq!(error(&invoke(&vec![0xff; limit + 1])), "payload.too_large");
     }
 
+    #[test]
+    fn ordered_batch_with_independent_failures() {
+        let add = [&ids::add.to_le_bytes()[..], &[2, 4]].concat();
+        let divide = [&ids::divide.to_le_bytes()[..], &[2, 0]].concat();
+        let invalid = vec![0; 65569];
+        let requests: [&[u8]; 5] = [&add, &divide, &[], &invalid, &add];
+        assert_eq!(batch(&requests), requests.map(invoke));
+        assert_eq!(batch(&[add.as_slice(); 64]), vec![invoke(&add); 64]);
+        for count in [0, 65] {
+            let mut frames = [const {
+                Frame {
+                    data: std::ptr::null_mut(),
+                    len: 0,
+                }
+            }; 65];
+            let result = unsafe { unikit_static_invoke_batch(frames.as_mut_ptr(), count) };
+            assert!(result.data.is_null());
+            assert_eq!(result.len, 0);
+        }
+    }
+
     #[cfg(feature = "panic-probe")]
     #[test]
     fn panic_then_success() {
         assert_eq!(error(&call(ids::panic_probe, &[0])), "internal");
         assert_eq!(call(ids::add, &[2, 4])[8], 6);
+        let add = [&ids::add.to_le_bytes()[..], &[2, 4]].concat();
+        let panic = [&ids::panic_probe.to_le_bytes()[..], &[0]].concat();
+        let responses = batch(&[&add, &panic, &add]);
+        assert_eq!(responses[0], invoke(&add));
+        assert_eq!(error(&responses[1]), "internal");
+        assert_eq!(responses[2], invoke(&add));
     }
 
     #[cfg(feature = "text")]
@@ -81,6 +130,10 @@ mod tests {
         let mut input = vec![0x80, 0x80, 4];
         input.extend((0..65536).map(|n| n as u8));
         assert_eq!(call(ids::echo_chunk, &input)[8..], input);
+        let echo = [&ids::echo_chunk.to_le_bytes()[..], &input].concat();
+        let add = [&ids::add.to_le_bytes()[..], &[2, 4]].concat();
+        let requests: [&[u8]; 3] = [&add, &echo, &add];
+        assert_eq!(batch(&requests), requests.map(invoke));
         input[0] += 1;
         input.push(0);
         assert_eq!(error(&call(ids::echo_chunk, &input)), "payload.too_large");

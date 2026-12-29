@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { UnikitCommandError, isUnikitDebugEnabled, UnikitErrorCode } from '../types/index.js';
 import { createNdjsonSession } from './node-ndjson-session.js';
+import type { MixedOptions } from './node-mixed-frames.js';
 import type { HandshakeFrame, LoopResponseFrame, NodeLoopTransport } from './node-loop-contract.js';
 export type { NodeLoopTransport } from './node-loop-contract.js';
 import type { NodeLoopBinaryCodecs } from './node-binary-framing.js';
@@ -38,6 +39,7 @@ export function createNodeLoopTransport(options: {
   spawnOptions?: Parameters<typeof spawn>[2];
   /** 제공 시 __hello 핸드셰이크로 바이너리 모드 전환. 미제공 시 레거시 NDJSON. */
   codecs?: NodeLoopBinaryCodecs;
+  mixed?: MixedOptions;
 }): NodeLoopTransport {
   const binaryCodecs = options.codecs;
   let child: ChildProcessWithoutNullStreams | null = null;
@@ -99,7 +101,7 @@ export function createNodeLoopTransport(options: {
       proc.kill();
       throw new UnikitCommandError('transport.error', 'stdio unavailable', true);
     }
-    const requests = createNdjsonSession(child, !binaryCodecs);
+    const requests = createNdjsonSession(child, !binaryCodecs, options.mixed);
     ndjson = requests;
     proc.stdout.on('data', (chunk: Buffer) => {
       if (child !== proc) return;
@@ -109,6 +111,23 @@ export function createNodeLoopTransport(options: {
       }
       let offset = 0;
       while (offset < chunk.length) {
+        if (!fragments.length && options.mixed) {
+          try {
+            const next = requests.readFrame(chunk, offset);
+            if (next !== offset) {
+              offset = next;
+              continue;
+            }
+          } catch (error) {
+            fail(
+              error instanceof UnikitCommandError
+                ? error
+                : new UnikitCommandError('invoke.malformed', 'Invalid Node frame', false, error),
+            );
+            proc.kill();
+            return;
+          }
+        }
         const newline = chunk.indexOf(10, offset);
         if (newline < 0) {
           fragments.push(chunk.subarray(offset));
@@ -201,12 +220,21 @@ export function createNodeLoopTransport(options: {
   const write = (
     payload: { command: string; args: unknown; events?: string },
     allowBatch = false,
-  ): Promise<LoopResponseFrame> => {
+    envelope = false,
+  ): Promise<unknown> => {
     try {
       const id = nextId++;
-      const line = JSON.stringify({ id, ...payload });
+      const frame = ndjson?.encode(id, payload.command, payload.args);
+      const request = frame ?? JSON.stringify({ id, ...payload });
+      if (
+        typeof request === 'string' &&
+        ndjson &&
+        request.length * 3 >= ndjson.maxLineBytes &&
+        Buffer.byteLength(request) >= ndjson.maxLineBytes
+      )
+        throw new UnikitCommandError('payload.too_large', 'Node request line too large');
       ensureProcess();
-      return ndjson!.write(id, payload.command, line, allowBatch);
+      return ndjson!.write(id, payload.command, request, allowBatch, envelope);
     } catch (error) {
       return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }
@@ -218,7 +246,7 @@ export function createNodeLoopTransport(options: {
     // events:"push" 를 함께 요청하고 — 런타임이 수용하면(events:"push" 에코)
     // 0xfffd 푸시 프레임이 stdout 으로 흐른다. 미수용(구 런타임, 필드 무시)이면
     // 푸시 프레임이 절대 오지 않으므로 기존 폴링이 그대로 동작한다.
-    const frame = await write({ command: '__hello', args: {}, events: 'push' });
+    const frame = await write({ command: '__hello', args: {}, events: 'push' }, false, true);
     const result = frame as HandshakeFrame;
     if (result.ok && result.binary === true) mode = 'binary';
     pushCapable = result.ok && result.binary === true && result.events === 'push';
@@ -283,15 +311,13 @@ export function createNodeLoopTransport(options: {
               ),
             );
           }
-          return write({ command, args: args === undefined ? {} : args }).then(
-            (frame) => frame.result,
-          );
+          return write({ command, args: args === undefined ? {} : args });
         });
       }
       return write(
         { command, args: args === undefined ? {} : args },
         !options?.signal && options?.timeoutMs === undefined,
-      ).then((frame) => frame.result);
+      );
     },
     async drainEvents() {
       await prepare();
@@ -301,7 +327,8 @@ export function createNodeLoopTransport(options: {
           payload: unknown;
         }>;
       }
-      return (await write({ command: '__drainEvents', args: {} })).events ?? [];
+      const frame = await write({ command: '__drainEvents', args: {} }, false, true);
+      return (frame as LoopResponseFrame).events ?? [];
     },
     dispose() {
       if (disposed) return;

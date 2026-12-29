@@ -79,8 +79,8 @@ for (const [host, manifest] of [
       assert.equal(config.codegen?.rustManifest, './unikit/Cargo.toml');
       assert.equal(JSON.parse(readFileSync(path, 'utf8')).scripts.dev, 'my-dev');
       assert.equal(readFileSync(join(root, 'Cargo.toml'), 'utf8'), 'untouched');
+      assert.match(readFileSync(join(root, 'unikit/src/commands.rs'), 'utf8'), /fn add/);
       if (host === 'reactNative') {
-        assert.match(readFileSync(join(root, 'unikit/src/commands.rs'), 'utf8'), /fn add/);
         assert.match(
           readFileSync(join(root, 'unikit/Cargo.toml'), 'utf8'),
           /rn-profile = "minimal"/,
@@ -211,7 +211,7 @@ test('Bun scaffold template selects the FFI host, dependency and native crate en
   assert.match(files.cargoToml, /crate-type\s*=\s*\["rlib", "cdylib"\]/);
   assert.match(files.libRs, /unikit_bridge::native_entry!\(package\)/);
   assert.match(files.libRs, /OnceLock/);
-  assert.match(files.appTs, /import \{ echo \} from '\.\/generated\/index\.js'/);
+  assert.match(files.appTs, /import \{ add \} from '\.\/generated\/index\.js'/);
 });
 
 test('Node and Bun offer setup/start and demos need only the generated command', () => {
@@ -219,8 +219,9 @@ test('Node and Bun offer setup/start and demos need only the generated command',
     const files = renderInitProjectFiles(templateVersions('0.11.3', '^0.12.0', '^0.11.0'), hosts);
     const manifest = JSON.parse(files.packageJson);
     assert.equal(manifest.scripts.setup, 'rustra setup --config unikit.json');
-    assert.equal(manifest.scripts.start, 'rustra setup --config unikit.json --run');
-    assert.match(files.appTs, /import \{ echo \} from '\.\/generated\/index\.js'/);
+    assert.equal(manifest.scripts.start, 'rustra setup --config unikit.json --run --reuse');
+    assert.match(files.appTs, /import \{ add \} from '\.\/generated\/index\.js'/);
+    assert.match(files.appTs, /await add\(20, 22\)/);
     assert.doesNotMatch(files.appTs, /unikit\./);
   }
 });
@@ -538,6 +539,68 @@ test(
 );
 
 test(
+  'minimal scaffold compiles the same ordinary functions for the schema and static ABI',
+  { timeout: 180_000 },
+  async () => {
+    const { spawnSync } = await import('node:child_process');
+    await withTempDir(async (project) => {
+      await runInit([project, '--host', 'react-native']);
+      const commands = join(project, 'src/commands.rs');
+      writeFileSync(
+        commands,
+        readFileSync(commands, 'utf8').replace(
+          '    checked {',
+          `    #[unikit::export]
+    fn twice(value: i32) -> i32 { value.saturating_mul(2) }
+    checked {`,
+        ),
+      );
+      const lib = join(project, 'src/lib.rs');
+      writeFileSync(
+        lib,
+        readFileSync(lib, 'utf8') +
+          `
+#[cfg(all(test, not(any(target_os = "android", target_os = "ios"))))]
+mod bridge;
+#[test]
+fn same_contract() {
+    mod ids { include!(concat!(env!("OUT_DIR"), "/ids.rs")); }
+    let package = package();
+    assert_eq!(package.invoke_json("add", serde_json::json!([20, 22])).unwrap(), 42);
+    assert_eq!(package.invoke_json("twice", serde_json::json!([21])).unwrap(), 42);
+    assert_eq!(package.generate_typescript().unwrap().contract_hash, include_str!(concat!(env!("OUT_DIR"), "/contract.hash")));
+    for (id, args) in [(ids::add, &[40u8, 44][..]), (ids::twice, &[42][..])] {
+        let input = [&id.to_le_bytes()[..], args].concat();
+        unsafe {
+            let result = bridge::unikit_static_invoke(input.as_ptr(), input.len());
+            assert_eq!(std::slice::from_raw_parts(result.data, result.len), [1, 0, 0, 0, 0, 0, 0, 0, 84]);
+            bridge::unikit_static_free(result);
+        }
+    }
+}
+`,
+      );
+      const repo = fileURLToPath(new URL('../../../../', import.meta.url));
+      const manifest = join(project, 'Cargo.toml');
+      await import('node:fs/promises').then(({ appendFile }) =>
+        appendFile(
+          manifest,
+          `\n[patch.crates-io]\n${['unikit-bridge', 'unikit-bridge-macros'].map((name) => `${name} = { path = ${JSON.stringify(join(repo, 'crates', name))} }`).join('\n')}\n`,
+        ),
+      );
+      const result = spawnSync('cargo', ['test', '--lib', '--all-features', '--quiet'], {
+        cwd: project,
+        encoding: 'utf8',
+        timeout: 150_000,
+        env: { ...process.env, CARGO_TARGET_DIR: join(repo, 'target/init-smoke') },
+      });
+      assert.equal(result.status, 0, `${result.error ?? ''}\n${result.stdout}\n${result.stderr}`);
+      assert.match(result.stdout, /1 passed/);
+    });
+  },
+);
+
+test(
   'RN scaffold native entry registers its actual FFI package',
   { timeout: 180_000 },
   async () => {
@@ -588,7 +651,7 @@ fn native_entry_registers_echo() {
 
 for (const host of ['node', 'bun'])
   test(
-    `${host} scaffold builds its runtime and executes the generated first echo`,
+    `${host} scaffold builds its runtime and executes the generated add function`,
     { timeout: 180_000 },
     async () => {
       const { spawnSync } = await import('node:child_process');
@@ -643,8 +706,18 @@ for (const host of ['node', 'bun'])
             env: process.env,
           });
           assert.equal(firstCall.status, 0, `${firstCall.error ?? ''}\n${firstCall.stderr}`);
-          assert.equal(firstCall.stdout.trim(), 'hello from TypeScript');
+          assert.equal(firstCall.stdout.trim(), '42');
           if (host === 'node') {
+            const { probeNode } = await import('./doctor-transport.js');
+            const config = join(project, 'unikit.json');
+            const probe = probeNode(config);
+            assert.equal(probe.status, 'pass', probe.detail);
+            assert.match(probe.summary, /Frame \+ NDJSON; automatic batching supported/);
+            const contract = join(project, 'src/generated/contract.ts');
+            const original = readFileSync(contract, 'utf8');
+            writeFileSync(contract, 'stale');
+            assert.equal(probeNode(config).status, 'fail');
+            writeFileSync(contract, original);
             const batch = spawnSync(
               'bun',
               [
@@ -652,7 +725,16 @@ for (const host of ['node', 'bun'])
                 `
             import assert from 'node:assert/strict';
             import { echo, unikit } from './src/generated/node.ts';
+            import { createNodeBootstrap } from '@unikit-bridge/rustra/node';
+            import { GENERATED_CONTRACT_HASH } from './src/generated/contract.ts';
+            import { addCodec } from './src/generated/frame-codecs.ts';
+            const reply = Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0, 84, 128);
+            assert.throws(() => addCodec.decode(reply, true), /unexpected response length/);
+            assert.equal(addCodec.decode(reply).result, 42);
+            assert.equal(addCodec.decode(reply.subarray(0, 9), true).result, 42);
             try {
+              const buffered = { message: '가'.repeat(180) };
+              assert.deepEqual(await echo(buffered), buffered);
               const mixed = await Promise.allSettled([
                 echo({ message: 'before' }), echo({ message: 42 }), echo({ message: 'after' }),
               ]);
@@ -683,6 +765,20 @@ for (const host of ['node', 'bun'])
                   { code: 'command.invalid_args' }),
               ]);
               assert.deepEqual(valid, { message: 'still ready' });
+              const fallback = createNodeBootstrap({
+                binaryName: 'unikit-app', persistent: true, contractHash: GENERATED_CONTRACT_HASH,
+                commandCandidates: [process.env.CARGO_TARGET_DIR + '/debug/unikit-app' + (process.platform === 'win32' ? '.exe' : '')],
+              });
+              try {
+                const large = { message: '가'.repeat(6 * 1024 * 1024) };
+                for (const client of [engine, await fallback.ready()]) {
+                  const [, next] = await Promise.all([
+                    assert.rejects(client.invoke('echo', large), { code: 'payload.too_large' }),
+                    client.invoke('add', [20, 22]),
+                  ]);
+                  assert.equal(next, 42);
+                }
+              } finally { fallback.dispose(); }
             } finally { unikit.dispose(); }
           `,
               ],

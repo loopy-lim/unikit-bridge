@@ -136,7 +136,14 @@ function plan(root: string, requested?: string, profile?: string) {
     ...additions.keys(),
     `package.json: ${Object.keys(scripts).join(', ')}, ${dependency}@${existing ?? npmRange}`,
   ];
-  return { host, original, additions, changes, updated: JSON.stringify(manifest, null, 2) + '\n' };
+  return {
+    host,
+    minimal,
+    original,
+    additions,
+    changes,
+    updated: JSON.stringify(manifest, null, 2) + '\n',
+  };
 }
 
 export async function runAdd(args: string[], root = process.cwd()) {
@@ -150,6 +157,12 @@ export async function runAdd(args: string[], root = process.cwd()) {
     throw new UsageError('Choose --dry-run or --yes, not both.');
   const preview = plan(root, values.get('host'), values.get('rn-profile'));
   console.log(`Unikit ${preview.host} integration in ${root}:\n  ${preview.changes.join('\n  ')}`);
+  if (preview.host === 'react-native')
+    console.log(
+      preview.minimal
+        ? '  Profile: minimal (public synchronous commands, 128-byte frames). For events, channels, async workers or permissions use --rn-profile full.'
+        : '  Profile: full (events, channels, async workers and permissions).',
+    );
   if (!flags.has('skip-setup')) {
     console.log(
       '  setup: generate src/generated, install dependencies (including install scripts and lockfile changes), build Rust',
@@ -187,9 +200,7 @@ export async function runAdd(args: string[], root = process.cwd()) {
   if (!flags.has('skip-setup')) await runSetup(['--config', resolve(root, 'unikit.json')]);
   else console.log('Run rustra setup to generate and build.');
   const entry = preview.host === 'react-native' ? './generated' : './generated/index.js';
-  if (useMinimalBridge(preview.host === 'react-native', values.get('rn-profile'))) {
-    console.log(`From src/: import { add } from '${entry}'; await add(20, 22);`);
-    return;
-  }
-  console.log(`From src/: import { greet } from '${entry}'; await greet('World');`);
+  console.log(
+    `Edit unikit/src/commands.rs. From src/: import { add } from '${entry}'; await add(20, 22);`,
+  );
 }

@@ -67,7 +67,10 @@ export function prepareRegistryFixture(projectDir, versions) {
     '\npub fn package() -> Package {',
     `\n#[unikit_bridge::command]\nfn fail_echo(_input: EchoInput) -> Result<EchoOutput> {\n    Err(UnikitError::invalid_args("registry gate error propagation"))\n}\n\npub fn package() -> Package {`,
   );
-  lib = lib.replace('use unikit_bridge as unikit;\n', '').replace('unikit::export_scope!();\n', '');
+  lib = lib
+    .replace('use unikit_bridge as unikit;\n', '')
+    .replace('unikit::export_scope!();\n', '')
+    .replace('include!("commands.rs");\n', '');
   const originalBuilder =
     /Package::builder\("app\.demo"\)\s*\.command_fn\(echo\)(?:\.exports\(\))?\.build\(\)/;
   const extendedBuilder =

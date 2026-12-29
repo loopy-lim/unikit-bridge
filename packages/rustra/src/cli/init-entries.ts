@@ -1,6 +1,8 @@
 import { generatedFileHeader } from './generated-header.js';
 import { GENERATED_REACT_NATIVE_PACKAGE } from './react-native.js';
 import type { CargoHostEntry } from './host-entries.js';
+import type { PackageSchema } from './schema.js';
+import { nodeFrameInputs } from './init-node-frames.js';
 
 /**
  * (M9) 호스트 엔트리 공통 계약 검증 정책 주석 — 4개 엔트리(node/bun/tauri/
@@ -77,6 +79,7 @@ export type HostEntryRenderOptions = {
    * — 이벤트 없는 기존 프로젝트 재생성 출력이 변하지 않는다.
    */
   events?: boolean;
+  schema?: PackageSchema;
 };
 
 const BOOTSTRAP_EVENT_EXPORTS = `
@@ -109,34 +112,12 @@ export function generateNodeEntryTs(
   entry: CargoHostEntry & { args?: string[]; persistent?: boolean },
   options?: HostEntryRenderOptions,
 ): string {
-  if (options?.events === true) {
-    return `${generatedFileHeader('node.ts', 'schema → host entry')}${NODE_POLICY}${OPTION_UNIFICATION_CHANGELOG}import { fileURLToPath } from 'node:url';
-import { createNodeBootstrap } from '@unikit-bridge/rustra/node';
-import { GENERATED_CONTRACT_HASH } from './contract.js';
-
-export * from './commands.js';
-
-const targetDirectory = new URL(${JSON.stringify(entry.targetDirectoryUrl)}, import.meta.url);
-const executable = ${JSON.stringify(entry.targetName)} + (process.platform === 'win32' ? '.exe' : '');
-
-export const unikit = createNodeBootstrap({
-  binaryName: ${JSON.stringify(entry.targetName)},
-  commandCandidates: [
-    fileURLToPath(new URL(\`release/\${executable}\`, targetDirectory)),
-    fileURLToPath(new URL(\`debug/\${executable}\`, targetDirectory)),
-  ],
-  args: ${JSON.stringify(entry.args ?? ['serve'])},
-  persistent: true,
-  contractHash: GENERATED_CONTRACT_HASH,
-  contractVerification: 'strict',
-});
-
-${BOOTSTRAP_EVENT_EXPORTS}`;
-  }
+  const persistent = options?.events || entry.persistent;
+  const inputs = persistent && nodeFrameInputs(options?.schema);
   return `${generatedFileHeader('node.ts', 'schema → host entry')}${NODE_POLICY}${OPTION_UNIFICATION_CHANGELOG}import { fileURLToPath } from 'node:url';
 import { createNodeBootstrap } from '@unikit-bridge/rustra/node';
 import { GENERATED_CONTRACT_HASH } from './contract.js';
-
+${inputs ? "import { frameRegistry } from './frame-registry.js';\n" : ''}
 export * from './commands.js';
 
 const targetDirectory = new URL(${JSON.stringify(entry.targetDirectoryUrl)}, import.meta.url);
@@ -148,11 +129,11 @@ export const unikit = createNodeBootstrap({
     fileURLToPath(new URL(\`release/\${executable}\`, targetDirectory)),
     fileURLToPath(new URL(\`debug/\${executable}\`, targetDirectory)),
   ],
-  args: ${JSON.stringify(entry.args ?? (entry.persistent ? ['serve'] : ['invoke']))},
-${entry.persistent ? '  persistent: true,\n' : ''}  contractHash: GENERATED_CONTRACT_HASH,
+  args: ${JSON.stringify(entry.args ?? (persistent ? ['serve'] : ['invoke']))},
+${persistent ? '  persistent: true,\n' : ''}${inputs ? `  frameCodecs: frameRegistry,\n  frameInputs: new Map<string, string[] | Record<string, string>>(${inputs}),\n` : ''}  contractHash: GENERATED_CONTRACT_HASH,
   contractVerification: 'strict',
 });
-`;
+${options?.events ? `\n${BOOTSTRAP_EVENT_EXPORTS}` : ''}`;
 }
 
 export function generateBunEntryTs(

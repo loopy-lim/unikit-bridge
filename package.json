@@ -54,6 +54,7 @@
     "test:bench-gate": "bun test scripts/check-criterion-regression.test.ts scripts/benchmark-workflow.test.mjs scripts/benchmark-environment.test.mjs",
     "bench": "bun scripts/transport-bench.mjs",
     "bench:hosts": "bun scripts/host-bench.mjs",
+    "bench:scaffold": "bun run build && node scripts/scaffold-bench.mjs",
     "clean:build": "bash scripts/clean-local.sh",
     "clean:deep": "bash scripts/clean-local.sh --deep",
     "clean:dry": "bash scripts/clean-local.sh --deep --dry-run",

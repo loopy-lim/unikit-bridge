@@ -89,19 +89,25 @@ export function createJsonEngine(
     typeof transport === 'function' ? { invoke: transport } : transport;
   const rawEngine: EngineClient = {
     invoke<T>(command: string, args?: unknown, options?: InvokeOptions): Promise<T> {
+      const fail = (error: unknown): never => {
+        debugUnikit({ direction: 'error', transport: 'json', command, error: String(error) });
+        throw normalizeUnikitError(error);
+      };
       try {
         const normalizedArgs = normalizeArgs(args);
         debugUnikit({ direction: 'request', transport: 'json', command, value: normalizedArgs });
-        return Promise.resolve(rawTransport.invoke(command, normalizedArgs, options))
-          .then((result) => {
-            debugUnikit({ direction: 'response', transport: 'json', command, value: result });
-            reportResponseShape(command, result);
-            return result as T;
-          })
-          .catch((error: unknown) => {
-            debugUnikit({ direction: 'error', transport: 'json', command, error: String(error) });
-            throw normalizeUnikitError(error);
-          });
+        return Promise.resolve(rawTransport.invoke(command, normalizedArgs, options)).then(
+          (result) => {
+            try {
+              debugUnikit({ direction: 'response', transport: 'json', command, value: result });
+              reportResponseShape(command, result);
+              return result as T;
+            } catch (error) {
+              return fail(error);
+            }
+          },
+          fail,
+        );
       } catch (error: unknown) {
         debugUnikit({ direction: 'error', transport: 'json', command, error: String(error) });
         return Promise.reject(normalizeUnikitError(error));

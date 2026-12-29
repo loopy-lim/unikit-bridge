@@ -4,6 +4,7 @@ import { Button, Text, View } from 'react-native';
 import { UnikitCommandError } from '@unikit-bridge/rustra/types';
 import { forEachChunk } from '@unikit-bridge/rustra/react-native';
 import * as api from './generated/react-native';
+import { runProbe } from './probe';
 const { add, divide, even, multiply } = api;
 
 async function verify() {
@@ -58,8 +59,16 @@ async function verify() {
 function App() {
   const [status, setStatus] = useState('Checking Rust…');
   const [value, setValue] = useState(0);
+  const [report, setReport] = useState('');
+  const [busy, setBusy] = useState(true);
   useEffect(() => {
-    void verify().then(setStatus, (error) => setStatus(String(error)));
+    void verify().then(
+      (result) => {
+        setStatus(result);
+        setBusy(false);
+      },
+      (error) => setStatus(String(error)),
+    );
   }, []);
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16 }}>
@@ -67,6 +76,18 @@ function App() {
       <Text>{status}</Text>
       <Text style={{ fontSize: 40 }}>{value}</Text>
       <Button title="+ 1" onPress={() => void add(value, 1).then(setValue)} />
+      <Button
+        title="Run JS probe"
+        disabled={busy}
+        onPress={() => {
+          setBusy(true);
+          setReport('Measuring…');
+          void runProbe()
+            .then(setReport, (error) => setReport(String(error)))
+            .finally(() => setBusy(false));
+        }}
+      />
+      <Text selectable>{report}</Text>
     </View>
   );
 }

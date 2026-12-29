@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -76,6 +76,104 @@ test('setup generates local workspaces before installing, builds before calling,
     ]);
     assert.equal(await readFile(join(root, 'package.json'), 'utf8'), original);
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('start reuse checks generated content, the Cargo probe and the package-manager lock', async () => {
+  const { runSetup } = await import('./cli-setup.js');
+  const { sha256 } = await import('./hash.js');
+  const { cliVersion } = await import('./cli-runtime.js');
+  const root = await project();
+  const oldTarget = process.env.CARGO_TARGET_DIR;
+  const target = join(root, 'target');
+  process.env.CARGO_TARGET_DIR = target;
+  try {
+    const config = join(root, 'unikit.json');
+    const cargo = join(root, 'Cargo.toml');
+    const output = join(root, 'src/generated');
+    await mkdir(output, { recursive: true });
+    await mkdir(join(root, 'src/bin'));
+    await writeFile(join(root, 'src/bin/rustra_cache_probe.rs'), 'fn main() {}');
+    await writeFile(cargo, '[package]\nname="rustra_cache_probe"\nversion="0.1.0"\n[workspace]\n');
+    await mkdir(join(target, 'debug'), { recursive: true });
+    const probe = join(
+      target,
+      'debug',
+      `rustra_cache_probe${process.platform === 'win32' ? '.exe' : ''}`,
+    );
+    await writeFile(probe, 'first', { flag: 'wx' });
+    await mkdir(join(root, 'node_modules/@unikit-bridge/rustra'), { recursive: true });
+    await writeFile(join(root, 'node_modules/@unikit-bridge/rustra/package.json'), '{}');
+    await writeFile(
+      join(root, 'package.json'),
+      JSON.stringify({
+        packageManager: 'bun@1.4.0',
+        dependencies: { '@unikit-bridge/rustra': '*' },
+        scripts: { demo: 'run' },
+      }),
+    );
+    await writeFile(join(root, 'bun.lock'), 'one');
+    const stages: string[] = [];
+    let duringInstall: (() => Promise<void>) | undefined;
+    async function start() {
+      stages.length = 0;
+      await runSetup(['--config', config, '--run', '--reuse'], {
+        preflight() {},
+        builds: () => [{ manifestPath: cargo, packageName: 'rustra_cache_probe' }],
+        async spawn(_, args) {
+          stages.push(args[0]!);
+          if (args[0] === 'install') await duringInstall?.();
+        },
+        async codegen() {
+          stages.push('generate');
+          await mkdir(join(root, 'generated'), { recursive: true });
+          await writeFile(join(root, 'generated/schema.json'), '{}');
+          await writeFile(join(output, 'commands.ts'), 'current');
+          await writeFile(
+            join(output, '.unikit-generated.json'),
+            JSON.stringify({
+              schemaVersion: 1,
+              generatorVersion: cliVersion,
+              schemaHash: sha256('{}'),
+              files: [{ path: 'commands.ts', sha256: sha256('current') }],
+            }),
+          );
+        },
+      });
+      return stages;
+    }
+    assert.deepEqual(await start(), ['generate', 'install', 'build', 'run']);
+    assert.deepEqual(await start(), ['build', 'run']);
+    await writeFile(join(output, 'commands.ts'), 'drift');
+    assert.deepEqual(await start(), ['build', 'generate', 'run']);
+    await writeFile(probe, 'new generator');
+    assert.deepEqual(await start(), ['build', 'generate', 'run']);
+    await writeFile(join(root, 'bun.lock'), 'two');
+    duringInstall = () => writeFile(probe, 'changed during installation');
+    assert.deepEqual(await start(), ['generate', 'install', 'build', 'run']);
+    duringInstall = undefined;
+    assert.deepEqual(await start(), ['build', 'generate', 'run']);
+    assert.deepEqual(await start(), ['build', 'run']);
+    const moved = join(root, 'src/deeper/generated');
+    await mkdir(join(root, 'src/deeper'));
+    await rename(output, moved);
+    await symlink(moved, output, 'junction');
+    assert.deepEqual(await start(), ['build', 'generate', 'run']);
+    const transitive = join(root, 'node_modules/nested-fixture');
+    await mkdir(transitive);
+    await writeFile(join(transitive, 'package.json'), '{}');
+    await writeFile(
+      join(root, 'node_modules/@unikit-bridge/rustra/package.json'),
+      JSON.stringify({ dependencies: { 'nested-fixture': '*' } }),
+    );
+    assert.deepEqual(await start(), ['generate', 'install', 'build', 'run']);
+    assert.deepEqual(await start(), ['build', 'run']);
+    await rm(transitive, { recursive: true });
+    assert.deepEqual(await start(), ['generate', 'install', 'build', 'run']);
+  } finally {
+    if (oldTarget === undefined) delete process.env.CARGO_TARGET_DIR;
+    else process.env.CARGO_TARGET_DIR = oldTarget;
     await rm(root, { recursive: true, force: true });
   }
 });

@@ -61,11 +61,11 @@ pub use schema::package;
 `,
     extraRust: {
       'build.rs': minimalTemplate('build.rs'),
+      'src/exports.rs': minimalTemplate('src/exports.rs'),
       'src/schema.rs': minimalTemplate('src/schema.rs'),
       'src/commands.rs': minimalTemplate('src/commands.rs'),
       'src/bridge.rs': minimalTemplate('src/bridge.rs'),
     },
-    appTs: `import { add } from './generated/index.js';\n\nconsole.log(await add(20, 22));\n`,
   };
 }
 

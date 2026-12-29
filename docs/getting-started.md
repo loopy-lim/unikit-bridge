@@ -54,18 +54,18 @@ bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
 ```
 
 This creates the project, generates its client, installs dependencies, builds
-Rust, and runs the `echo` demo. It respects the project's `packageManager` or
+Rust, and runs the demo. It respects the project's `packageManager` or
 lockfile when installing. The scaffold selects Bun and creates `setup`, `start`,
 `doctor`, `codegen`, `codegen:check`, `dev`, and `demo` scripts.
 
-Edit `my-project/src/lib.rs`, then repeat the first-call workflow:
+Edit `echo` in `my-project/src/lib.rs` on 0.17 or `add` in `my-project/src/commands.rs` with the 0.18 template in this checkout. Then run:
 
 ```bash
 cd my-project
 bun run start
 ```
 
-`start` runs `rustra setup --config unikit.json --run`; `bun run setup` performs
+`start` runs `rustra setup --config unikit.json --run`. The 0.18 Node/Bun templates add `--reuse` to let Cargo check its incremental build and skip installation and generation when inputs and outputs still match. Run `bun run demo` for TS-only changes. `bun run setup` performs
 the same preparation without running `demo`. If setup fails, fix the reported
 error and rerun the printed setup command. Retry setup directly; `init --force`
 is only for deliberately replacing scaffold files.
@@ -86,6 +86,8 @@ remaining app connection. Use setup without `--run` for native-only apps; then
 build and launch with the existing platform commands. Preparation does not prove
 simulator/device or WebView runtime acceptance.
 
+[Upgrading from 0.17](migrations/0.17-to-0.18.md) explains which template changes to port. In 0.18 `rustra doctor` reports the transport, RN profile and default frame limit. Only in trusted projects, use `rustra doctor --probe` to execute the Node debug binary and verify its contract hash, Frame support and automatic batching. This does not inspect a running app or release binary.
+
 ### Existing apps and plain functions
 
 Use `@unikit-bridge/rustra` 0.17.0 with `unikit-bridge` and `unikit-bridge-macros` 0.13.1 for these features.
@@ -98,7 +100,9 @@ rustra dev
 
 Run these next to `package.json`. `add` detects Node, Bun, React Native/Expo or Tauri. Use `--host` to resolve ambiguity. Review the files and installation steps before confirming. `--yes` confirms non-interactively; `--skip-setup` defers installation and builds until `rustra setup`. Existing app entry points are left alone. The new `unikit:setup` and `unikit:dev` scripts do not replace `dev`. Finish the printed native registration steps for Tauri, or prepare and rebuild the app for React Native.
 
-`add` puts this example in `unikit/src/lib.rs`. In a new `init` project add it to `src/lib.rs`:
+In 0.18 the first call is `await add(20, 22)`. Edit `unikit/src/commands.rs` after `add` or `src/commands.rs` after `init`. With [RN minimal](extending/react-native-setup.md), put synchronous functions inside `exports!` and rebuild the native app. This profile does not support the `query` example below.
+
+On the other hosts `add` also puts this query in `unikit/src/lib.rs`. In a new `init` project add it to `src/lib.rs`:
 
 ```rust
 #[unikit::export(query)]
@@ -130,7 +134,7 @@ bun run try:node
 # For Bun FFI: bun run try:bun
 ```
 
-The command prints an isolated example directory. Edit its `src/lib.rs`, then
+The command prints an isolated example directory. Edit its `src/commands.rs`, then
 run `bun run start` there to generate, install, rebuild and call again. It uses
 this checkout's packages, preserves existing projects, and does not verify
 registry publication.

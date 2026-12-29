@@ -60,7 +60,7 @@ export function renderInitProjectFiles(
     ? `    static PACKAGE: std::sync::OnceLock<Package> = std::sync::OnceLock::new();\n    PACKAGE.get_or_init(|| {\n        let package = Package::builder("app.demo").command_fn(echo).exports().build();\n        package.register_ffi();\n        package\n    }).clone()`
     : `    Package::builder("app.demo").command_fn(echo).exports().build()`;
   const nativeEntry = native ? `\nunikit_bridge::native_entry!(package);\n` : '';
-  const libRs = `use unikit_bridge as unikit;\nuse unikit_bridge::prelude::*;\n\nunikit::export_scope!();\n\n#[derive(Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]\n#[serde(rename_all = "camelCase")]\npub struct EchoInput {\n    pub message: String,\n}\n\n#[derive(Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]\n#[serde(rename_all = "camelCase")]\npub struct EchoOutput {\n    pub message: String,\n}\n\n#[unikit_bridge::command]\nfn echo(input: EchoInput) -> Result<EchoOutput> {\n    Ok(EchoOutput { message: input.message })\n}\n\npub fn package() -> Package {\n${packageBody}\n}\n${nativeEntry}`;
+  const libRs = `use unikit_bridge as unikit;\nuse unikit_bridge::prelude::*;\n\nunikit::export_scope!();\ninclude!("commands.rs");\n\n#[derive(Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]\n#[serde(rename_all = "camelCase")]\npub struct EchoInput {\n    pub message: String,\n}\n\n#[derive(Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]\n#[serde(rename_all = "camelCase")]\npub struct EchoOutput {\n    pub message: String,\n}\n\n#[unikit_bridge::command]\nfn echo(input: EchoInput) -> Result<EchoOutput> {\n    Ok(EchoOutput { message: input.message })\n}\n\npub fn package() -> Package {\n${packageBody}\n}\n${nativeEntry}`;
   const minimal = hosts.reactNative && !hosts.fullReactNative;
   const mainRs = renderInitNodeRuntime(minimal);
   // generate bin 은 codegen --check 의 암묵 계약(cli-codegen.ts)을 지켜야 한다:
@@ -72,7 +72,7 @@ export function renderInitProjectFiles(
   const generateRs = `use std::path::PathBuf;\n\nfn main() -> unikit_bridge::Result<()> {\n    let generated = unikit_app::package().generate_typescript()?;\n    let out = match std::env::var_os("UNIKIT_SCHEMA_OUT") {\n        Some(p) if !p.is_empty() => PathBuf::from(p).join("schema.json"),\n        _ => PathBuf::from("generated").join("schema.json"),\n    };\n    if let Some(parent) = out.parent() {\n        std::fs::create_dir_all(parent)?;\n    }\n    std::fs::write(&out, generated.schema_json)?;\n    println!("{} written", out.display());\n    Ok(())\n}\n`;
   const host = hosts.bun ? 'bun' : 'node';
   const npmRange = hosts.npmRange ?? v.npmRange;
-  const packageJson = `{\n  "name": "unikit-app",\n  "private": true,\n  "packageManager": "bun@1.4.0",\n  "type": "module",\n  "scripts": {\n    "setup": "rustra setup --config unikit.json",\n    "start": "rustra setup --config unikit.json --run",\n    "doctor": "rustra doctor --config unikit.json",\n    "codegen": "rustra codegen --config unikit.json",\n    "codegen:check": "rustra codegen --config unikit.json --check",\n    "dev": "rustra dev --config unikit.json",\n    "demo": "bun run src/index.ts"\n  },\n  "dependencies": {\n    "@unikit-bridge/rustra": "${npmRange}"\n  }\n}\n`;
+  const packageJson = `{\n  "name": "unikit-app",\n  "private": true,\n  "packageManager": "bun@1.4.0",\n  "type": "module",\n  "scripts": {\n    "setup": "rustra setup --config unikit.json",\n    "start": "rustra setup --config unikit.json --run --reuse",\n    "doctor": "rustra doctor --config unikit.json",\n    "codegen": "rustra codegen --config unikit.json",\n    "codegen:check": "rustra codegen --config unikit.json --check",\n    "dev": "rustra dev --config unikit.json",\n    "demo": "bun run src/index.ts"\n  },\n  "dependencies": {\n    "@unikit-bridge/rustra": "${npmRange}"\n  }\n}\n`;
   // 키 순서는 $schema 먼저 — 에디터가 스키마를 즉시 묶어 자동완성을 제공하게 한다.
   const configObject: Record<string, unknown> = {
     $schema: INIT_CONFIG_SCHEMA_PATH,
@@ -82,12 +82,10 @@ export function renderInitProjectFiles(
   };
   if (hosts.reactNative) configObject.reactNative = { rustManifest: './Cargo.toml' };
   const unikitJson = `${JSON.stringify(configObject)}\n`;
-  const appTs = `import { echo } from './generated/index.js';\n\nconst result = await echo({ message: 'hello from TypeScript' });\nconsole.log(result.message);\n`;
+  const appTs = `import { add } from './generated/index.js';\n\nconsole.log(await add(20, 22));\n`;
   const gitignore = `node_modules/\ndist/\ntarget/\n.unikit-codegen/\n`;
   const tsconfig = `{"compilerOptions":{"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","strict":true,"esModuleInterop":true,"skipLibCheck":true},"include":["src/**/*.ts"]}\n`;
   return {
-    cargoToml,
-    libRs,
     mainRs,
     generateRs,
     packageJson,
@@ -95,7 +93,15 @@ export function renderInitProjectFiles(
     appTs,
     gitignore,
     tsconfig,
-    ...(minimal ? minimalRust(v.cargoRange) : {}),
+    ...(minimal
+      ? minimalRust(v.cargoRange)
+      : {
+          cargoToml,
+          libRs,
+          extraRust: {
+            'src/commands.rs': `#[unikit::export]\nfn add(a: i32, b: i32) -> i32 {\n    a.saturating_add(b)\n}\n`,
+          },
+        }),
   };
 }
 
