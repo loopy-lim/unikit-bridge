@@ -46,7 +46,8 @@ else
   printf '%s\n' "$install_output" >&2
   if [[ ${UNIKIT_CI_SIM_SET:-} != "$RUNNER_TEMP/devices" || $install_status != 2 ||
         $install_output != *'(domain=IXErrorDomain, code=2)'* ]] ||
-     ! grep -Eq "^[[:space:]]*Failed to (locate promise[.]|set (icon resources promise|metadata) for ${bundle_id//./[.]})$" <<< "$install_output"; then
+     ! grep -Eq -e '^[[:space:]]*Failed to locate promise[.]$' \
+       -e "^[[:space:]]*Failed to set (icon resources promise for|metadata for|placeholder attributes) ${bundle_id//./[.]}$" <<< "$install_output"; then
     exit "$install_status"
   fi
   echo '::warning::Simulator install promise failed immediately after boot; retrying installation once'
