@@ -62,7 +62,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.0
-      - run: rustup target add aarch64-apple-ios-sim
+      - uses: dtolnay/rust-toolchain@79536f047a033aa558f358128a1e991ee36b3583
+        with:
+          targets: aarch64-apple-ios-sim
       - run: bun install --frozen-lockfile
       - run: bundle install
       - run: sh node_modules/@unikit-wasm-spike/bridge/ios/build-rust-ios.sh
