@@ -75,6 +75,51 @@ class BootTests(unittest.TestCase):
             boot(DEVICE)
             self.assertEqual(run.call_args_list, [self.ready])
 
+    def test_late_system_app_transition_keeps_the_same_boot(self):
+        system_app = b'Status=4, isTerminal=NO, Elapsed=04:59.\n\tWaiting on System App\n'
+        late = subprocess.TimeoutExpired('bootstatus', 300, output=MIGRATION * 12 + system_app * 11)
+        follow = call([*self.simctl, 'bootstatus', DEVICE], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        with patch('subprocess.run', side_effect=[late, self.success]) as run:
+            boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, follow])
+        expired = subprocess.TimeoutExpired('bootstatus', 120, output=MIGRATION * 12)
+        with patch('subprocess.run', side_effect=[late, expired, None]) as run:
+            with self.assertRaises(SystemExit):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, follow, self.diagnostic])
+        with patch('subprocess.run', side_effect=[late, subprocess.CompletedProcess('bootstatus', 1, stdout=b'')]) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, follow])
+
+    def test_late_transition_with_partial_final_status(self):
+        ready = MIGRATION + b'Status=4, isTerminal=NO\nWaiting on System App\n' * 10
+        for tail in (b'Status=4, isTerminal=NO\n', b'Status=4, isTerminal=NO\n\tWaiting on Sy'):
+            late = subprocess.TimeoutExpired('bootstatus', 300, output=ready + tail)
+            with patch('subprocess.run', side_effect=[late, self.success]) as run:
+                boot(DEVICE)
+                self.assertEqual(run.call_count, 2)
+                self.assertEqual(run.call_args.args[0], [*self.simctl, 'bootstatus', DEVICE])
+        for tail in (b'Status=3,', b'Status=4, isTerminal=NO\nWaiting on Other Service'):
+            other = subprocess.TimeoutExpired('bootstatus', 300, output=ready + tail)
+            with patch('subprocess.run', side_effect=[other, None]) as run:
+                with self.assertRaises(SystemExit):
+                    boot(DEVICE)
+                self.assertEqual(run.call_args_list, [self.ready, self.diagnostic])
+
+    def test_no_extension_for_stuck_system_app_or_second_boot(self):
+        system_app = b'Status=4, isTerminal=NO\nWaiting on System App\n'
+        stuck = subprocess.TimeoutExpired('bootstatus', 300, output=MIGRATION + system_app * 90)
+        late = subprocess.TimeoutExpired('bootstatus', 300, output=MIGRATION + system_app * 11)
+        with patch('subprocess.run', side_effect=[stuck, None]) as run:
+            with self.assertRaises(SystemExit):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, self.diagnostic])
+        with patch('subprocess.run', side_effect=[self.stall, None, None, late, None]) as run:
+            with self.assertRaises(SystemExit):
+                boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready, self.diagnostic, self.shutdown, self.ready, self.diagnostic])
+
     def test_partial_last_sample(self):
         partial = b'Status=2, isTerminal=NO\nWaiting on Data Migration\n'
         for tail in (partial, partial + b'Reason:Running plugin com.apple.addressbook.'):

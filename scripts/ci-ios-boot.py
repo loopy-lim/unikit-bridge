@@ -8,6 +8,7 @@ from tempfile import TemporaryFile
 from uuid import UUID
 
 
+BOOT_TIMEOUT = 300
 MIGRATION = b"Waiting on Data Migration Reason:Running plugin com.apple.addressbook.migrator (AddressBookLegacy.migrator)"
 
 
@@ -22,6 +23,34 @@ def stalled_migration(output):
         sample.startswith(b"2,") and MIGRATION in b" ".join(sample.split())
         for sample in samples[-10:]
     )
+
+
+def late_system_app(output):
+    samples = output.split(b"Status=")[1:]
+    message = b"Waiting on System App"
+    if samples and samples[-1].startswith(b"4,"):
+        pending = samples[-1].partition(b"\n")[2].strip()
+        if pending != message and message.startswith(pending):
+            samples.pop()
+    return bool(samples) and samples[-1].startswith(b"4,") and message in samples[-1] and any(
+        sample.startswith(b"2,") and b"Waiting on Data Migration" in sample
+        for sample in samples[-60:-1]
+    )
+
+
+def wait_for_boot(simctl, device, *, first):
+    command = [*simctl, "bootstatus", device]
+    try:
+        return subprocess.run(
+            [*command, "-b"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BOOT_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired as error:
+        if not first or not late_system_app(error.output or b""):
+            raise
+        print("smoke: migration just finished; waiting up to 120s for the system app", flush=True)
+        return subprocess.run(
+            command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120,
+        )
 
 
 def report_boot_errors(simctl, device):
@@ -66,17 +95,12 @@ def boot(device):
     simctl = ["xcrun", "simctl", "--set", str(devices)]
     for attempt in range(2):
         try:
-            result = subprocess.run(
-                [*simctl, "bootstatus", device, "-b"],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                timeout=300,
-            )
+            result = wait_for_boot(simctl, device, first=attempt == 0)
         except subprocess.TimeoutExpired as error:
             output = error.output or b""
             sys.stderr.buffer.write(output[-2048:])
             report_boot_errors(simctl, device)
-            if attempt or not stalled_migration(output):
+            if attempt or error.timeout != BOOT_TIMEOUT or not stalled_migration(output):
                 sys.exit("::error::Simulator boot timed out")
             print(
                 "::warning::AddressBook migration stalled; restarting the isolated simulator once",
