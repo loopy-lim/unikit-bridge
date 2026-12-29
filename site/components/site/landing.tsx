@@ -43,7 +43,7 @@ const github = 'https://github.com/loopy-lim/unikit-bridge';
 const unikitHub = 'https://unikit.ll3.kr/';
 const unikitEngine = 'https://unikit.ll3.kr/engine';
 const unikitEngineDocs = 'https://unikit.ll3.kr/docs?topic=engine';
-const cli = 'bunx --bun @unikit-bridge/rustra@0.17.0';
+const cli = 'bunx --bun @unikit-bridge/rustra@0.18.0';
 const quickInit = `${cli} init my-core --setup`;
 
 const hosts = [
@@ -52,9 +52,8 @@ const hosts = [
     introKo: '준비물: Rust 1.88+ · Bun 1.4+ · Node.js 18+',
     introEn: 'Requires: Rust 1.88+ · Bun 1.4+ · Node.js 18+',
     command: `${cli} init my-core --host node --setup\ncd my-core\nbun run start`,
-    nextKo: '첫 실행은 echo 예제입니다. 계산기 예제는 시작하기 가이드에서 이어서 추가합니다.',
-    nextEn:
-      'The scaffold runs echo first. Continue to the calculator walkthrough in Getting Started.',
+    nextKo: '첫 호출인 add(20, 22)의 결과는 42입니다. src/commands.rs에서 함수를 바꿔 보세요.',
+    nextEn: 'The first call, add(20, 22), returns 42. Try editing the function in src/commands.rs.',
   },
   {
     ...platforms.bun,
@@ -78,7 +77,7 @@ const hosts = [
       'iOS·Android React Native 앱과 Rust 코어를 JSI로 연결합니다. 기존 앱의 unikit.json에 "reactNative": {}를 설정하세요.',
     introEn:
       'Connects iOS/Android React Native apps to a Rust core via JSI. Set "reactNative": {} in unikit.json.',
-    command: 'bun add @unikit-bridge/rustra@0.17.0\nbunx --bun rustra setup --config unikit.json',
+    command: 'bun add @unikit-bridge/rustra@0.18.0\nbunx --bun rustra setup --config unikit.json',
     nextKo:
       'bun run unikit:ios 또는 bun run unikit:android로 네이티브 빌드를 준비한 뒤 앱을 다시 빌드하세요.',
     nextEn:
@@ -228,8 +227,8 @@ function getTaskCards({ ko, docHref }: SectionProps) {
       tag: ko ? '첫 실행' : 'First run',
       title: ko ? '5분 안에 첫 Rust 명령 호출하기' : 'Call your first Rust command',
       desc: ko
-        ? 'echo 프로젝트를 만들고 Rust 응답을 수정해 TypeScript 호출 결과가 바뀌는 흐름을 확인합니다.'
-        : 'Scaffold an echo project, edit Rust, and see the TypeScript output update without rewriting types.',
+        ? '새 프로젝트에서 add(20, 22)를 호출하고 Rust 함수를 수정해 TypeScript 출력이 어떻게 달라지는지 확인합니다.'
+        : 'Call add(20, 22) in a new project, then edit the Rust function and see the TypeScript output change.',
       primary: { label: ko ? '실습 시작' : 'Start walkthrough', href: docHref('learn') },
       links: [
         { label: ko ? '10분 요약' : '10-minute summary', href: docHref('getting-started') },
@@ -371,7 +370,7 @@ function Hero({ ko, docHref, host, setHost }: HostProps) {
             <span className="eyebrow-sep" aria-hidden />
             <span>Rust ↔ TypeScript</span>
             <span className="eyebrow-sep" aria-hidden />
-            <span>v0.17.0</span>
+            <span>v0.18.0</span>
           </div>
           <h1>
             {ko ? (
@@ -836,7 +835,7 @@ function Footer({ ko, docHref }: SectionProps) {
       <div className="wrap footer-bar">
         <div className="footer-brand">
           <SiteBrand />
-          <span className="site-mono">v0.17.0</span>
+          <span className="site-mono">v0.18.0</span>
         </div>
         <nav className="footer-links" aria-label={ko ? '하단 링크' : 'Footer links'}>
           <a href={docHref('learn')}>{ko ? '문서' : 'Docs'}</a>

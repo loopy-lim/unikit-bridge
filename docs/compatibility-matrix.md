@@ -79,7 +79,7 @@ Ordinary generated calls made together can share a crossing without `.batch()`. 
 | Package                 | Manifest version |
 | ----------------------- | ---------------- |
 | Rust workspace crates   | 0.13.1           |
-| `@unikit-bridge/rustra` | 0.17.0           |
+| `@unikit-bridge/rustra` | 0.18.0           |
 
 <!-- release:versions:end -->
 

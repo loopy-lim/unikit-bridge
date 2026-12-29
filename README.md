@@ -58,7 +58,7 @@ console.log(await greet('World'));
 
 Rustra 0.17 defaults to a minimal bridge for new React Native integrations. See [profile selection and rollback](docs/migrations/0.16-to-0.17.md) before creating a new integration.
 
-For an existing app, preview `rustra add --dry-run` before running `rustra add`. The generated entry selects the configured host. [Setup, reload and React queries](docs/getting-started.md#existing-apps-and-plain-functions) require `@unikit-bridge/rustra` 0.17.0 and Rust crates 0.13.1 or later.
+For an existing app, preview `rustra add --dry-run` before running `rustra add`. The generated entry selects the configured host. [Setup, reload and React queries](docs/getting-started.md#existing-apps-and-plain-functions) require `@unikit-bridge/rustra` 0.18.0 and Rust crates 0.13.1 or later.
 
 `PackageBuilder::function` registers a macro-free function with 0–12
 positional arguments — no wrapper structs, no `#[bridge_type]`. When you need
@@ -121,8 +121,8 @@ hosts, not that the others have no codegen.
 With Rust and Bun 1.4+ installed, create a project and run its first call:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
-# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.18.0 init my-project --setup
+# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.18.0 init my-bun-project --host bun --setup
 ```
 
 `--setup` generates the clients, installs dependencies, builds Rust, and runs the
@@ -159,9 +159,9 @@ at the project root:
 ```
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.17.0 codegen --config unikit.json   # render all surfaces
-bunx --bun @unikit-bridge/rustra@0.17.0 dev --config unikit.json       # watch Rust + regen
-bunx --bun @unikit-bridge/rustra@0.17.0 generate --config unikit.json --check   # CI sync gate
+bunx --bun @unikit-bridge/rustra@0.18.0 codegen --config unikit.json   # render all surfaces
+bunx --bun @unikit-bridge/rustra@0.18.0 dev --config unikit.json       # watch Rust + regen
+bunx --bun @unikit-bridge/rustra@0.18.0 generate --config unikit.json --check   # CI sync gate
 ```
 
 → Full walkthrough: the [getting-started guide](docs/getting-started.md)
@@ -182,7 +182,7 @@ npm package with subpath exports. See the manifest-derived
 [package consolidation migration](docs/migrations/package-consolidation.md).
 
 ```bash
-bun add @unikit-bridge/rustra@0.17.0
+bun add @unikit-bridge/rustra@0.18.0
 # import adapters: @unikit-bridge/rustra/node, /bun, /tauri, /react-native, …
 ```
 
