@@ -7,7 +7,7 @@ New to unikit? [Call your first Rust command](learn.md). Already have a project?
 For ordinary functions with multiple arguments and plain returns, see [function registration](./function-registration.md).
 
 > **Release versions:** this guide targets Rust crates **0.13.1** and npm package
-> **`@unikit-bridge/rustra@0.17.0`** (subpath exports for adapters). Upgrade native
+> **`@unikit-bridge/rustra@0.18.0`** (subpath exports for adapters). Upgrade native
 > libraries, the npm package, and generated output together; see
 > [package consolidation](migrations/package-consolidation.md) and
 > [0.11→0.12](migrations/0.11-to-0.12.md).
@@ -17,7 +17,7 @@ For ordinary functions with multiple arguments and plain returns, see [function 
 ## 10-Minute Summary
 
 1. Install Rust and Bun, then scaffold and run a project:
-   `bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup`.
+   `bunx --bun @unikit-bridge/rustra@0.18.0 init my-project --setup`.
 2. Add Rust commands in `src/lib.rs`; expose them through the package builder.
 3. Run `bun run start` to generate the TypeScript client, build Rust, and call the demo.
 4. For platform integration, continue with [Tauri](extending/tauri-setup.md) or [React Native](extending/react-native-setup.md).
@@ -49,8 +49,8 @@ This is the fast path; the detailed sections below remain the complete reference
 With Rust and Bun 1.4+ installed, run:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
-# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.18.0 init my-project --setup
+# Bun FFI instead: bunx --bun @unikit-bridge/rustra@0.18.0 init my-bun-project --host bun --setup
 ```
 
 This creates the project, generates its client, installs dependencies, builds
@@ -90,7 +90,7 @@ simulator/device or WebView runtime acceptance.
 
 ### Existing apps and plain functions
 
-Use `@unikit-bridge/rustra` 0.17.0 with `unikit-bridge` and `unikit-bridge-macros` 0.13.1 for these features.
+Use `@unikit-bridge/rustra` 0.18.0 with `unikit-bridge` and `unikit-bridge-macros` 0.13.1 for these features.
 
 ```bash
 rustra add --dry-run
@@ -155,7 +155,7 @@ subpath you need (`@unikit-bridge/rustra/node`, `/bun`, `/tauri`,
 `/react-native`, and so on). See [package consolidation](migrations/package-consolidation.md).
 
 ```bash
-bun add @unikit-bridge/rustra@0.17.0
+bun add @unikit-bridge/rustra@0.18.0
 ```
 
 ### Using in a Monorepo / Workspace
@@ -1057,8 +1057,8 @@ commands whose input has 0–3 fields are published as field-positional helpers
 outside that shape keep the object-input `commands.ts` path.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.17.0 doctor --config unikit.json
-bunx --bun @unikit-bridge/rustra@0.17.0 codegen --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.18.0 doctor --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.18.0 codegen --config unikit.json
 ```
 
 **TypeScript-side usage:**

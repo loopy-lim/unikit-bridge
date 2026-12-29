@@ -9,7 +9,7 @@ Rust로 두 수를 더하고 TypeScript에서 결과를 확인합니다. Rust 1.
 이 체크아웃의 0.18 템플릿을 쓰려면 저장소 루트에서 `bun run try:node`를 실행하고 출력된 예제 폴더로 이동하세요. 레지스트리에서 설치하려면 다음 명령을 사용하세요.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
+bunx --bun @unikit-bridge/rustra@0.18.0 init my-project --setup
 cd my-project
 ```
 

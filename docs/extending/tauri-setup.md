@@ -9,11 +9,11 @@ working app built exactly this way lives in
 
 ## Prepare the existing app in one command
 
-With `unikit.json` at your frontend root and `"tauri": {}` enabled, run CLI 0.13.0.
-Both the Rust core and Tauri host need Unikit 0.13.0 or later:
+With `unikit.json` at your frontend root and `"tauri": {}` enabled, run CLI 0.18.0.
+Use Unikit 0.13.1 for both the Rust core and the Tauri host:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 setup --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.18.0 setup --config unikit.json
 ```
 
 Setup generates clients, installs dependencies, builds the selected Rust core,
@@ -95,7 +95,7 @@ layout the core is `unikit-app/`, and generated clients stay at frontend
 Then generate the client surfaces:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.13.0 codegen --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.18.0 codegen --config unikit.json
 ```
 
 This renders `generated/tauri.ts` (plus `types.ts`, `commands.ts`, `contract.ts`).
@@ -114,7 +114,7 @@ verification cannot be enforced.
 
 ```toml
 [dependencies]
-unikit-bridge = { version = "0.13.0", features = ["tauri"] }
+unikit-bridge = { version = "0.13.1", features = ["tauri"] }
 unikit-app = { path = "../unikit-app" }   # your core crate
 ```
 
@@ -188,7 +188,7 @@ Apps that do not want the global API can instead pass
 Install the adapter once, then import the generated entry:
 
 ```bash
-bun add @unikit-bridge/rustra@0.13.0
+bun add @unikit-bridge/rustra@0.18.0
 ```
 
 ```ts

@@ -2,7 +2,7 @@
 
 # 공개 레지스트리 도입 검증
 
-신규 앱은 **`@unikit-bridge/rustra@0.13.0`**(서브패스 export)와 crates.io
+신규 앱은 **`@unikit-bridge/rustra@0.18.0`**(서브패스 export)와 crates.io
 `unikit-bridge`만 설치하면 된다. 아래 다중 패키지 핀은 registry consumer 게이트
 설명이며 manifest 갱신은 [패키지 통합](migrations/package-consolidation.ko.md)을 따른다.
 
