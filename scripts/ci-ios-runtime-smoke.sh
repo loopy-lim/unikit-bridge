@@ -32,19 +32,24 @@ process.stdin.on("end", () => {
 });
 ')"
 echo "smoke: booting simulator $sim_id"
-node "$(dirname "${BASH_SOURCE[0]}")/ci-ios-boot.mjs" "$sim_id"
+if [[ ${UNIKIT_CI_SIM_SET:-} == "$RUNNER_TEMP/devices" ]]; then
+  python3 "$(dirname "${BASH_SOURCE[0]}")/ci-ios-boot.py" "$sim_id"
+else
+  "${simctl[@]}" boot "$sim_id" 2>/dev/null || true
+  "${simctl[@]}" bootstatus "$sim_id" -b
+fi
 echo "smoke: installing $bundle_id"
-install_log="$RUNNER_TEMP/unikit-ios-install.stderr.log"
-install_status=0
-"${simctl[@]}" install "$sim_id" "$app" 2>"$install_log" || install_status=$?
-cat "$install_log" >&2
-if (( install_status != 0 )); then
-  if [[ -z ${UNIKIT_CI_SIM_SET:-} || ${UNIKIT_CI_SIM_UDID:-} != "$sim_id" ]] ||
-    ! grep -Fq '(domain=IXErrorDomain, code=2)' "$install_log" ||
-    ! grep -Fq 'Failed to locate promise.' "$install_log"; then
+if install_output="$("${simctl[@]}" install "$sim_id" "$app" 2>&1)"; then
+  printf '%s' "$install_output"
+else
+  install_status=$?
+  printf '%s\n' "$install_output" >&2
+  if [[ ${UNIKIT_CI_SIM_SET:-} != "$RUNNER_TEMP/devices" || $install_status != 2 ||
+        $install_output != *'(domain=IXErrorDomain, code=2)'* ]] ||
+     ! grep -Eq "^[[:space:]]*Failed to (locate promise[.]|set icon resources promise for ${bundle_id//./[.]})$" <<< "$install_output"; then
     exit "$install_status"
   fi
-  echo '::warning::Simulator install could not locate its promise; retrying once in 5s' >&2
+  echo '::warning::Simulator install promise failed immediately after boot; retrying installation once'
   sleep 5
   "${simctl[@]}" install "$sim_id" "$app"
 fi

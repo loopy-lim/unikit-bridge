@@ -2,66 +2,60 @@ English | [한국어](learn.ko.md)
 
 # Call your first Rust command
 
-`echo` returns the message you send from TypeScript. What changes when Rust adds a prefix?
+Add two numbers in Rust and print the result in TypeScript. Install Rust 1.88+, a native linker, Bun 1.4+, and Node.js 18+. [Set up another host](README.md#choose-your-path)
 
 ## Create a project
 
-| Build Rust                 | Create the project | Call the command |
-| -------------------------- | ------------------ | ---------------- |
-| Rust 1.88+ · native linker | Bun 1.4+           | Node.js 18+      |
-
-[Set up another host](README.md#choose-your-path)
+To try the 0.18 template in this checkout, run `bun run try:node` at the repository root and enter the example directory it prints. For the registry version, run:
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
 cd my-project
 ```
 
-After `--setup` installs dependencies, builds the project and runs the demo, look for this line:
-
-```text
-hello from TypeScript
-```
+The 0.17 template prints `hello from TypeScript`. To follow along on that version, append the Rust function below to `src/lib.rs` and replace `src/index.ts` with the TypeScript below. The new scaffold includes both snippets and prints `42` on the first call.
 
 ## Follow the call
 
-Find these lines in `src/index.ts`. You didn't have to implement `echo` in TypeScript. The generator used the Rust input and output types to create it.
+`add` in `src/commands.rs` does the arithmetic:
 
-```ts
-const result = await echo({ message: 'hello from TypeScript' });
-console.log(result.message);
+```rust
+#[unikit::export]
+fn add(a: i32, b: i32) -> i32 {
+    a.saturating_add(b)
+}
 ```
 
-In `src/lib.rs`, `echo` takes `input.message` and returns it inside `EchoOutput`. The generated client turns the result back into a TypeScript object. **Rust computes the result; TypeScript decides how to display it.**
+`src/index.ts` calls the generated function:
+
+```ts
+import { add } from './generated/index.js';
+
+console.log(await add(20, 22));
+```
 
 ## Try a change
 
-Replace the body of `echo` in `src/lib.rs`. Keep the `#[unikit_bridge::command]` attribute above it.
-
-```rust
-fn echo(input: EchoInput) -> Result<EchoOutput> {
-    Ok(EchoOutput { message: format!("Rust: {}", input.message) })
-}
-```
+Replace `a.saturating_add(b)` with `a.saturating_mul(b)`, save, and run:
 
 ```bash
 bun run start
 ```
 
-You should see `Rust: hello from TypeScript`. The input and output still have the same shape, so the TypeScript code doesn't need to change.
+The result is now `440`. The argument and return types stayed the same, so the TypeScript call still works. If you only edit `src/index.ts`, run `bun run demo`. For repeated Rust edits, keep `bun run dev` running in a second terminal.
 
-**Challenge:** Leave Rust alone and change the message in `src/index.ts` to `hi`. What will you see when you run it again?
+**Exercise:** Keep the Rust multiplication code and call `add(21, 22)` in `src/index.ts`. What will `bun run demo` print?
 
-> Answer: `Rust: hi`. Rust adds the prefix. If you still see the old message, save both files and check that you're running `bun run start` inside `my-project`.
+> Answer: `462`. If you see `440`, check that you saved the TypeScript file. If you see `43`, the binary still adds the numbers. Run `bun run start` to rebuild it.
 
 ## Troubleshooting
 
-- If installation fails, check [package availability and versions](registry-onboarding.md). From a repository checkout, you can also [run a local demo](getting-started.md#1-installation).
-- If the project exists, run `bun run doctor` inside it to find missing tools, then retry `bun run start`. You don't need `init --force`, which overwrites scaffold files.
-- If you changed a field name or type, run `bun run codegen` and update your call site. Edits to `src/generated` disappear the next time you generate the client.
+- If installation fails, check [package availability and versions](registry-onboarding.md).
+- If the project already exists, run `bun run doctor`, then `bun run setup`. You don't need `init --force`, which overwrites scaffold files.
+- If you change types, run `bun run codegen` and update the caller. Edits inside `src/generated` disappear on regeneration.
 
 ## What to learn next
 
-- [Add two numbers](getting-started.md#2-minimal-example-calculator) when your input and output have different shapes.
-- [Register a plain function](function-registration.md) to reuse existing Rust code.
-- [Send events and use channels](events-and-channels.md) to report progress more than once.
+- [Commands that take structs](getting-started.md#2-minimal-example-calculator)
+- [Register a plain function](function-registration.md)
+- [Send events and use channels](events-and-channels.md)

@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import test from 'node:test';
-import { bootSimulator } from './ci-ios-boot.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -22,7 +21,7 @@ function runSmoke(
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'unikit-ios-smoke-'));
   const calls = join(dir, 'calls.jsonl');
-  const simulatorRoot = join(dir, 'simulator-data');
+  const simulatorRoot = join(dir, deviceId === queueDevice ? 'devices' : 'simulator-data');
   mkdirSync(simulatorRoot);
   const yaml = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   const step = yaml.match(
@@ -37,8 +36,8 @@ function runSmoke(
     readFileSync(join(root, 'scripts/ci-ios-runtime-smoke.sh')),
   );
   writeFileSync(
-    join(dir, 'scripts/ci-ios-boot.mjs'),
-    readFileSync(join(root, 'scripts/ci-ios-boot.mjs')),
+    join(dir, 'scripts/ci-ios-boot.py'),
+    readFileSync(join(root, 'scripts/ci-ios-boot.py')),
   );
   if (crashHelper) {
     writeFileSync(
@@ -74,7 +73,8 @@ if (a[1] === '--set') a.splice(1, 2);
 if (a[1] === 'list') {
   if (a.includes('-j')) console.log(JSON.stringify({ devices: { runtime: [
     { name: 'iPhone test', udid: 'test-sim-id', isAvailable: true, state: 'Shutdown' },
-    { name: 'git-tester-157', udid: 'private-id', isAvailable: true, state: 'Shutdown' }
+    { name: 'git-tester-157', udid: 'private-id', isAvailable: true, state: 'Shutdown' },
+    { name: 'unikit-rn-ios', udid: '${queueDevice}', isAvailable: true, state: 'Shutdown' }
   ] } }));
   else console.log('    iPhone test (test-sim-id) (Shutdown)');
 }
@@ -82,8 +82,19 @@ if (a[1] === 'getenv') {
   if (process.env.SMOKE_NATIVE_PREP_FAILURE === 'getenv') process.exit(31);
   console.log(process.env.SMOKE_SIMULATOR_ROOT);
 }
-if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(13);
+if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(6);
 if (a[1] === 'install' && scenario === 'install-failure') process.exit(7);
+if (a[1] === 'install' && scenario.startsWith('icon-')) {
+  const first = !fs.existsSync(simFile('attempted'));
+  fs.writeFileSync(simFile('attempted'), '1');
+  if (first || scenario === 'icon-persistent') {
+    const domain = scenario === 'icon-other-domain' ? 'NSCocoaErrorDomain' : 'IXErrorDomain';
+    const suffix = scenario === 'icon-foreign' ? '.other' : '';
+    console.error('Underlying error (domain=' + domain + ', code=2):');
+    console.error('\\tFailed to set icon resources promise for com.alt-shifted.react-native-calculator' + suffix);
+    process.exit(2);
+  }
+}
 if (a[1] === 'install' && scenario.startsWith('promise-')) {
   const previous = simFile('install-attempt');
   if (scenario !== 'promise-recovered' || !fs.existsSync(previous)) {
@@ -111,7 +122,7 @@ if (a[1] === 'spawn' && a.includes('log') && a.includes('show')) {
   if (scenario === 'log-failure') process.exit(9);
   const predicate = a[a.indexOf('--predicate') + 1];
   const ownPidOnly = !a.includes('--process') && predicate.includes('processIdentifier == 4242');
-  if (['success', 'both', 'dead', 'permission-denied', 'helper-failure', 'promise-recovered', 'launch-inherited'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
+  if (['success', 'icon-transient', 'promise-recovered', 'launch-inherited', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
   if (['failure', 'both'].includes(scenario)) console.log('__UNIKIT_SMOKE_FAIL__');
   // Apple's log selectors are OR-combined unless the PID is in the same predicate.
   if (scenario === 'foreign-ok' && !ownPidOnly) console.log('__UNIKIT_SMOKE_OK__ another process');
@@ -213,78 +224,65 @@ console.log('4242 501 S reactnativecalculator');
   }
 }
 
-const udid = '99D0A3F0-1CF8-4D96-B81C-FDB551B475C2';
-const isolated = { UNIKIT_CI_SIM_SET: '/job/devices', UNIKIT_CI_SIM_UDID: udid };
-const timeout = { error: Object.assign(new Error('boot timed out'), { code: 'ETIMEDOUT' }) };
+const queueDevice = 'B076110A-F435-4846-A560-BBB0FB201503';
 
-test('a stalled private boot restarts only its assigned simulator once', (t) => {
-  const warnings = t.mock.method(console, 'warn', () => {});
-  for (const stalledAgain of [false, true]) {
-    const calls = [];
-    const boot = () =>
-      bootSimulator(udid, isolated, (command, args, options) => {
-        assert.equal(command, 'xcrun');
-        assert.deepEqual(args.slice(0, 3), ['simctl', '--set', '/job/devices']);
-        assert.equal(options.killSignal, 'SIGKILL');
-        if (args[3] === 'spawn') {
-          assert.deepEqual(args.slice(4, 7), [udid, 'log', 'show']);
-          assert.equal(options.timeout, 10_000);
-          assert.notEqual(options.stdio, 'inherit');
-          calls.push(['diagnose']);
-          return stalledAgain
-            ? timeout
-            : {
-                status: 0,
-                stdout:
-                  'private-value Domain=NSOSStatusErrorDomain Code=-25308\nDomain=private-value Code=1',
-              };
-        }
-        calls.push([...args.slice(3), options.timeout]);
-        if (calls.length === 1 || (calls.length === 4 && stalledAgain)) return timeout;
-        return { status: 0 };
-      });
-    if (stalledAgain) assert.throws(boot, /boot timed out/);
-    else boot();
-    assert.deepEqual(calls, [
-      ['bootstatus', udid, '-b', 300_000],
-      ['diagnose'],
-      ['shutdown', udid, 30_000],
-      ['bootstatus', udid, '-b', 180_000],
+test('queue smoke requires a successful isolated boot before installation', () => {
+  const result = runSmoke('success', { deviceId: queueDevice });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(
+    result.calls.find((a) => a.includes('bootstatus')),
+    ['simctl', '--set', result.simulatorRoot, 'bootstatus', queueDevice, '-b'],
+  );
+  const failure = runSmoke('boot-failure', { deviceId: queueDevice });
+  assert.notEqual(failure.status, 0);
+  assert.ok(!failure.calls.some((a) => a.includes('shutdown') || a.includes('install')));
+});
+
+for (const scenario of ['icon-transient', 'promise-recovered']) {
+  test(`queue retries ${scenario} once and still checks the marker`, () => {
+    const recovered = runSmoke(scenario, { deviceId: queueDevice });
+    assert.equal(recovered.status, 0, recovered.stdout + recovered.stderr);
+    const installs = recovered.calls.filter((a) => a.includes('install'));
+    assert.equal(installs.length, 2);
+    assert.deepEqual(installs[0], installs[1]);
+    assert.deepEqual(installs[0].slice(0, 5), [
+      'simctl',
+      '--set',
+      recovered.simulatorRoot,
+      'install',
+      queueDevice,
     ]);
-  }
-  const output = JSON.stringify(warnings.mock.calls.map((call) => call.arguments));
-  assert.match(output, /NSOSStatusErrorDomain:-25308/);
-  assert.match(output, /migration log unavailable/);
-  assert.doesNotMatch(output, /private-value/);
-});
+    assert.equal(recovered.calls.filter((a) => a.includes('launch')).length, 1);
+    assert.match(recovered.stdout, /smoke OK:/);
+  });
+}
 
-test('a timeout never shuts down shared, unassigned or wildcard devices', () => {
-  for (const env of [
-    {},
-    { UNIKIT_CI_SIM_UDID: udid },
-    { ...isolated, UNIKIT_CI_SIM_UDID: 'other' },
-    { ...isolated, UNIKIT_CI_SIM_UDID: 'all' },
+test('install errors outside the queue retry contract stop launch', () => {
+  for (const [scenario, deviceId, count, status] of [
+    ['promise-persistent', queueDevice, 2, 2],
+    ['promise-unrelated', queueDevice, 1, 2],
+    ['promise-recovered', '', 1, 2],
+    ['promise-recovered', 'private-id', 1, 2],
+    ['icon-persistent', queueDevice, 2, 2],
+    ['icon-foreign', queueDevice, 1, 2],
+    ['icon-other-domain', queueDevice, 1, 2],
+    ['icon-transient', '', 1, 2],
+    ['install-failure', queueDevice, 1, 7],
   ]) {
-    const device = env.UNIKIT_CI_SIM_UDID === 'all' ? 'all' : udid;
-    const calls = [];
-    assert.throws(
-      () =>
-        bootSimulator(device, env, (_, args) => {
-          calls.push(args);
-          return timeout;
-        }),
-      /boot timed out/,
-    );
-    assert.equal(calls.length, 1);
-    assert.ok(calls[0].includes('bootstatus'));
+    const failed = runSmoke(scenario, { deviceId });
+    assert.equal(failed.status, status, failed.stdout + failed.stderr);
+    assert.equal(failed.calls.filter((a) => a.includes('install')).length, count);
+    assert.ok(!failed.calls.some((a) => a.includes('launch')));
   }
 });
 
-test('boot failure stops smoke before installation', () => {
-  const result = runSmoke('boot-failure', { deviceId: 'private-id' });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /bootstatus private-id failed: 13/);
-  assert.ok(!result.calls.some((a) => a.includes('install') || a.includes('shutdown')));
+test('only a stalled address book migration gets one isolated restart', () => {
+  const result = spawnSync('python3', ['-B', 'scripts/ci-ios-boot.test.py'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
 test('private iOS smoke uses only the requested UDID and device set, even for custom names', () => {
@@ -298,47 +296,17 @@ test('private iOS smoke uses only the requested UDID and device set, even for cu
   }
   const missing = runSmoke('success', { deviceId: 'missing-id' });
   assert.notEqual(missing.status, 0);
-  assert.ok(!missing.calls.some((a) => a.includes('bootstatus')));
+  assert.ok(!missing.calls.some((a) => a.includes('boot')));
 });
-
-test('a private install retries a missing promise once and still requires the app marker', () => {
-  const result = runSmoke('promise-recovered', { deviceId: 'private-id' });
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  const installs = result.calls.filter((a) => a.includes('install'));
-  assert.equal(installs.length, 2);
-  assert.deepEqual(installs[0], installs[1]);
-  assert.deepEqual(installs[0].slice(0, 5), [
-    'simctl',
-    '--set',
-    result.simulatorRoot,
-    'install',
-    'private-id',
-  ]);
-  assert.match(result.stdout, /smoke OK: pid=4242/);
-});
-
-for (const [scenario, deviceId, count] of [
-  ['promise-persistent', 'private-id', 2],
-  ['promise-unrelated', 'private-id', 1],
-  ['promise-recovered', '', 1],
-]) {
-  test(`install stops before launch: ${scenario} on ${deviceId || 'shared device'}`, () => {
-    const result = runSmoke(scenario, { deviceId });
-    assert.equal(result.status, 2);
-    assert.equal(result.calls.filter((a) => a.includes('install')).length, count);
-    assert.ok(!result.calls.some((a) => a.includes('launch')));
-    assert.match(result.stderr, /IXErrorDomain, code=2/);
-  });
-}
 
 test('simctl launch does not depend on descendants closing the stdout pipe', () => {
-  const result = runSmoke('launch-inherited', { deviceId: 'private-id' });
+  const result = runSmoke('launch-inherited', { deviceId: queueDevice });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /smoke OK: pid=4242/);
 });
 
 test('a hung launch fails before marker polling even if it printed a PID', () => {
-  const result = runSmoke('launch-hung', { deviceId: 'private-id' });
+  const result = runSmoke('launch-hung', { deviceId: queueDevice });
   assert.equal(result.status, 124);
   assert.match(result.stderr, /simctl launch timed out/);
   assert.match(result.stdout, /calculator: 4242/);

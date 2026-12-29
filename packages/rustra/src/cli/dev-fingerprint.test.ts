@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { readCargoMetadata } from './cargo-metadata.js';
 import { createFileWatch, createSourceWatch } from './watch.js';
 import {
+  createDevFingerprint,
   devInputFingerprint,
   resolveRustInputPaths,
   rustInputFingerprint,
@@ -55,6 +56,39 @@ function fingerprintOf(project: string): string {
     join(project, 'Cargo.lock'),
   ]);
 }
+
+test('cached dev fingerprints ignore app scripts but include scripts read by rustc', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'rustra-script-input-')));
+  const oldTarget = process.env.CARGO_TARGET_DIR;
+  try {
+    const project = seedCrate(root);
+    process.env.CARGO_TARGET_DIR = join(project, 'target');
+    const src = join(project, 'src');
+    const file = join(src, 'included.ts');
+    const lib = join(src, 'lib.rs');
+    writeFileSync(file, 'one');
+    writeFileSync(lib, 'pub const SOURCE: &str = include_str!("included.ts");');
+    execFileSync('cargo', ['build', '--quiet', '--lib', '--offline'], { cwd: project });
+    const paths = resolveRustInputPaths(join(project, 'Cargo.toml'), undefined, project);
+    assert.equal(paths.ignoreScripts, true);
+    assert.ok(paths.files.includes(file));
+    const digest = createDevFingerprint();
+    const before = digest(paths);
+    writeFileSync(join(src, 'app.tsx'), 'changed');
+    assert.equal(digest(paths), before);
+    const stamp = new Date(100000);
+    utimesSync(file, stamp, stamp);
+    assert.equal(digest(paths), before);
+    writeFileSync(file, 'two');
+    utimesSync(file, stamp, stamp);
+    assert.notEqual(digest(paths), before);
+    assert.equal(digest(paths), devInputFingerprint(paths));
+  } finally {
+    if (oldTarget === undefined) delete process.env.CARGO_TARGET_DIR;
+    else process.env.CARGO_TARGET_DIR = oldTarget;
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 for (const source of ['config', 'environment'] as const) {
   test(`dev inputs resolve relative Cargo dep-info from ${source} basedir`, () => {

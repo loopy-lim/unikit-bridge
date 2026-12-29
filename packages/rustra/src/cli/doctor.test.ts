@@ -603,6 +603,65 @@ function metadataRunner(root: string, packages: Array<Record<string, unknown>>):
   });
 }
 
+test('doctor distinguishes generated minimal batch support from a live device check', () => {
+  withProject(
+    {
+      'unikit.json': JSON.stringify({
+        schema: 'schema.json',
+        output: 'out',
+        reactNative: { rustManifest: './Cargo.toml' },
+      }),
+      'Cargo.toml': CARGO_TOML,
+      'modules/unikit-bridge/StaticFrames.hpp': 'install("invokeFrameBatch")',
+    },
+    (root) => {
+      for (const chunks of [true, false]) {
+        const runner = metadataRunner(root, [
+          {
+            name: 'app',
+            manifest_path: join(root, 'Cargo.toml'),
+            targets: [{ name: 'app', crate_types: ['staticlib'] }],
+            metadata: { unikit: { 'rn-profile': 'minimal' } },
+            features: { default: chunks ? ['media'] : [], media: ['chunks'] },
+          },
+        ]);
+        const report = collectDoctorReport(options(join(root, 'unikit.json')), runner);
+        const route = report.checks.find((item) => item.id === 'transport.reactNative')!;
+        assert.match(route.summary, /minimal JSI Frame.*batch entry generated/);
+        assert.match(route.summary, chunks ? /65568 bytes/ : /128 bytes/);
+        assert.match(route.detail!, /device check/);
+        assert.equal(
+          JSON.parse(formatDoctorJson(report)).checks.find(
+            (item: DoctorCheck) => item.id === route.id,
+          ).summary,
+          route.summary,
+        );
+      }
+    },
+  );
+});
+
+test('doctor uses the add scaffold codegen manifest when the Bun section omits one', () => {
+  withProject(
+    {
+      'unikit.json': JSON.stringify({
+        schema: 'schema.json',
+        output: 'out',
+        codegen: { rustManifest: 'alt/Cargo.toml' },
+        bun: {},
+      }),
+      'alt/Cargo.toml': CARGO_TOML,
+    },
+    (root) => {
+      const report = collectDoctorReport(
+        options(join(root, 'unikit.json')),
+        metadataRunner(root, []),
+      );
+      assert.equal(report.checks.find((item) => item.id === 'section.bun.build')?.status, 'pass');
+    },
+  );
+});
+
 const HOST_SECTIONS = {
   codegen: { rustManifest: './Cargo.toml' },
   node: { rustManifest: './Cargo.toml' },

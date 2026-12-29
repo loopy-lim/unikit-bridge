@@ -371,7 +371,11 @@ async function runHostProbes(context, phase, mutated) {
   return internalStep(context, `${phase}-host-output-verification`, () => {
     const node = parseProbeOutput(nodeInvoke.stdout, `${phase} Node probe`);
     const bun = parseProbeOutput(bunResult.stdout, `${phase} Bun probe`);
-    if (node.host !== 'node' || node.adapter !== '@unikit-bridge/rustra' || node.transport !== 'stdio')
+    if (
+      node.host !== 'node' ||
+      node.adapter !== '@unikit-bridge/rustra' ||
+      node.transport !== 'stdio'
+    )
       throw new Error(`${phase} Node probe reported the wrong host/adapter`);
     if (bun.host !== 'bun' || bun.adapter !== '@unikit-bridge/rustra' || bun.transport !== 'ffi')
       throw new Error(`${phase} Bun probe reported the wrong host/adapter`);
@@ -483,7 +487,9 @@ async function executeRegistryCycle({ logDir }) {
       '--no-fund',
     ]);
     const bootstrapNpm = internalStep(context, 'verify-published-cli-source', () =>
-      assertExactNpmProvenance(scratchRoot, { '@unikit-bridge/rustra': versions.npm['@unikit-bridge/rustra'] }),
+      assertExactNpmProvenance(scratchRoot, {
+        '@unikit-bridge/rustra': versions.npm['@unikit-bridge/rustra'],
+      }),
     );
     const bootstrapCli = resolvePublishedCli(scratchRoot);
     await commandStep(context, 'published-cli-init', scratchRoot, [
@@ -537,8 +543,11 @@ async function executeRegistryCycle({ logDir }) {
       'demo',
     ]);
     internalStep(context, 'baseline-original-demo-output-verification', () => {
-      if (!originalDemo.stdout.includes('hello from TypeScript'))
-        throw new Error('original scaffold demo did not print hello from TypeScript');
+      const expected = existsSync(join(projectDir, 'src/commands.rs'))
+        ? '42'
+        : 'hello from TypeScript';
+      if (!originalDemo.stdout.split(/\r?\n/).includes(expected))
+        throw new Error(`original scaffold demo did not print ${expected}`);
     });
     const originalScaffoldEvidence = internalStep(context, 'baseline-original-provenance', () => ({
       installed: {

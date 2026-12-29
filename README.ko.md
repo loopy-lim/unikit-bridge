@@ -39,7 +39,11 @@ console.log(sum);
 
 ### 일반 함수 쓰기
 
-새 프로젝트에는 자동 등록 설정이 들어 있다. `rustra dev --config unikit.json`을 실행하고 `src/lib.rs`에 함수를 추가한 뒤 저장한다.
+기존 프로젝트에 적용할 변경점과 롤백 방법은 [0.17에서 업그레이드하기](docs/migrations/0.17-to-0.18.ko.md)를 참고한다.
+
+이 체크아웃의 0.18 템플릿은 모든 호스트에서 `await add(20, 22)`로 시작한다. `init`은 `src/commands.rs`, `add`는 `unikit/src/commands.rs`에 함수를 만든다. `rustra dev`를 실행하고 저장하면 Rust를 다시 빌드한다. RN minimal은 [동기 함수와 네이티브 재빌드 안내](docs/extending/react-native-setup.ko.md)를 따른다.
+
+Node, Bun, Tauri, RN full에서는 일반 함수에 다음처럼 속성을 붙인다.
 
 ```rust
 #[unikit::export]
@@ -116,15 +120,15 @@ bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
 # Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.17.0 init my-bun-project --host bun --setup
 ```
 
-`--setup`은 클라이언트 생성, 의존성 설치, Rust 빌드, 스캐폴드의 `echo` 데모 실행을
-한 번에 한다. `my-project/src/lib.rs`를 수정한 뒤:
+`--setup`은 클라이언트 생성, 의존성 설치, Rust 빌드, 데모 실행을 한 번에 한다.
+0.17은 `src/lib.rs`의 `echo`, 0.18은 `src/commands.rs`의 `add`가 첫 예제다. 수정한 뒤:
 
 ```bash
 cd my-project
 bun run start
 ```
 
-`start`는 setup과 데모를 다시 실행하며, `bun run setup`은 데모 없이 준비만 한다.
+0.18의 `start`는 Cargo로 빌드 상태를 확인하고 검증된 의존성과 생성물을 재사용한다. TS만 바꿨다면 `bun run demo`로 충분하다. `bun run setup`은 데모 없이 전체 준비를 다시 한다.
 실패하면 오류를 해결하고 출력된 `rustra setup` 명령으로 재시도한다. RN/Tauri의
 setup은 연동을 준비하고 남은 네이티브 앱 작업을 안내한다. 실기기·WebView 런타임
 검증을 대신하지는 않는다.

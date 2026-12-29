@@ -129,7 +129,11 @@ export async function generateFromSchema(
   // 출력은 이전 버전과 바이트 동일(기존 프로젝트 재생성 회피).
   const hasEvents = (schema.events?.length ?? 0) > 0;
   if (hostEntries?.node)
-    addFile(outputPath, 'node.ts', generateNodeEntryTs(hostEntries.node, { events: hasEvents }));
+    addFile(
+      outputPath,
+      'node.ts',
+      generateNodeEntryTs(hostEntries.node, { events: hasEvents, schema }),
+    );
   if (hostEntries?.bun)
     addFile(outputPath, 'bun.ts', generateBunEntryTs(hostEntries.bun, { events: hasEvents }));
   if (hostEntries?.tauri) addFile(outputPath, 'tauri.ts', generateTauriEntryTs());
@@ -193,21 +197,22 @@ export async function generateFromSchema(
       reactNativeScaffold.adapterRange,
     );
   if (hostEntries) await ensureHostDependencies(hostEntries, hostDependencyRanges);
-  await writeFile(
-    manifestPath,
-    `${JSON.stringify(
-      buildGeneratedManifest(
-        schemaContent,
-        cliVersion,
-        files.map((file) => ({
-          path: manifestPathFor(outputPath, file.path),
-          content: file.content,
-        })),
-      ),
-      null,
-      2,
-    )}\n`,
-  );
+  const manifest = `${JSON.stringify(
+    buildGeneratedManifest(
+      schemaContent,
+      cliVersion,
+      files.map((file) => ({
+        path: manifestPathFor(outputPath, file.path),
+        content: file.content,
+      })),
+    ),
+    null,
+    2,
+  )}\n`;
+  const previous = await readFile(manifestPath, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (manifest !== previous) await writeFile(manifestPath, manifest);
   return written;
 }
 

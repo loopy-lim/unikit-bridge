@@ -9,6 +9,7 @@ import { collectBaseChecks } from './doctor-base-checks.js';
 import { defaultDoctorRunner, type DoctorRunner } from './doctor-types.js';
 import { spawnInherit } from './process.js';
 import { resolveSetupBuilds } from './setup-builds.js';
+import { startCache } from './setup-reuse.js';
 import { cliManifest } from './cli-runtime.js';
 import { ensureReactNativeAdapter, prepareReactNativeHost } from './react-native-host.js';
 import { setupTauriIntegration } from './setup-tauri.js';
@@ -146,7 +147,7 @@ export async function runSetup(
   const parsed = parseCliArgs(args, {
     command: 'setup',
     valueFlags: ['config'],
-    booleanFlags: ['run', 'skip-install', 'help'],
+    booleanFlags: ['run', 'skip-install', 'reuse', 'help'],
   });
   if (parsed.flags.has('help')) return;
   const configPath = resolve(parsed.values.get('config') ?? 'unikit.json');
@@ -171,6 +172,24 @@ export async function runSetup(
       'setup --run needs a "demo" script in package.json. Add your first-call script or run setup without --run.',
     );
   }
+  const cache =
+    parsed.flags.has('reuse') &&
+    run &&
+    !skipInstall &&
+    !config.reactNative &&
+    !config.tauri &&
+    !config.uniffi &&
+    !config.scriptc &&
+    !config.cppOutput &&
+    !config.codegen &&
+    !(
+      config.node?.rustManifest ||
+      config.bun?.rustManifest ||
+      config.node?.rustPackage ||
+      config.bun?.rustPackage
+    )
+      ? startCache(configPath, config, manager)
+      : undefined;
   const services: SetupServices = {
     preflight: checkSetupTools,
     bootstrap: bootstrapAdapter,
@@ -192,28 +211,38 @@ export async function runSetup(
         await services.spawn(manager, ['install'], root, { progressLabel: 'React Native adapter' });
       }
     }
-    stage = 'generate';
-    console.log('[unikit] Generating the Rust contract and TypeScript calls...');
-    await services.codegen(['--config', configPath]);
+    const buildRuntime = async () => {
+      stage = 'build';
+      for (const build of services.builds(configPath, config)) {
+        await services.spawn(
+          'cargo',
+          ['build', '--manifest-path', build.manifestPath, '--package', build.packageName],
+          build.cwd ?? root,
+          { progressLabel: `Rust runtime (${build.packageName})` },
+        );
+      }
+    };
+    const warm = cache?.installed() ?? false;
+    if (warm) await buildRuntime();
+    const current = warm && cache?.current();
+    if (current) console.log('[unikit] Reusing verified generated files and dependencies.');
+    else {
+      stage = 'generate';
+      console.log('[unikit] Generating the Rust contract and TypeScript calls...');
+      await services.codegen(['--config', configPath]);
+    }
+    const snapshot = current ? undefined : cache?.generated();
     stage = 'native integration';
     const instructions = await services.native(configPath, config, manager);
-    if (!skipInstall) {
+    const install = !skipInstall && !(warm && cache?.installed());
+    if (install) {
       stage = 'install';
       await services.spawn(manager, ['install'], root, {
         progressLabel: 'JavaScript dependencies',
       });
     }
-    stage = 'build';
-    for (const build of services.builds(configPath, config)) {
-      await services.spawn(
-        'cargo',
-        ['build', '--manifest-path', build.manifestPath, '--package', build.packageName],
-        build.cwd ?? root,
-        {
-          progressLabel: `Rust runtime (${build.packageName})`,
-        },
-      );
-    }
+    if (!warm || install) await buildRuntime();
+    if (!current || install) cache?.save(snapshot);
     if (run) {
       stage = 'first call';
       await services.spawn(manager, ['run', 'demo'], root, { progressLabel: 'First Rust call' });

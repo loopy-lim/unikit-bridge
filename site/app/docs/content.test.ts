@@ -28,11 +28,11 @@ test('all public Markdown pairs have distinct routes and searchable titles', () 
 });
 
 test('highlighting keeps code escaped and prose search includes error codes', () => {
-  const { body } = render('learn', true);
+  const { body } = render('getting-started', true);
   assert.match(body, /data-label="Rust"/);
   assert.match(body, /class="hljs-keyword"/);
-  assert.ok(body.includes('&lt;EchoOutput&gt;'));
-  assert.ok(!body.includes('<EchoOutput>'));
+  assert.ok(body.includes('&lt;AddNumbersOutput&gt;'));
+  assert.ok(!body.includes('<AddNumbersOutput>'));
   for (const ko of [true, false]) {
     assert.match(render('learn', ko).body, /<details class="answer">/);
     const { sections, body } = render('error-codes', ko);
@@ -157,9 +157,14 @@ test('docs hub links to UniKit Engine as an independent product and preserves be
   for (const ko of [true, false]) {
     for (const path of ['README', 'extending/react-native-setup']) {
       const { body } = render(path, ko);
-      const hrefs = new Set(Array.from(body.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g), match => match[1]));
+      const hrefs = new Set(
+        Array.from(body.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g), (match) => match[1]),
+      );
       assert.ok(hrefs.has('https://unikit.ll3.kr/engine'), `${path}: missing Engine link`);
-      assert.ok(hrefs.has('https://unikit.ll3.kr/docs?topic=engine'), `${path}: missing Engine docs link`);
+      assert.ok(
+        hrefs.has('https://unikit.ll3.kr/docs?topic=engine'),
+        `${path}: missing Engine docs link`,
+      );
     }
     const bench = render('benchmarks', ko).body;
     const anchors = ko

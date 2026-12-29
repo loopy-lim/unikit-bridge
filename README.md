@@ -39,7 +39,11 @@ console.log(sum);
 
 ### Plain functions
 
-New projects wire up exports once. Add a function to `src/lib.rs` and save it while `rustra dev --config unikit.json` is running:
+[Upgrading from 0.17](docs/migrations/0.17-to-0.18.md) covers the changes to existing projects and how to roll back.
+
+This checkout's 0.18 templates start with `await add(20, 22)` on every host. Edit `src/commands.rs` after `init`, or `unikit/src/commands.rs` after `add`. Keep `rustra dev` running to rebuild on save. For RN minimal, see [synchronous functions and native rebuilds](docs/extending/react-native-setup.md).
+
+On Node, Bun, Tauri and RN full, export a plain function like this:
 
 ```rust
 #[unikit::export]
@@ -122,14 +126,14 @@ bunx --bun @unikit-bridge/rustra@0.17.0 init my-project --setup
 ```
 
 `--setup` generates the clients, installs dependencies, builds Rust, and runs the
-scaffold's `echo` demo. Edit `my-project/src/lib.rs`, then run:
+scaffold demo. Edit `echo` in `src/lib.rs` on 0.17, or `add` in `src/commands.rs` on 0.18, then run:
 
 ```bash
 cd my-project
 bun run start
 ```
 
-`start` repeats setup and runs the demo; `bun run setup` prepares without running
+On 0.18, `start` checks the Cargo build and reuses verified dependencies and generated files. For TS-only changes run `bun run demo`. `bun run setup` prepares without running
 it. If setup fails, fix the reported error and rerun the printed `rustra setup`
 command. RN/Tauri setup prepares the integration and prints the remaining native
 app steps; it does not establish device or WebView runtime acceptance.

@@ -19,6 +19,7 @@ const requiredNativeFiles = [
     'src/bridge.rs',
     'build.rs',
     'src/commands.rs',
+    'src/exports.rs',
     'src/schema.rs',
     'build.sh',
     'StaticFrames.hpp',

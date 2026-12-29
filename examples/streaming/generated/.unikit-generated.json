@@ -17,7 +17,7 @@
     },
     {
       "path": "frame-codecs.ts",
-      "sha256": "e7d9c2772495956735a78af39a41e3901db1370f78a72ae020abf2f7626213cc"
+      "sha256": "f59bf704ab43caad3d223bbebec6aaa35ef36eebe88b146f85eccb8293a0b299"
     },
     {
       "path": "frame-registry.ts",

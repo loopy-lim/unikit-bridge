@@ -76,7 +76,11 @@ function printExplain(
 
 export async function runCodegen(
   args: string[],
-  execution?: { signal?: AbortSignal; beforeGenerate?: () => Promise<void> },
+  execution?: {
+    signal?: AbortSignal;
+    beforeGenerate?: () => Promise<void>;
+    skipGenerate?: () => boolean;
+  },
 ): Promise<void> {
   const signal = execution?.signal;
   signal?.throwIfAborted();
@@ -276,6 +280,10 @@ export async function runCodegen(
   signal?.throwIfAborted();
   await execution?.beforeGenerate?.();
   signal?.throwIfAborted();
+  if (execution?.skipGenerate?.()) {
+    status(options.format, '[unikit] Contract unchanged; reusing verified generated files.');
+    return;
+  }
   status(options.format, `[unikit] TypeScript/C++: generate --config ${configPath}`);
   try {
     const files = await runGenerate(

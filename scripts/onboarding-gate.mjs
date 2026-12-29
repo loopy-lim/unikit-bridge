@@ -234,12 +234,24 @@ export function mutateScaffoldSources({ libRs, appTs }) {
         'Ok(EchoOutput { message: input.message, repeat: input.repeat })',
       ],
     ]),
-    appTs: applyReplacements(appTs, 'src/index.ts', [
-      [
-        "await echo({ message: 'hello from TypeScript' })",
-        "await echo({ message: 'hello from TypeScript', repeat: 3 })",
-      ],
-    ]),
+    appTs: applyReplacements(
+      appTs,
+      'src/index.ts',
+      appTs.includes('await add(20, 22)')
+        ? [
+            ['import { add }', 'import { echo }'],
+            [
+              'console.log(await add(20, 22));',
+              "const result = await echo({ message: 'hello from TypeScript', repeat: 3 });\nconsole.log(result.message);",
+            ],
+          ]
+        : [
+            [
+              "await echo({ message: 'hello from TypeScript' })",
+              "await echo({ message: 'hello from TypeScript', repeat: 3 })",
+            ],
+          ],
+    ),
   };
 }
 

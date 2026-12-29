@@ -112,9 +112,10 @@ function 으로 발급한다(진짜 유니캐스트). CallInvoker 가 있으면 
 
 생성 함수를 연달아 호출하면 `.batch()` 없이도 한 번에 전송할 수 있다. 각 Promise는 독립적으로 성공하거나 실패한다. 모든 결과를 확인하려면 `Promise.allSettled()`를 쓴다. 순서대로 `await`한 호출, 취소 신호나 타임아웃을 지정한 호출, `__` 명령은 개별 전송한다. 지원하지 않는 호스트는 기존 경로를 유지하고, 전송한 묶음은 실패해도 재실행하지 않는다.
 
-- Bun FFI, React Native JSI, Tauri는 다음 마이크로태스크에서 전송하기 전까지 작은 스칼라 값이나 스칼라로만 이뤄진 얕은 객체·배열을 받는 호출을 최대 64개씩 묶는다. Bun과 React Native는 생성된 동기 코덱이 있는 명령만 지원하며 전용 바이트 경로는 제외한다. Bun은 `unikit_ffi_invoke_frame_batch`와 256바이트 이하의 프레임이 필요하다. React Native는 `invokeTypedBatchSettledById`와 해당 명령의 네이티브 typed 코덱이 필요하다. 새 진입점을 쓰려면 Rust 라이브러리나 네이티브 앱을 다시 빌드한다.
+- Bun FFI, React Native JSI, Tauri는 다음 마이크로태스크에서 전송하기 전까지 작은 스칼라 값이나 스칼라로만 이뤄진 얕은 객체·배열을 받는 호출을 최대 64개씩 묶는다. Bun과 React Native는 생성된 동기 코덱이 있는 명령만 지원하며 전용 바이트 경로는 제외한다. Bun은 `unikit_ffi_invoke_frame_batch`와 256바이트 이하의 프레임이 필요하다. React Native full은 `invokeTypedBatchSettledById`와 해당 명령의 네이티브 typed 코덱이 필요하다. 0.18 minimal은 `invokeFrameBatch`가 있는 새 모듈에서 256바이트 이하의 동기 Frame을 묶되 기본 프레임 한도 128바이트는 그대로 적용한다. 새 진입점을 쓰려면 Rust 라이브러리나 네이티브 앱을 다시 빌드한다.
 - 생성된 Tauri 클라이언트는 엄격한 계약 검증 과정에서 호스트의 지원 여부를 확인한다. 검증된 호스트가 `autoBatch: "settled-v1"`을 알릴 때만 `unikit_dispatch_batch`를 자동으로 사용한다. 해시 문자열만 반환하거나 검증 모드가 `warn` 또는 `off`이면 개별 전송한다.
 
+- 0.18의 Node 생성 클라이언트는 검증한 호스트가 `frame: "mixed-v1"`을 알리면 지원되는 단순 입력과 출력에 Frame을 쓴다. 작은 요청은 최대 256건을 묶는다. 자동 배치를 지원하는 호스트에서 겹치지 않는 단건 묶음이 두 번 연속 발생하면 이후에는 NDJSON을 쓴다. 다시 동시 호출이 들어오면 첫 묶음은 NDJSON으로 보내고 다음 묶음부터 Frame을 재개한다. 구형 호스트, UTF-16 코드 단위 256개를 넘는 문자열과 미지원 타입은 NDJSON을 쓴다. 전송 방식은 보내기 전에 정하며 이미 보낸 호출은 재실행하지 않는다.
 - Node `serve` 호스트가 `autoBatch: "settled-v1"`을 알리면 NDJSON 클라이언트는 다음 마이크로태스크에서 전송하기 전까지 일반 호출을 최대 256개씩 `__unikit_batch_settled`로 묶는다. 직렬화한 프레임이 UTF-16 코드 단위 256개를 넘거나 서로게이트 이스케이프 또는 큰 지수 표기가 감지된 경우, `__` 명령, 취소 신호나 타임아웃이 있는 경우는 앞선 호출을 먼저 보내고 별도 전송한다. 호스트는 모든 항목을 순서대로 실행한 뒤 각 ID에 해당하는 결과 또는 오류를 함께 반환한다. 실패한 배치는 재시도하지 않는다. `invoke-v1`만으로는 자동 배치를 활성화하지 않는다.
 - 모든 어댑터가 Promise 기반 `invokeBatch`를 노출한다. Node의 `serve` 호스트가 `__unikit_capabilities`에서 `batch: "invoke-v1"`을 반환하면 `engine.supports.batch`는 `single-crossing`이다. `__unikit_batch`는 `{ command, args }` 배열을 받아 순서대로 모두 실행하고 결과 배열 또는 첫 오류를 반환한다. 실패해도 롤백하지 않는다. 미지원 호스트, `__`로 시작하는 명령, 엔진에 전달한 항목별 signal 또는 timeout은 항목별로 처리한다.
 - Bun/RN JSON은 항목별로 실행하고, Tauri는 취소·시간 제한이 없으면 한 번에 전송한다. Frame 엔진은 지원되는 정적 명령만 단일 native crossing으로 묶는다.

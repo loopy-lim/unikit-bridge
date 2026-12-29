@@ -27,13 +27,18 @@ function byName(a: { name: string }, b: { name: string }): number {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
 
+type FileDigests = Map<string, { stamp: string; digest: Buffer }>;
+const scriptPath = /\.[cm]?[jt]sx?$/i;
+
 function hashPath(
   hash: ReturnType<typeof createHash>,
   path: string,
   excluded: string[] = [],
+  cache?: FileDigests,
+  ignoreScripts = false,
 ): void {
   if (excluded.some((root) => path === root || path.startsWith(`${root}${sep}`))) return;
-  const stat = lstatSync(path);
+  const stat = lstatSync(path, { bigint: true });
   if (stat.isSymbolicLink()) {
     // no-follow — 지문의 대상은 링크 텍스트다. 링크 대상 교체는 지문을 바꾸지만,
     // 대상 파일 내용의 변화는 감시 범위 밖이다(감시자도 같은 한계를 두었다).
@@ -46,13 +51,20 @@ function hashPath(
     // 내용을 NUL 로 구해 해시한다(경로·내용 접기 모호성 제거). 디렉터리 이름은
     // 자식 경로에 흡수되므로 따로 기록하지 않는다(빈 디렉터리는 cargo 입력이
     // 아니라 감시 소음).
+    if (ignoreScripts && scriptPath.test(path)) return;
     hash.update(`${path}\0`);
-    hash.update(readFileSync(path));
+    const stamp = `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
+    let entry = cache?.get(path);
+    if (entry?.stamp !== stamp) {
+      entry = { stamp, digest: createHash('sha256').update(readFileSync(path)).digest() };
+      if (cache && stat.ctimeNs % 1000000n !== 0n) cache.set(path, entry);
+    }
+    hash.update(entry.digest);
     return;
   }
   for (const entry of readdirSync(path, { withFileTypes: true }).sort(byName)) {
     if (EXCLUDED_DIRECTORIES.has(entry.name)) continue;
-    hashPath(hash, join(path, entry.name), excluded);
+    hashPath(hash, join(path, entry.name), excluded, cache, ignoreScripts);
   }
 }
 
@@ -68,7 +80,20 @@ export function rustInputFingerprint(roots: string[]): string {
   return hash.digest('hex');
 }
 
-export type RustInputPaths = { trees: string[]; files: string[]; excluded?: string[] };
+export type RustInputPaths = {
+  trees: string[];
+  files: string[];
+  excluded?: string[];
+  ignoreScripts?: boolean;
+};
+
+export function createDevFingerprint() {
+  const cache: FileDigests = new Map();
+  return (paths: RustInputPaths) => {
+    if (cache.size > 16384) cache.clear();
+    return devInputFingerprint(paths, cache);
+  };
+}
 export type RustInputInvocation = { manifestPath: string; rustPackage?: string; cwd?: string };
 type CargoTarget = CargoMetadata['packages'][number]['targets'][number];
 type CargoOutput = { targets: CargoTarget[]; profileNames: Set<string> };
@@ -91,6 +116,7 @@ export function resolveRustInputPaths(
   const outputs = new Map<string, CargoOutput>();
   const sources = new Set<string>();
   const visited = new Set<string>();
+  let ignoreScripts = true;
   const visit = (
     manifest: string,
     requested: string | undefined,
@@ -137,8 +163,10 @@ export function resolveRustInputPaths(
       if (!target.src_path) continue;
       if (target.kind?.some((kind) => ['test', 'bench', 'example'].includes(kind))) continue;
       sources.add(canonicalInputPath(target.src_path));
-      if (target.kind?.includes('custom-build')) files.add(target.src_path);
-      else trees.add(dirname(target.src_path));
+      if (target.kind?.includes('custom-build')) {
+        ignoreScripts = false;
+        files.add(target.src_path);
+      } else trees.add(dirname(target.src_path));
     }
     for (const dependency of pkg.dependencies ?? []) {
       if (!dependency.path) continue;
@@ -196,6 +224,7 @@ export function resolveRustInputPaths(
             const path = canonicalInputPath(dependency);
             if (generated.some((root) => path === root || path.startsWith(`${root}${sep}`)))
               continue;
+            if (scriptPath.test(path)) files.add(path);
             if ([...trees].some((tree) => path === tree || path.startsWith(`${tree}${sep}`)))
               continue;
             try {
@@ -227,11 +256,16 @@ export function resolveRustInputPaths(
     .filter(
       (tree, _, all) => !all.some((other) => tree !== other && tree.startsWith(`${other}${sep}`)),
     );
-  return { trees: distinctTrees, files: [...files].sort(), excluded: [...excluded].sort() };
+  return {
+    trees: distinctTrees,
+    files: [...files].sort(),
+    excluded: [...excluded].sort(),
+    ignoreScripts,
+  };
 }
 
 /** Missing optional inputs still contribute their path, so creation/deletion invalidates. */
-export function devInputFingerprint(paths: RustInputPaths): string {
+export function devInputFingerprint(paths: RustInputPaths, cache?: FileDigests): string {
   const hash = createHash('sha256');
   const excluded = (paths.excluded ?? []).map(canonicalInputPath);
   for (const path of [...paths.trees, ...paths.files]) {
@@ -246,7 +280,13 @@ export function devInputFingerprint(paths: RustInputPaths): string {
     // Follow the subscribed root like its watcher; nested links stay no-follow.
     // Errors during traversal propagate: a torn read is not a valid skip basis.
     hash.update(`${path}\0`);
-    hashPath(hash, canonical, excluded);
+    hashPath(
+      hash,
+      canonical,
+      excluded,
+      cache,
+      paths.ignoreScripts && paths.trees.includes(path) && !paths.files.includes(path),
+    );
   }
   return hash.digest('hex');
 }

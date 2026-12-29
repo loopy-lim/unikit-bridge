@@ -55,6 +55,74 @@ void test('chunks are sequential bounded views, with backpressure and cancellati
   await forEachChunk(new Uint8Array(), async () => assert.fail('unexpected empty chunk'));
 });
 
+void test('chunk scheduling yields on budget exhaustion and abort cancels a queued frame', async () => {
+  const raf = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame');
+  const caf = Object.getOwnPropertyDescriptor(globalThis, 'cancelAnimationFrame');
+  const clock = Object.getOwnPropertyDescriptor(globalThis, 'performance');
+  let elapsed = 0;
+  let frames = 0;
+  let cancelled = 0;
+  let paused = false;
+  Object.defineProperties(globalThis, {
+    performance: { configurable: true, value: { now: () => elapsed } },
+    requestAnimationFrame: {
+      configurable: true,
+      value: (resume: () => void) => {
+        if (!paused) queueMicrotask(resume);
+        return ++frames;
+      },
+    },
+    cancelAnimationFrame: { configurable: true, value: (id: number) => (cancelled = id) },
+  });
+  try {
+    const bytes = new Uint8Array(5);
+    const calls: number[] = [];
+    await forEachChunk(
+      bytes,
+      async () => {
+        calls.push(frames);
+        elapsed += 2;
+      },
+      { size: 1 },
+    );
+    assert.deepEqual(calls, [0, 0, 1, 1, 2]);
+    paused = true;
+    const controller = new AbortController();
+    let consumed = 0;
+    const pending = forEachChunk(
+      bytes,
+      async () => {
+        consumed++;
+      },
+      { size: 1, frameBudgetMs: 0, signal: controller.signal },
+    );
+    await Promise.resolve();
+    controller.abort(new Error('paused transfer cancelled'));
+    await assert.rejects(pending, /paused transfer cancelled/);
+    assert.equal(cancelled, 3);
+    assert.equal(consumed, 1);
+    await assert.rejects(
+      forEachChunk(bytes, async () => assert.fail(), { signal: controller.signal }),
+      /paused transfer cancelled/,
+    );
+    for (const frameBudgetMs of [-1, Infinity, NaN]) {
+      await assert.rejects(
+        forEachChunk(bytes, async () => {}, { frameBudgetMs }),
+        RangeError,
+      );
+    }
+  } finally {
+    for (const [key, descriptor] of [
+      ['requestAnimationFrame', raf],
+      ['cancelAnimationFrame', caf],
+      ['performance', clock],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});
+
 const encoder = new TextEncoder();
 
 void test('Hermes fallback encodes and decodes Korean and emoji without WHATWG globals', async () => {
@@ -90,6 +158,52 @@ function createSetupNative(): UnikitJSINative {
     invokeFrame: () => new ArrayBuffer(0),
   };
 }
+
+void test('minimal JSI batches decode shared views in order with independent failures', async () => {
+  const { invokeGenerated } = await import('../types/index.js');
+  const batches: number[] = [];
+  const bootstrap = createUnikitBootstrap({
+    install: async () => {},
+    frameCodecs: new Map([
+      [
+        'probe',
+        {
+          commandId: 1,
+          execution: 'sync',
+          encode: (n) => Uint8Array.of(1, 0, Number(n)).buffer,
+          decode: (frame) => {
+            const value = ArrayBuffer.isView(frame)
+              ? new Uint8Array(frame.buffer, frame.byteOffset, frame.byteLength)[0]
+              : new Uint8Array(frame)[0];
+            return value === 0
+              ? { ok: false, error: { code: 'internal', message: 'Rust handler panicked' } }
+              : { ok: true, result: value };
+          },
+        },
+      ],
+    ]),
+    getNative: () => ({
+      ...createSetupNative(),
+      invokeFrame: (frame) => frame.slice(2),
+      invokeFrameBatch(frames) {
+        batches.push(frames.length);
+        const bytes = Uint8Array.from(frames, (frame) => new Uint8Array(frame)[2]!);
+        return frames.map((_, i) => bytes.subarray(i, i + 1));
+      },
+    }),
+  });
+  try {
+    await bootstrap.ready();
+    const probe = (n: number) => invokeGenerated<number>(1, 'probe', n);
+    const results = await Promise.all([probe(1), assert.rejects(probe(0), /panicked/), probe(3)]);
+    assert.deepEqual(results, [1, undefined, 3]);
+    const values = Array.from({ length: 65 }, (_, i) => i + 1);
+    assert.deepEqual(await Promise.all(values.map(probe)), values);
+    assert.deepEqual(batches, [3, 64]);
+  } finally {
+    bootstrap.dispose();
+  }
+});
 
 void test('generated RN calls use settled JSI batches and keep sync, signal and disposal barriers', async () => {
   const { createGeneratedFields2, bindSync } = await import('../types/index.js');

@@ -25,7 +25,7 @@ export function printHelp(command?: string): void {
   }
   if (command === 'setup') {
     console.log(
-      'Usage: rustra setup [--config <path>] [--run] [--skip-install]\n\nGenerate the contract, install JavaScript dependencies and build Rust in order.\nRun the same command after edits or a failed attempt.\n\nOptions:\n  --config <path>  unikit.json path (default: ./unikit.json)\n  --run            Run the package.json demo script after building (Node/Bun)\n  --skip-install   Use already installed dependencies\n  --help, -h       Show this help message\n\nNative apps receive host preparation commands; setup does not launch an app.',
+      'Usage: rustra setup [--config <path>] [--run] [--skip-install] [--reuse]\n\nGenerate the contract, install JavaScript dependencies and build Rust in order.\nRun the same command after edits or a failed attempt.\n\nOptions:\n  --config <path>  unikit.json path (default: ./unikit.json)\n  --run            Run the package.json demo script after building (Node/Bun)\n  --skip-install   Use already installed dependencies\n  --reuse          With --run, reuse unchanged dependencies and generated files for Node/Bun scaffolds\n  --help, -h       Show this help message\n\nNative apps receive host preparation commands; setup does not launch an app.',
     );
     return;
   }
@@ -37,7 +37,7 @@ export function printHelp(command?: string): void {
   }
   if (command === 'doctor') {
     console.log(
-      'Usage: rustra doctor [--config <path>] [--format text|json] [--strict]\n\nOptions:\n  --config <path>  Doctor config\n  --format <fmt>   text (default) or json\n  --strict         Treat warnings as failures\n  --help, -h       Show this help message',
+      'Usage: rustra doctor [--config <path>] [--format text|json] [--strict] [--probe]\n\nOptions:\n  --config <path>  Doctor config\n  --probe          Execute the trusted Node debug binary to verify its contract and capabilities\n  --format <fmt>   text (default) or json\n  --strict         Treat warnings as failures\n  --help, -h       Show this help message',
     );
     return;
   }
@@ -62,9 +62,9 @@ Usage:
   rustra codegen --config <path> [--check] [--format text|json]
   rustra init <dir> [--host <name>] [--setup] [--force]
   rustra add [--host <name>] [--dry-run | --yes] [--skip-setup]
-  rustra setup [--config <path>] [--run] [--skip-install]
+  rustra setup [--config <path>] [--run] [--skip-install] [--reuse]
   rustra diff --old <schema.v1.json> --new <schema.json> [--format json]
-  rustra doctor [--config <path>] [--format text|json] [--strict]
+  rustra doctor [--config <path>] [--format text|json] [--strict] [--probe]
   rustra inspect <file>
   rustra dev [--config <path>] [--backend <dir>] [--app <dir>] [--inspect]
 

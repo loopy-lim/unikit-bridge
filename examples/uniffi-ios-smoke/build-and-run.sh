@@ -71,7 +71,12 @@ if [ -z "$SIM_NAME" ]; then
   exit 1
 fi
 echo "smoke simulator: $SIM_NAME"
-node "$ROOT/scripts/ci-ios-boot.mjs" "$SIM_NAME"
+if [[ -n ${RUNNER_TEMP:-} && ${UNIKIT_CI_SIM_SET:-} == "$RUNNER_TEMP/devices" ]]; then
+  python3 "$ROOT/scripts/ci-ios-boot.py" "$SIM_NAME"
+else
+  "${simctl[@]}" boot "$SIM_NAME" 2>/dev/null || true
+  "${simctl[@]}" bootstatus "$SIM_NAME" -b
+fi
 
 # ── 4. spawn + 마커 단언 ─────────────────────────────────────────────────────
 if ! "${simctl[@]}" spawn "$SIM_NAME" "$BINARY" > "$LOG" 2>&1; then
