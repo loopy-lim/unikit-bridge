@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://rustra.ll3.kr"><img src=".github/rustra.svg" alt="rustra — Rust to TypeScript" width="100%" /></a>
+  <a href="https://rustra.ll3.kr"><img src=".github/rustra.svg" alt="rustra — Call Rust from TypeScript." width="100%" /></a>
 </p>
 
 **English** · [한국어](./README.ko.md) · [Docs](https://rustra.ll3.kr/docs/en/README) · [Demo](https://rustra.ll3.kr/#demo)
