@@ -1335,7 +1335,7 @@ tauri_support::register_dispatch_with_swap_events(handle, reporter, builder)
 Design and status:
 [2026-09-09 native hot core design](dev/plans/2026-09-09-native-hot-core-design.md).
 The React Native side of the same loop:
-[`packages/react-native/README.md`](../packages/react-native/README.md).
+[React Native setup](extending/react-native-setup.md).
 
 ---
 

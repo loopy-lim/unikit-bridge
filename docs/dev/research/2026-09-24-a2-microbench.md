@@ -12,18 +12,18 @@ status: bench-complete
 
 ## 측정 대상
 
-[계산기 예제 생성물](../../examples/react-native-calculator/generated/commands.ts) 122–125행의 실제 명령과 동일한 정체성(`commandId=38`, `parityIndexed`, 필드 `id`)을 사용한다.
+[계산기 예제 생성물](../../../examples/react-native-calculator/generated/commands.ts) 122–125행의 실제 명령과 동일한 정체성(`commandId=38`, `parityIndexed`, 필드 `id`)을 사용한다.
 
 | 경로           | 호출 형태                                                                                                                                        | 호출당 수행                                                                                                                            |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 기존 (legacy)  | `invokeGeneratedFields1(38, 'parityIndexed', input, input['id'])` — [global-fields.ts](../../packages/types/src/global-fields.ts) `invokeFields` | 엔진 조회 → `generatedFieldsRoutes[commandId]` 배열 조회 → `route.command === command` 문자열 비교 → fieldCount 재확인 → `invokeRoute` |
+| 기존 (legacy)  | `invokeGeneratedFields1(38, 'parityIndexed', input, input['id'])` — [global-fields.ts](../../../packages/rustra/src/types/global-fields.ts) `invokeFields` | 엔진 조회 → `generatedFieldsRoutes[commandId]` 배열 조회 → `route.command === command` 문자열 비교 → fieldCount 재확인 → `invokeRoute` |
 | 신규 (factory) | `createGeneratedFields1(38, 'parityIndexed', 'id')` 클로저 호출                                                                                  | 엔진 조회 → 세대 정수 비교 1회 → 캡처된 `invokeRoute`                                                                                  |
 
 두 경로 모두 같은 스텁 엔진의 동일 라우트 함수를 공유하므로(동기 평범 객체 반환 — 네이티브 FFI 제외) 차이는 순수하게 JS 디스패치 오버헤드다. 두 경로 모두 호출당 `[field0]` 배열 1개와 `Promise` 1개를 생성하므로 할당 조건도 동일하다.
 
 ## 방법
 
-- 스크립트: `scripts/a2-fields-microbench.mjs` — [complex-codec-bench](../../scripts/complex-codec-bench.mjs) 관례 준용(20,000회 타임 루프, `performance.now()` 월클록, 호출당 할당 정책 명시).
+- 스크립트: `scripts/a2-fields-microbench.mjs` — [complex-codec-bench](../../../scripts/complex-codec-bench.mjs) 관례 준용(20,000회 타임 루프, `performance.now()` 월클록, 호출당 할당 정책 명시).
 - 시나리오: **warm**(warmup 1,000회 뒤 20,000회 계측) / **afterReset**(`resetConfiguredRoutes()` 1회 뒤 warmup 없이 20,000회 — 첫 호출의 재해결 포함) / **cold**(reset+첫 호출 5,000회 평균 — `resetConfiguredRoutes()` 비용 자체를 포함하며 그 기준선(reset-only)은 별도 공통 측정).
 - 반복: 5라운드, 라운드마다 경로 측정 순서를 교대해 순서 편향을 상쇄하고 중앙값 보고. 라운드 전 미계측 프리웜 100,000회로 JIT 정착.
 - 불변성 검증(스크립트 내 단언): 라우트 호출 수 === JS 호출 수(660,004 = 660,004), 이름 폴백 경로 0회, 세대당 라우트 해결 ≤ 1회(경로별) — 세대 캐시가 호출마다 해결하지 않음을 보장.

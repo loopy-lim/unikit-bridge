@@ -12,6 +12,7 @@ const groups = [
     'Learn',
     [
       'learn',
+      'README',
       'getting-started',
       'function-registration',
       'events-and-channels',
@@ -76,7 +77,6 @@ const groups = [
       'gate-map',
       'release-matrix',
       'release-procedure',
-      'README',
     ],
   ],
 ] as const;
@@ -363,7 +363,7 @@ export function render(path: string, ko: boolean) {
   ].includes(path);
   const grouped = starts.length >= 4 || guided;
   let body = grouped
-    ? renderParts(tokens, starts, !guided || path === 'learn', ko, path)
+    ? renderParts(tokens, starts, !guided || path === 'learn' || path === 'README', ko, path)
     : md.renderer.render(tokens.slice(boundary), md.options, {});
   if (path === 'learn') {
     const label = ko ? '정답 확인하기' : 'Show the answer';

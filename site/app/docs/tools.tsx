@@ -69,7 +69,13 @@ export function Search({ ko }: { ko: boolean }) {
           <Command aria-label="Command" size={12} /> / Ctrl K
         </kbd>
       </button>
-      <dialog ref={dialog} aria-label={label}>
+      <dialog
+        ref={dialog}
+        aria-label={label}
+        onClick={(event) => {
+          if (event.target === dialog.current) dialog.current?.close();
+        }}
+      >
         <form
           method="dialog"
           onSubmit={(event) => {

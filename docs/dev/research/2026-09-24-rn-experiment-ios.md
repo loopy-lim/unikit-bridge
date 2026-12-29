@@ -8,11 +8,11 @@ status: build-verified
 
 # rn-experiment iOS 시뮬레이터 타깃 크로스컴파일 실측
 
-**결론: `unikit-rn-experiment` 가 `aarch64-apple-ios-sim` Release 정적 라이브러리로 깨끗하게 링크된다(20MB, arm64 슬라이스, `unikit_mobile_init` 심볼 Export 확인, `vtool` 로 `platform IOSSIMULATOR` minos 14.0 확인). 생성물 [build-rust-ios.sh](../../examples/rn-experiment/modules/unikit-bridge/ios/build-rust-ios.sh) 와 [UnikitBridge.podspec](../../examples/rn-experiment/modules/unikit-bridge/UnikitBridge.podspec) 의 타깃·라이브러리 이름 계약을 대조한 결과 불일치 0건 — 수정 불요. 스크립트를 실제로 end-to-end 실행해 podspec 이 소비하는 경로에 fat 아카이브(x86_64 + arm64-sim) 40MB 가 생성됨까지 재현했다.** 이 문서는 시뮬레이터 **빌드 링크 검증**까지다. 시뮬레이터 상에서의 Hermes 런타임 A/B 실측은 후속 런북 문서에서 다룬다.
+**결론: `unikit-rn-experiment` 가 `aarch64-apple-ios-sim` Release 정적 라이브러리로 깨끗하게 링크된다(20MB, arm64 슬라이스, `unikit_mobile_init` 심볼 Export 확인, `vtool` 로 `platform IOSSIMULATOR` minos 14.0 확인). 생성물 [build-rust-ios.sh](../../../examples/rn-experiment/modules/unikit-bridge/ios/build-rust-ios.sh) 와 [UnikitBridge.podspec](../../../examples/rn-experiment/modules/unikit-bridge/UnikitBridge.podspec) 의 타깃·라이브러리 이름 계약을 대조한 결과 불일치 0건 — 수정 불요. 스크립트를 실제로 end-to-end 실행해 podspec 이 소비하는 경로에 fat 아카이브(x86_64 + arm64-sim) 40MB 가 생성됨까지 재현했다.** 이 문서는 시뮬레이터 **빌드 링크 검증**까지다. 시뮬레이터 상에서의 Hermes 런타임 A/B 실측은 후속 런북 문서에서 다룬다.
 
 ## 환경
 
-- 툴체인: rustc/cargo 1.95.0 ([rust-toolchain.toml](../../rust-toolchain.toml) 핀, profile=minimal)
+- 툴체인: rustc/cargo 1.95.0 ([rust-toolchain.toml](../../../rust-toolchain.toml) 핀, profile=minimal)
 - rustup 타깃: `aarch64-apple-ios-sim` **사전 설치 상태였음** — 이번 작업에서 추가 설치 없음(같은 머신에 `x86_64-apple-ios` 도 설치되어 있어 스크립트 기본 경로의 lipo 도 무설치로 통과)
 - Xcode: `/Applications/Xcode.app` (vtool — `IOSSIMULATOR` 플랫폼 판독에 사용)
 

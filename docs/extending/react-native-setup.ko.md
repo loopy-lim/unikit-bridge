@@ -261,3 +261,10 @@ Cargo package가 모호하다는 오류는 `codegen.rustManifest`와
 `codegen.rustPackage`를 app crate로 좁혀 해결합니다. generator binary가 모호하면
 `codegen.rustBinary`를 추가합니다. staticlib target 오류는 `[lib] crate-type`에
 `staticlib`를 추가합니다.
+
+## 관련 독립 제품: UniKit Engine
+
+이 문서는 iOS·Android React Native 앱에 Rust 코어를 연결하는 `rustra` JSI 브릿지를 다룹니다.
+**기존 bare React Native 앱을 WebView 없이 실행하는 macOS·Linux용 데스크톱 런타임**을 찾고 있다면
+독립 제품인 **[UniKit Engine](https://unikit.ll3.kr/engine)**([Engine 문서](https://unikit.ll3.kr/docs?topic=engine))을 참고하세요.
+UniKit Engine은 `rustra`와 별개 제품이며, 별도 검증 전까지 `rustra`와의 호환성이나 결합 동작을 보장하지 않습니다.

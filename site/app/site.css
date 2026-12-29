@@ -20,9 +20,10 @@
   --label-size: 0.8125rem;
   --code-size: 0.875rem;
   --bar-height: 4.5rem;
-  font-family: var(--font-site-sans), ui-sans-serif, sans-serif;
+  font-family: var(--font-site-sans), "Pretendard Variable", "Apple SD Gothic Neo", "Noto Sans KR", ui-sans-serif, sans-serif;
   background-color: var(--paper);
   color: var(--ink);
+  text-rendering: optimizeLegibility;
 }
 .dark .site-body {
   --blue: #8ba6ff;
