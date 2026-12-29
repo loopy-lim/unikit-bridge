@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import test from 'node:test';
+import { bootSimulator } from './ci-ios-boot.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -34,6 +35,10 @@ function runSmoke(
   writeFileSync(
     join(dir, 'scripts/ci-ios-runtime-smoke.sh'),
     readFileSync(join(root, 'scripts/ci-ios-runtime-smoke.sh')),
+  );
+  writeFileSync(
+    join(dir, 'scripts/ci-ios-boot.mjs'),
+    readFileSync(join(root, 'scripts/ci-ios-boot.mjs')),
   );
   if (crashHelper) {
     writeFileSync(
@@ -77,6 +82,7 @@ if (a[1] === 'getenv') {
   if (process.env.SMOKE_NATIVE_PREP_FAILURE === 'getenv') process.exit(31);
   console.log(process.env.SMOKE_SIMULATOR_ROOT);
 }
+if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(13);
 if (a[1] === 'install' && scenario === 'install-failure') process.exit(7);
 if (a[1] === 'launch') {
   if (scenario === 'launch-failure') process.exit(8);
@@ -195,18 +201,73 @@ console.log('4242 501 S reactnativecalculator');
   }
 }
 
+const udid = '99D0A3F0-1CF8-4D96-B81C-FDB551B475C2';
+const isolated = { UNIKIT_CI_SIM_SET: '/job/devices', UNIKIT_CI_SIM_UDID: udid };
+const timeout = { error: Object.assign(new Error('boot timed out'), { code: 'ETIMEDOUT' }) };
+
+test('a stalled private boot restarts only its assigned simulator once', () => {
+  for (const stalledAgain of [false, true]) {
+    const calls = [];
+    const boot = () =>
+      bootSimulator(udid, isolated, (command, args, options) => {
+        assert.equal(command, 'xcrun');
+        assert.deepEqual(args.slice(0, 3), ['simctl', '--set', '/job/devices']);
+        assert.equal(options.killSignal, 'SIGKILL');
+        calls.push([...args.slice(3), options.timeout]);
+        if (calls.length === 1 || (calls.length === 3 && stalledAgain)) return timeout;
+        return { status: 0 };
+      });
+    if (stalledAgain) assert.throws(boot, /boot timed out/);
+    else boot();
+    assert.deepEqual(calls, [
+      ['bootstatus', udid, '-b', 240_000],
+      ['shutdown', udid, 30_000],
+      ['bootstatus', udid, '-b', 240_000],
+    ]);
+  }
+});
+
+test('a timeout never shuts down shared, unassigned or wildcard devices', () => {
+  for (const env of [
+    {},
+    { UNIKIT_CI_SIM_UDID: udid },
+    { ...isolated, UNIKIT_CI_SIM_UDID: 'other' },
+    { ...isolated, UNIKIT_CI_SIM_UDID: 'all' },
+  ]) {
+    const device = env.UNIKIT_CI_SIM_UDID === 'all' ? 'all' : udid;
+    const calls = [];
+    assert.throws(
+      () =>
+        bootSimulator(device, env, (_, args) => {
+          calls.push(args);
+          return timeout;
+        }),
+      /boot timed out/,
+    );
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].includes('bootstatus'));
+  }
+});
+
+test('boot failure stops smoke before installation', () => {
+  const result = runSmoke('boot-failure', { deviceId: 'private-id' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /bootstatus private-id failed: 13/);
+  assert.ok(!result.calls.some((a) => a.includes('install') || a.includes('shutdown')));
+});
+
 test('private iOS smoke uses only the requested UDID and device set, even for custom names', () => {
-  const result = runSmoke('success', {deviceId: 'private-id'});
+  const result = runSmoke('success', { deviceId: 'private-id' });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  const calls = result.calls.filter(a => a[0] === 'simctl');
-  assert.ok(calls.some(a => a[3] === 'launch'));
+  const calls = result.calls.filter((a) => a[0] === 'simctl');
+  assert.ok(calls.some((a) => a[3] === 'launch'));
   for (const call of calls) {
     assert.deepEqual(call.slice(1, 3), ['--set', result.simulatorRoot]);
     if (call[3] !== 'list') assert.ok(call.includes('private-id'));
   }
-  const missing = runSmoke('success', {deviceId: 'missing-id'});
+  const missing = runSmoke('success', { deviceId: 'missing-id' });
   assert.notEqual(missing.status, 0);
-  assert.ok(!missing.calls.some(a => a.includes('boot')));
+  assert.ok(!missing.calls.some((a) => a.includes('bootstatus')));
 });
 
 test('iOS reads the launched app success marker from unified logging', () => {

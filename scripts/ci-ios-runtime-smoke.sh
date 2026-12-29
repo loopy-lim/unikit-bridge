@@ -32,8 +32,7 @@ process.stdin.on("end", () => {
 });
 ')"
 echo "smoke: booting simulator $sim_id"
-"${simctl[@]}" boot "$sim_id" 2>/dev/null || true
-"${simctl[@]}" bootstatus "$sim_id" -b
+node "$(dirname "${BASH_SOURCE[0]}")/ci-ios-boot.mjs" "$sim_id"
 echo "smoke: installing $bundle_id"
 "${simctl[@]}" install "$sim_id" "$app"
 started_at="@$(date +%s)"

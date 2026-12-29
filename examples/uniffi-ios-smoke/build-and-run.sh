@@ -71,8 +71,7 @@ if [ -z "$SIM_NAME" ]; then
   exit 1
 fi
 echo "smoke simulator: $SIM_NAME"
-"${simctl[@]}" boot "$SIM_NAME" 2>/dev/null || true
-"${simctl[@]}" bootstatus "$SIM_NAME" -b
+node "$ROOT/scripts/ci-ios-boot.mjs" "$SIM_NAME"
 
 # ── 4. spawn + 마커 단언 ─────────────────────────────────────────────────────
 if ! "${simctl[@]}" spawn "$SIM_NAME" "$BINARY" > "$LOG" 2>&1; then
