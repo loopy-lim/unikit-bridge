@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 use unikit_bridge::prelude::*;
 
 #[bridge_type]
@@ -71,12 +71,7 @@ struct Session {
 static SESSIONS: std::sync::LazyLock<Mutex<BTreeMap<String, Session>>> =
     std::sync::LazyLock::new(|| Mutex::new(BTreeMap::new()));
 
-static STARTED_AT: std::sync::LazyLock<u128> = std::sync::LazyLock::new(|| {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis()
-});
+static STARTED_AT: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
 
 /// 데모 토큰 — username:role:hash 조합. 실서비스는 JWT 등으로 대체.
 fn demo_token(username: &str, role: &str) -> String {
@@ -150,14 +145,10 @@ pub fn admin_stats(input: AdminStatsInput) -> Result<AdminStatsOutput> {
     }
 
     let sessions = SESSIONS.lock().unwrap();
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis();
     let active_users = sessions.values().map(|s| s.username.clone()).collect();
     Ok(AdminStatsOutput {
         sessions: sessions.len() as i64,
-        uptime_ms: (now - *STARTED_AT) as i64,
+        uptime_ms: STARTED_AT.elapsed().as_millis() as i64,
         active_users,
     })
 }
