@@ -21,7 +21,7 @@ function runSmoke(
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'unikit-ios-smoke-'));
   const calls = join(dir, 'calls.jsonl');
-  const simulatorRoot = join(dir, 'simulator-data');
+  const simulatorRoot = join(dir, deviceId === queueDevice ? 'devices' : 'simulator-data');
   mkdirSync(simulatorRoot);
   const yaml = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   const step = yaml.match(
@@ -34,6 +34,10 @@ function runSmoke(
   writeFileSync(
     join(dir, 'scripts/ci-ios-runtime-smoke.sh'),
     readFileSync(join(root, 'scripts/ci-ios-runtime-smoke.sh')),
+  );
+  writeFileSync(
+    join(dir, 'scripts/ci-ios-boot.py'),
+    readFileSync(join(root, 'scripts/ci-ios-boot.py')),
   );
   if (crashHelper) {
     writeFileSync(
@@ -69,7 +73,8 @@ if (a[1] === '--set') a.splice(1, 2);
 if (a[1] === 'list') {
   if (a.includes('-j')) console.log(JSON.stringify({ devices: { runtime: [
     { name: 'iPhone test', udid: 'test-sim-id', isAvailable: true, state: 'Shutdown' },
-    { name: 'git-tester-157', udid: 'private-id', isAvailable: true, state: 'Shutdown' }
+    { name: 'git-tester-157', udid: 'private-id', isAvailable: true, state: 'Shutdown' },
+    { name: 'unikit-rn-ios', udid: '${queueDevice}', isAvailable: true, state: 'Shutdown' }
   ] } }));
   else console.log('    iPhone test (test-sim-id) (Shutdown)');
 }
@@ -77,6 +82,7 @@ if (a[1] === 'getenv') {
   if (process.env.SMOKE_NATIVE_PREP_FAILURE === 'getenv') process.exit(31);
   console.log(process.env.SMOKE_SIMULATOR_ROOT);
 }
+if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(6);
 if (a[1] === 'install' && scenario === 'install-failure') process.exit(7);
 if (a[1] === 'launch') {
   if (scenario === 'launch-failure') process.exit(8);
@@ -194,6 +200,25 @@ console.log('4242 501 S reactnativecalculator');
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+const queueDevice = 'B076110A-F435-4846-A560-BBB0FB201503';
+
+test('queue smoke requires a successful isolated boot before installation', () => {
+  const result = runSmoke('success', { deviceId: queueDevice });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(result.calls.find((a) => a.includes('bootstatus')), [
+    'simctl', '--set', result.simulatorRoot, 'bootstatus', queueDevice, '-b',
+  ]);
+  const failure = runSmoke('boot-failure', { deviceId: queueDevice });
+  assert.notEqual(failure.status, 0);
+  assert.ok(!failure.calls.some((a) => a.includes('shutdown') || a.includes('install')));
+});
+
+test('only a stalled address book migration gets one isolated restart', () => {
+  const result = spawnSync('python3', ['-B', 'scripts/ci-ios-boot.test.py'], { cwd: root, encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
 
 test('private iOS smoke uses only the requested UDID and device set, even for custom names', () => {
   const result = runSmoke('success', {deviceId: 'private-id'});

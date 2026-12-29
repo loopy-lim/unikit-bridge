@@ -32,8 +32,12 @@ process.stdin.on("end", () => {
 });
 ')"
 echo "smoke: booting simulator $sim_id"
-"${simctl[@]}" boot "$sim_id" 2>/dev/null || true
-"${simctl[@]}" bootstatus "$sim_id" -b
+if [[ ${UNIKIT_CI_SIM_SET:-} == "$RUNNER_TEMP/devices" ]]; then
+  python3 "$(dirname "${BASH_SOURCE[0]}")/ci-ios-boot.py" "$sim_id"
+else
+  "${simctl[@]}" boot "$sim_id" 2>/dev/null || true
+  "${simctl[@]}" bootstatus "$sim_id" -b
+fi
 echo "smoke: installing $bundle_id"
 "${simctl[@]}" install "$sim_id" "$app"
 started_at="@$(date +%s)"
