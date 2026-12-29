@@ -13,6 +13,7 @@ boot = helper['boot']
 stalled_migration = helper['stalled_migration']
 DEVICE = 'B076110A-F435-4846-A560-BBB0FB201503'
 MIGRATION = b'Status=2, isTerminal=NO\nWaiting on Data Migration\nReason:Running plugin com.apple.addressbook.migrator (AddressBookLegacy.migrator)\n'
+LOCATION = b'Status=2, isTerminal=NO, Elapsed=02:58.\n\tWaiting on Data Migration\n\t\tReason:Running plugin com.apple.locationd.migrator (CoreLocationMigrator.migrator)\n\t\tMigration Elapsed:02:53 seconds\n'
 
 
 class BootTests(unittest.TestCase):
@@ -39,6 +40,14 @@ class BootTests(unittest.TestCase):
         with patch('subprocess.run', side_effect=[self.stall, OSError(), None, self.success]) as run:
             boot(DEVICE)
             self.assertEqual(run.call_args_list, [self.ready, self.diagnostic, self.shutdown, self.ready])
+
+    def test_migration_must_stay_on_the_same_plugin(self):
+        self.assertFalse(stalled_migration(MIGRATION * 9 + LOCATION))
+        self.assertFalse(stalled_migration(LOCATION * 10 + MIGRATION))
+        self.assertFalse(stalled_migration(LOCATION * 10 + b'Status=4, isTerminal=NO\n'))
+        self.assertFalse(stalled_migration(LOCATION * 10 + MIGRATION.split(b'Legacy')[0]))
+        self.assertTrue(stalled_migration(LOCATION * 10 + LOCATION.split(b'CoreLocation')[0]))
+        self.assertTrue(stalled_migration(LOCATION * 10))
 
     def test_diagnostic_prints_only_aggregate_counts(self):
         def log_show(command, *, stdout, **kwargs):

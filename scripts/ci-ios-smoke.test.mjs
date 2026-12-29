@@ -84,14 +84,15 @@ if (a[1] === 'getenv') {
 }
 if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(6);
 if (a[1] === 'install' && scenario === 'install-failure') process.exit(7);
-if (a[1] === 'install' && scenario.startsWith('icon-')) {
+if (a[1] === 'install' && /^(icon|metadata)-/.test(scenario)) {
   const first = !fs.existsSync(simFile('attempted'));
   fs.writeFileSync(simFile('attempted'), '1');
-  if (first || scenario === 'icon-persistent') {
-    const domain = scenario === 'icon-other-domain' ? 'NSCocoaErrorDomain' : 'IXErrorDomain';
-    const suffix = scenario === 'icon-foreign' ? '.other' : '';
+  if (first || scenario.endsWith('-persistent')) {
+    const domain = scenario.endsWith('-other-domain') ? 'NSCocoaErrorDomain' : 'IXErrorDomain';
+    const suffix = scenario.endsWith('-foreign') ? '.other' : '';
     console.error('Underlying error (domain=' + domain + ', code=2):');
-    console.error('\\tFailed to set icon resources promise for com.alt-shifted.react-native-calculator' + suffix);
+    const field = scenario.startsWith('icon-') ? 'icon resources promise' : 'metadata';
+    console.error('\\tFailed to set ' + field + ' for com.alt-shifted.react-native-calculator' + suffix);
     process.exit(2);
   }
 }
@@ -122,7 +123,7 @@ if (a[1] === 'spawn' && a.includes('log') && a.includes('show')) {
   if (scenario === 'log-failure') process.exit(9);
   const predicate = a[a.indexOf('--predicate') + 1];
   const ownPidOnly = !a.includes('--process') && predicate.includes('processIdentifier == 4242');
-  if (['success', 'icon-transient', 'promise-recovered', 'launch-inherited', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
+  if (['success', 'icon-transient', 'metadata-transient', 'promise-recovered', 'launch-inherited', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
   if (['failure', 'both'].includes(scenario)) console.log('__UNIKIT_SMOKE_FAIL__');
   // Apple's log selectors are OR-combined unless the PID is in the same predicate.
   if (scenario === 'foreign-ok' && !ownPidOnly) console.log('__UNIKIT_SMOKE_OK__ another process');
@@ -238,7 +239,7 @@ test('queue smoke requires a successful isolated boot before installation', () =
   assert.ok(!failure.calls.some((a) => a.includes('shutdown') || a.includes('install')));
 });
 
-for (const scenario of ['icon-transient', 'promise-recovered']) {
+for (const scenario of ['icon-transient', 'metadata-transient', 'promise-recovered']) {
   test(`queue retries ${scenario} once and still checks the marker`, () => {
     const recovered = runSmoke(scenario, { deviceId: queueDevice });
     assert.equal(recovered.status, 0, recovered.stdout + recovered.stderr);
@@ -263,6 +264,10 @@ test('install errors outside the queue retry contract stop launch', () => {
     ['promise-unrelated', queueDevice, 1, 2],
     ['promise-recovered', '', 1, 2],
     ['promise-recovered', 'private-id', 1, 2],
+    ['metadata-persistent', queueDevice, 2, 2],
+    ['metadata-foreign', queueDevice, 1, 2],
+    ['metadata-other-domain', queueDevice, 1, 2],
+    ['metadata-transient', '', 1, 2],
     ['icon-persistent', queueDevice, 2, 2],
     ['icon-foreign', queueDevice, 1, 2],
     ['icon-other-domain', queueDevice, 1, 2],
@@ -276,7 +281,7 @@ test('install errors outside the queue retry contract stop launch', () => {
   }
 });
 
-test('only a stalled address book migration gets one isolated restart', () => {
+test('only a stalled address book or location migration gets one isolated restart', () => {
   const result = spawnSync('python3', ['-B', 'scripts/ci-ios-boot.test.py'], {
     cwd: root,
     encoding: 'utf8',

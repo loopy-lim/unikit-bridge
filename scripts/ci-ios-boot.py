@@ -9,20 +9,26 @@ from uuid import UUID
 
 
 BOOT_TIMEOUT = 300
-MIGRATION = b"Waiting on Data Migration Reason:Running plugin com.apple.addressbook.migrator (AddressBookLegacy.migrator)"
+RECOVERABLE_MIGRATIONS = (
+    b"Waiting on Data Migration Reason:Running plugin com.apple.addressbook.migrator (AddressBookLegacy.migrator)",
+    b"Waiting on Data Migration Reason:Running plugin com.apple.locationd.migrator (CoreLocationMigrator.migrator)",
+)
 
 
 def stalled_migration(output):
     samples = output.split(b"Status=")[1:]
-    if samples and samples[-1].startswith(b"2,"):
-        _, _, tail = samples[-1].partition(b"\n")
-        pending = b" ".join(tail.split())
-        if pending != MIGRATION and MIGRATION.startswith(pending):
-            samples.pop()
-    return len(samples) >= 10 and all(
-        sample.startswith(b"2,") and MIGRATION in b" ".join(sample.split())
-        for sample in samples[-10:]
-    )
+    if len(samples) < 10 or not samples[-1].startswith(b"2,"):
+        return False
+    pending = b" ".join(samples[-1].partition(b"\n")[2].split())
+    for migration in RECOVERABLE_MIGRATIONS:
+        partial = pending != migration and migration.startswith(pending)
+        window = samples[-11:-1] if partial else samples[-10:]
+        if len(window) == 10 and all(
+            sample.startswith(b"2,") and migration in b" ".join(sample.split())
+            for sample in window
+        ):
+            return True
+    return False
 
 
 def late_system_app(output):
@@ -103,7 +109,7 @@ def boot(device):
             if attempt or error.timeout != BOOT_TIMEOUT or not stalled_migration(output):
                 sys.exit("::error::Simulator boot timed out")
             print(
-                "::warning::AddressBook migration stalled; restarting the isolated simulator once",
+                "::warning::Data migration stalled; restarting the isolated simulator once",
                 flush=True,
             )
             subprocess.run([*simctl, "shutdown", device], check=True, timeout=30)

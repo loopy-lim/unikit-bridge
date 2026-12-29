@@ -23,7 +23,6 @@ import {
   resourceWrite,
   resourceClose,
 } from '../calculator/generated/commands';
-// ── Benchmark internals (not part of user-facing API) ───────
 import { installUnikitJSI, getUnikitNative } from '@unikit-bridge/generated-react-native';
 import UnikitCalculator, { invokeCommand as invokeFfiCommand } from 'unikit-calculator';
 import { createJsonEngine } from './src/adapters/json-adapter';
@@ -38,9 +37,6 @@ import {
 import { decodeUtf8, encodeUtf8, exactArrayBuffer } from './src/utf8';
 import { UNIKIT_BUILD_FINGERPRINT } from './src/build-fingerprint';
 import { formatError } from './src/format-error';
-// ── End benchmark internals ─────────────────────────────────
-
-// ── Helpers ──────────────────────────────────────────────
 
 type CiStartupStage =
   | 'BENCH_ENTER'
@@ -74,7 +70,6 @@ function formatNs(ns: number): string {
 }
 
 function measureSync(label: string, fn: () => void, iterations = 100_000): BenchResult {
-  // warmup
   for (let i = 0; i < 1000; i++) fn();
 
   const times: number[] = [];
@@ -142,8 +137,6 @@ async function measureInterleaved(
   };
 }
 
-// ── Benchmark Runner ─────────────────────────────────────
-
 async function runBenchmarks(): Promise<string[]> {
   const lines: string[] = [];
   const log = (s: string) => lines.push(s);
@@ -168,20 +161,6 @@ async function runBenchmarks(): Promise<string[]> {
   log('JSI installed, getting native...');
   const native = getUnikitNative();
 
-  // ══════════════════════════════════════════════════════
-  // DX example: how users would set up unikit in their app
-  // ─────────────────────────────────────────────────────
-  //   import { configure } from "@unikit-bridge/rustra/types";
-  //   import { createFrameEngine } from "./src/adapters/frame-adapter";
-  //   import { installUnikitJSI, getUnikitNative } from "./modules/unikit-jsi/src";
-  //
-  //   await installUnikitJSI();
-  //   configure(createFrameEngine(getUnikitNative()));
-  //
-  //   // Then use generated commands anywhere:
-  //   const result = await addNumbers({ a: 42, b: 58 });
-  // ══════════════════════════════════════════════════════
-
   traceCiStartup('JSON_FACTORY_BEGIN');
   const jsonEngine = createJsonEngine(native);
   traceCiStartup('JSON_FACTORY_END');
@@ -195,13 +174,11 @@ async function runBenchmarks(): Promise<string[]> {
 
   const INPUT = { a: 42, b: 58 };
 
-  // ══════════════════════════════════════════════════════
   log('╔════════════════════════════════════════════════╗');
   log('║  unikit Frame — Multi-Tier Benchmark        ║');
   log('╚════════════════════════════════════════════════╝');
   log('');
 
-  // ── Correctness verification ──────────────────────────
   log('┌─ Tier 1: Fixed-width primitives ─────────────┐');
   const adapters = [
     { name: 'JSON', engine: jsonEngine },
@@ -258,7 +235,6 @@ async function runBenchmarks(): Promise<string[]> {
   log('└───────────────────────────────────────────────┘');
   log('');
 
-  // ── Tier 2 verification ──────────────────────────────
   log('┌─ Tier 2: String / Vec<primitive> ─────────────┐');
   configure(frameEngine);
   try {
@@ -286,7 +262,6 @@ async function runBenchmarks(): Promise<string[]> {
   log('└───────────────────────────────────────────────┘');
   log('');
 
-  // ── Tier 3 verification ──────────────────────────────
   log('┌─ Tier 3: Nested structs (JSON fallback) ──────┐');
   configure(frameEngine);
   try {
@@ -318,9 +293,6 @@ async function runBenchmarks(): Promise<string[]> {
   log('└───────────────────────────────────────────────┘');
   log('');
 
-  // ══════════════════════════════════════════════════════
-  // Performance: Micro-benchmarks (sync, 100K iterations)
-  // ══════════════════════════════════════════════════════
   log('╔════════════════════════════════════════════════╗');
   log('║  Micro-bench: Sync steps (100K iter)          ║');
   log('╠════════════════════════════════════════════════╣');
@@ -328,25 +300,21 @@ async function runBenchmarks(): Promise<string[]> {
   const codec = frameRegistry.get('addNumbers')!;
   const positionalCodec = frameRegistry.get('benchAdd')!;
 
-  // 1. Pure encode
   const encodeBench = measureSync('frame encode', () => codec.encode(INPUT));
   log(
     `│  encode   avg: ${formatNs(encodeBench.avg).padStart(10)}  p50: ${formatNs(encodeBench.p50)}`,
   );
 
-  // 2. Pure JSI call (pre-encoded payload)
   const preEncoded = codec.encode(INPUT);
   const jsiBench = measureSync('frame JSI', () => native.invokeFrame(preEncoded));
   log(`│  JSI call avg: ${formatNs(jsiBench.avg).padStart(10)}  p50: ${formatNs(jsiBench.p50)}`);
 
-  // 3. Pure decode (pre-encoded response)
   const preResponse = native.invokeFrame(preEncoded);
   const decodeBench = measureSync('frame decode', () => codec.decode(preResponse));
   log(
     `│  decode   avg: ${formatNs(decodeBench.avg).padStart(10)}  p50: ${formatNs(decodeBench.p50)}`,
   );
 
-  // 4. Full encode+JSI+decode (sync, no Promise)
   const fullSyncBench = measureSync('frame full sync', () => {
     const p = codec.encode(INPUT);
     const r = native.invokeFrame(p);
@@ -383,7 +351,6 @@ async function runBenchmarks(): Promise<string[]> {
     );
   }
 
-  // 5. JSON encode
   const jsonEncodeBench = measureSync('JSON encode', () => {
     JSON.stringify({ command: 'addNumbers', args: INPUT });
   });
@@ -391,7 +358,6 @@ async function runBenchmarks(): Promise<string[]> {
     `│  JSON enc avg: ${formatNs(jsonEncodeBench.avg).padStart(10)}  p50: ${formatNs(jsonEncodeBench.p50)}`,
   );
 
-  // 6. JSON JSI call
   const jsonPayload = encodeUtf8(JSON.stringify({ command: 'addNumbers', args: INPUT }));
   const jsonPayloadBuffer = exactArrayBuffer(jsonPayload);
   const jsonJsiBench = measureSync('JSON JSI', () => native.invoke(jsonPayloadBuffer));
@@ -399,7 +365,6 @@ async function runBenchmarks(): Promise<string[]> {
     `│  JSON JSI avg: ${formatNs(jsonJsiBench.avg).padStart(10)}  p50: ${formatNs(jsonJsiBench.p50)}`,
   );
 
-  // 7. JSON decode
   const jsonResponse = native.invoke(jsonPayloadBuffer);
   const jsonDecodeBench = measureSync('JSON decode', () => {
     const s = decodeUtf8(jsonResponse);
@@ -423,9 +388,6 @@ async function runBenchmarks(): Promise<string[]> {
   log('╚════════════════════════════════════════════════╝');
   log('');
 
-  // ══════════════════════════════════════════════════════
-  // Performance: Async full-path (10K iterations)
-  // ══════════════════════════════════════════════════════
   log('╔════════════════════════════════════════════════╗');
   log('║  Async full-path: addNumbers (10K iter)       ║');
   log('╠════════════════════════════════════════════════╣');
@@ -498,7 +460,6 @@ async function runBenchmarks(): Promise<string[]> {
   log('╚════════════════════════════════════════════════╝');
   log('');
 
-  // ── Tier 2 performance ─────────────────────────────
   log('╔════════════════════════════════════════════════╗');
   log('║  Tier 2 (String): greet (10K iter)            ║');
   log('╠════════════════════════════════════════════════╣');
@@ -518,7 +479,6 @@ async function runBenchmarks(): Promise<string[]> {
   log('╚════════════════════════════════════════════════╝');
   log('');
 
-  // ── 동등 조건 페이로드 비교 ──────────────────────────
   // 같은 JS 객체 모양, 같은 echo/add 연산, 같은 반환 모양을 호출 단위 순환
   // 측정한다. Nitro 원시 add(a,b)는 별도 lower bound일 뿐 ratio에 쓰지 않는다.
   log('╔════════════════════════════════════════════════╗');
@@ -1063,11 +1023,6 @@ async function runBenchmarks(): Promise<string[]> {
     console.log(`UNIKIT_NITRO_OP_JSON=${JSON.stringify({ operation, ...result })}`);
   }
 
-  // ── 채널/리소스 E2E (타입 패리티 2단계 — Tauri v2 모델) ──────────
-  // 채널: createChannel(cb) → 커맨드 인자 channel 로 핸들 전달 → Rust 가
-  // 역방향 스트림 → JS 콜백 도달 순서 검증 → dropChannel.
-  // 리소스: resource_open → read/write(정수 핸들만) → close → close 후
-  // typed 에러(resource.not_found) 확인.
   try {
     log('╔════════════════════════════════════════════════╗');
     log('║  Channels & Resources (Tauri v2 model)        ║');
@@ -1119,9 +1074,6 @@ async function runBenchmarks(): Promise<string[]> {
     log('');
   }
 
-  // ══════════════════════════════════════════════════════
-  // Summary
-  // ══════════════════════════════════════════════════════
   log('╔════════════════════════════════════════════════╗');
   log('║  Summary                                      ║');
   log('╠════════════════════════════════════════════════╣');
@@ -1156,8 +1108,6 @@ async function runBenchmarks(): Promise<string[]> {
   return lines;
 }
 
-// ── UI ───────────────────────────────────────────────────
-
 export default function App() {
   const [output, setOutput] = useState<string[]>(['Running benchmarks...']);
   const scrollRef = React.useRef<ScrollView>(null);
@@ -1166,7 +1116,6 @@ export default function App() {
     runBenchmarks()
       .then((lines) => {
         setOutput(lines);
-        // scroll to top to show correctness tests first
         setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 100);
       })
       .catch((e) => {
