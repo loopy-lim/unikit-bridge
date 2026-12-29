@@ -56,8 +56,8 @@ export function GuideMap({
         label: ko ? '첫 실행' : 'First call',
         title: ko ? '5분 안에 첫 Rust 명령 호출하기' : 'Call your first Rust command',
         desc: ko
-          ? 'echo 프로젝트를 만들고 Rust 응답을 수정해 빌드·호출 흐름을 익힙니다.'
-          : 'Scaffold echo, edit Rust, and verify the generated TypeScript client.',
+          ? 'add(20, 22)가 42를 반환하는지 확인하고 Rust 함수를 수정해 다시 호출합니다.'
+          : 'Check that add(20, 22) returns 42, then edit the Rust function and call it again.',
         href: url('learn', ko),
         next: ko ? '실습 시작' : 'Start walkthrough',
       },
