@@ -155,12 +155,12 @@ test('local article links and section anchors resolve in both languages', () => 
 
 test('docs hub links to UniKit Engine as an independent product and preserves benchmark anchors', () => {
   for (const ko of [true, false]) {
-    const hub = render('README', ko);
-    assert.ok(hub.body.includes('https://unikit.ll3.kr/engine'));
-    assert.ok(hub.body.includes('https://unikit.ll3.kr/docs?topic=engine'));
-    const rn = render('extending/react-native-setup', ko);
-    assert.ok(rn.body.includes('https://unikit.ll3.kr/engine'));
-    assert.ok(rn.body.includes('https://unikit.ll3.kr/docs?topic=engine'));
+    for (const path of ['README', 'extending/react-native-setup']) {
+      const { body } = render(path, ko);
+      const hrefs = new Set(Array.from(body.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g), match => match[1]));
+      assert.ok(hrefs.has('https://unikit.ll3.kr/engine'), `${path}: missing Engine link`);
+      assert.ok(hrefs.has('https://unikit.ll3.kr/docs?topic=engine'), `${path}: missing Engine docs link`);
+    }
     const bench = render('benchmarks', ko).body;
     const anchors = ko
       ? [
