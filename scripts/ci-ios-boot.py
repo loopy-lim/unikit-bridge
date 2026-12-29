@@ -1,7 +1,10 @@
 import os
+import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryFile
 from uuid import UUID
 
 
@@ -19,6 +22,34 @@ def stalled_migration(output):
         sample.startswith(b"2,") and MIGRATION in b" ".join(sample.split())
         for sample in samples[-10:]
     )
+
+
+def report_boot_errors(simctl, device):
+    processes = ("SpringBoard", "backboardd", "DataMigrator", "contactsd", "launchd_sim")
+    names = ' OR '.join(f'process == "{name}"' for name in processes)
+    predicate = f'({names}) AND (messageType == error OR messageType == fault)'
+    try:
+        with TemporaryFile() as log:
+            subprocess.run(
+                [*simctl, "spawn", device, "log", "show", "--last", "1m",
+                 "--style", "compact", "--predicate", predicate],
+                stdout=log, stderr=subprocess.DEVNULL, check=True, timeout=10,
+            )
+            log.seek(0)
+            limit = 2 * 1024 * 1024
+            data = log.read(limit + 1)
+            if len(data) > limit:
+                data = data[:data.rfind(b"\n", 0, limit) + 1]
+    except (OSError, subprocess.SubprocessError):
+        print("smoke: simulator boot diagnostics unavailable", flush=True)
+        return
+    counts = {name: data.count(name.encode() + b"[") for name in processes}
+    codes = re.findall(
+        rb"Domain=(NS(?:OSStatus|Cocoa|POSIX|Mach|URL|XPC|SQLite)ErrorDomain|CNErrorDomain) Code=(-?\d{1,12})\b",
+        data,
+    )
+    common = Counter(f"{domain.decode()}:{code.decode()}" for domain, code in codes)
+    print("smoke: simulator error sample:", counts, common.most_common(10), flush=True)
 
 
 def boot(device):
@@ -39,11 +70,12 @@ def boot(device):
                 [*simctl, "bootstatus", device, "-b"],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
-                timeout=180,
+                timeout=300,
             )
         except subprocess.TimeoutExpired as error:
             output = error.output or b""
             sys.stderr.buffer.write(output[-2048:])
+            report_boot_errors(simctl, device)
             if attempt or not stalled_migration(output):
                 sys.exit("::error::Simulator boot timed out")
             print(

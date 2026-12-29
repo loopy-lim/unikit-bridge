@@ -1,10 +1,11 @@
+import io
 import os
 import runpy
 import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import call, patch
+from unittest.mock import ANY, call, patch
 
 
 helper = runpy.run_path(str(Path(__file__).with_name('ci-ios-boot.py')))
@@ -24,15 +25,55 @@ class BootTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.simctl = ['xcrun', 'simctl', '--set', str(devices)]
-        self.ready = call([*self.simctl, 'bootstatus', DEVICE, '-b'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+        self.ready = call([*self.simctl, 'bootstatus', DEVICE, '-b'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
         self.shutdown = call([*self.simctl, 'shutdown', DEVICE], check=True, timeout=30)
-        self.stall = subprocess.TimeoutExpired('bootstatus', 180, output=MIGRATION * 12)
+        self.diagnostic = call(
+            [*self.simctl, 'spawn', DEVICE, 'log', 'show', '--last', '1m',
+             '--style', 'compact', '--predicate', ANY],
+            stdout=ANY, stderr=subprocess.DEVNULL, check=True, timeout=10,
+        )
+        self.stall = subprocess.TimeoutExpired('bootstatus', 300, output=MIGRATION * 12)
         self.success = subprocess.CompletedProcess('bootstatus', 0, stdout=b'Finished\n')
 
     def test_recover(self):
-        with patch('subprocess.run', side_effect=[self.stall, None, self.success]) as run:
+        with patch('subprocess.run', side_effect=[self.stall, OSError(), None, self.success]) as run:
             boot(DEVICE)
-            self.assertEqual(run.call_args_list, [self.ready, self.shutdown, self.ready])
+            self.assertEqual(run.call_args_list, [self.ready, self.diagnostic, self.shutdown, self.ready])
+
+    def test_diagnostic_prints_only_aggregate_counts(self):
+        def log_show(command, *, stdout, **kwargs):
+            stdout.write(b'SpringBoard[40:80] secret Domain=NSOSStatusErrorDomain Code=-25308\n')
+            stdout.write(b'contactsd[41:81] Domain=private Code=555\n')
+
+        with patch('subprocess.run', side_effect=log_show) as run, patch('sys.stdout', new=io.StringIO()) as output:
+            helper['report_boot_errors'](self.simctl, DEVICE)
+            self.assertEqual(run.call_args_list, [self.diagnostic])
+            self.assertIn("'SpringBoard': 1", output.getvalue())
+            self.assertIn('NSOSStatusErrorDomain:-25308', output.getvalue())
+            self.assertNotRegex(output.getvalue(), 'secret|private|555|40:80')
+
+    def test_diagnostic_discards_incomplete_final_line_at_sample_limit(self):
+        def log_show(command, *, stdout, **kwargs):
+            prefix = b'SpringBoard[1:2] Domain=NSOSStatusErrorDomain Code=-253'
+            stdout.write(b'contactsd[3:4] Domain=CNErrorDomain Code=12\n')
+            stdout.seek(2 * 1024 * 1024 - len(prefix) - 1)
+            stdout.write(b'\n' + prefix + b'08\n')
+
+        with patch('subprocess.run', side_effect=log_show), patch('sys.stdout', new=io.StringIO()) as output:
+            helper['report_boot_errors'](self.simctl, DEVICE)
+            self.assertIn('CNErrorDomain:12', output.getvalue())
+            self.assertIn("'SpringBoard': 0", output.getvalue())
+            self.assertNotIn('NSOSStatusErrorDomain', output.getvalue())
+
+    def test_slow_system_app_start_finishes_without_restart(self):
+        def slow_boot(command, *, timeout, **kwargs):
+            if timeout < 265:
+                raise subprocess.TimeoutExpired(command, timeout, output=b'Status=4, isTerminal=NO\nWaiting on System App\n')
+            return self.success
+
+        with patch('subprocess.run', side_effect=slow_boot) as run:
+            boot(DEVICE)
+            self.assertEqual(run.call_args_list, [self.ready])
 
     def test_partial_last_sample(self):
         partial = b'Status=2, isTerminal=NO\nWaiting on Data Migration\n'
@@ -43,17 +84,17 @@ class BootTests(unittest.TestCase):
             self.assertFalse(stalled_migration(MIGRATION * 12 + tail))
 
     def test_exhausted(self):
-        with patch('subprocess.run', side_effect=[self.stall, None, self.stall]) as run:
+        with patch('subprocess.run', side_effect=[self.stall, None, None, self.stall, None]) as run:
             with self.assertRaises(SystemExit):
                 boot(DEVICE)
-            self.assertEqual(run.call_args_list, [self.ready, self.shutdown, self.ready])
+            self.assertEqual(run.call_args_list, [self.ready, self.diagnostic, self.shutdown, self.ready, self.diagnostic])
 
     def test_other_timeout(self):
         for output in (None, MIGRATION, MIGRATION * 12 + b'Status=4,\nStatus=4,'):
-            with patch('subprocess.run', side_effect=subprocess.TimeoutExpired('bootstatus', 180, output=output)) as run:
+            with patch('subprocess.run', side_effect=subprocess.TimeoutExpired('bootstatus', 300, output=output)) as run:
                 with self.assertRaises(SystemExit):
                     boot(DEVICE)
-                self.assertEqual(run.call_args_list, [self.ready])
+                self.assertEqual(run.call_args_list, [self.ready, self.diagnostic])
 
     def test_foreign_device(self):
         with patch('subprocess.run') as run:
