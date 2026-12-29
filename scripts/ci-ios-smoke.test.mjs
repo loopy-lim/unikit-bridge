@@ -84,20 +84,31 @@ if (a[1] === 'getenv') {
 }
 if (a[1] === 'bootstatus' && scenario === 'boot-failure') process.exit(6);
 if (a[1] === 'install' && scenario === 'install-failure') process.exit(7);
-if (a[1] === 'install' && /^(icon|metadata)-/.test(scenario)) {
+if (a[1] === 'install' && /^(icon|metadata|placeholder)-/.test(scenario)) {
   const first = !fs.existsSync(simFile('attempted'));
   fs.writeFileSync(simFile('attempted'), '1');
   if (first || scenario.endsWith('-persistent')) {
-    const domain = scenario === 'icon-other-domain' ? 'NSCocoaErrorDomain' : 'IXErrorDomain';
-    const suffix = scenario === 'icon-foreign' ? '.other' : '';
+    const domain = scenario.endsWith('-other-domain') ? 'NSCocoaErrorDomain' : 'IXErrorDomain';
+    const suffix = scenario.endsWith('-foreign') ? '.other' : '';
     console.error('Underlying error (domain=' + domain + ', code=2):');
-    const field = scenario.startsWith('icon-') ? 'icon resources promise' : 'metadata';
-    console.error('\\tFailed to set ' + field + ' for com.alt-shifted.react-native-calculator' + suffix);
+    const fields = { icon: 'icon resources promise for', metadata: 'metadata for', placeholder: 'placeholder attributes' };
+    console.error('\\tFailed to set ' + fields[scenario.split('-')[0]] + ' com.alt-shifted.react-native-calculator' + suffix);
+    process.exit(2);
+  }
+}
+if (a[1] === 'install' && scenario.startsWith('promise-')) {
+  const previous = simFile('install-attempt');
+  if (scenario !== 'promise-recovered' || !fs.existsSync(previous)) {
+    fs.writeFileSync(previous, '1');
+    console.error('An error was encountered processing the command (domain=IXErrorDomain, code=2):');
+    if (scenario !== 'promise-unrelated') console.error('Failed to locate promise.');
     process.exit(2);
   }
 }
 if (a[1] === 'launch') {
   if (scenario === 'launch-failure') process.exit(8);
+  if (scenario === 'launch-hung') setTimeout(() => {}, 5000);
+  if (scenario === 'launch-inherited' && !fs.fstatSync(1).isFile()) process.exit(17);
   const stdout = a.find(value => value.startsWith('--stdout='));
   const stderr = a.find(value => value.startsWith('--stderr='));
   if (stdout) writeNative(stdout.slice('--stdout='.length), 'controlled native stdout\\n');
@@ -112,7 +123,7 @@ if (a[1] === 'spawn' && a.includes('log') && a.includes('show')) {
   if (scenario === 'log-failure') process.exit(9);
   const predicate = a[a.indexOf('--predicate') + 1];
   const ownPidOnly = !a.includes('--process') && predicate.includes('processIdentifier == 4242');
-  if (['success', 'icon-transient', 'metadata-transient', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
+  if (['success', 'icon-transient', 'metadata-transient', 'placeholder-transient', 'promise-recovered', 'launch-inherited', 'both', 'dead', 'permission-denied', 'helper-failure'].includes(scenario)) console.log('__UNIKIT_SMOKE_OK__ addNumbers(42,58)=100');
   if (['failure', 'both'].includes(scenario)) console.log('__UNIKIT_SMOKE_FAIL__');
   // Apple's log selectors are OR-combined unless the PID is in the same predicate.
   if (scenario === 'foreign-ok' && !ownPidOnly) console.log('__UNIKIT_SMOKE_OK__ another process');
@@ -186,6 +197,7 @@ console.log('4242 501 S reactnativecalculator');
         SMOKE_CALLS: calls,
         SMOKE_SCENARIO: scenario,
         SMOKE_APP_PID: '4242',
+        UNIKIT_SMOKE_LAUNCH_TIMEOUT_MS: '1500',
         SMOKE_NATIVE_STDERR: nativeStderr ? '1' : '0',
         SMOKE_NATIVE_STDERR_BODY: nativeStderrBody,
         SMOKE_SIMULATOR_ROOT: simulatorRoot,
@@ -218,29 +230,55 @@ const queueDevice = 'B076110A-F435-4846-A560-BBB0FB201503';
 test('queue smoke requires a successful isolated boot before installation', () => {
   const result = runSmoke('success', { deviceId: queueDevice });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.deepEqual(result.calls.find((a) => a.includes('bootstatus')), [
-    'simctl', '--set', result.simulatorRoot, 'bootstatus', queueDevice, '-b',
-  ]);
+  assert.deepEqual(
+    result.calls.find((a) => a.includes('bootstatus')),
+    ['simctl', '--set', result.simulatorRoot, 'bootstatus', queueDevice, '-b'],
+  );
   const failure = runSmoke('boot-failure', { deviceId: queueDevice });
   assert.notEqual(failure.status, 0);
   assert.ok(!failure.calls.some((a) => a.includes('shutdown') || a.includes('install')));
 });
 
-test('only the queue device retries its own install metadata failure, once, before launch', () => {
-  const metadata = runSmoke('metadata-transient', { deviceId: queueDevice });
-  assert.equal(metadata.status, 0, metadata.stdout + metadata.stderr);
-  assert.equal(metadata.calls.filter((a) => a.includes('install')).length, 2);
-  const recovered = runSmoke('icon-transient', { deviceId: queueDevice });
-  assert.equal(recovered.status, 0, recovered.stdout + recovered.stderr);
-  const installs = recovered.calls.filter((a) => a.includes('install'));
-  assert.equal(installs.length, 2);
-  assert.deepEqual(installs[0], installs[1]);
-  assert.deepEqual(installs[0].slice(0, 5), ['simctl', '--set', recovered.simulatorRoot, 'install', queueDevice]);
-  assert.equal(recovered.calls.filter((a) => a.includes('launch')).length, 1);
-  assert.match(recovered.stdout, /smoke OK:/);
+for (const scenario of [
+  'icon-transient',
+  'metadata-transient',
+  'placeholder-transient',
+  'promise-recovered',
+]) {
+  test(`queue retries ${scenario} once and still checks the marker`, () => {
+    const recovered = runSmoke(scenario, { deviceId: queueDevice });
+    assert.equal(recovered.status, 0, recovered.stdout + recovered.stderr);
+    const installs = recovered.calls.filter((a) => a.includes('install'));
+    assert.equal(installs.length, 2);
+    assert.deepEqual(installs[0], installs[1]);
+    assert.deepEqual(installs[0].slice(0, 5), [
+      'simctl',
+      '--set',
+      recovered.simulatorRoot,
+      'install',
+      queueDevice,
+    ]);
+    assert.equal(recovered.calls.filter((a) => a.includes('launch')).length, 1);
+    assert.match(recovered.stdout, /smoke OK:/);
+  });
+}
+
+test('install errors outside the queue retry contract stop launch', () => {
   for (const [scenario, deviceId, count, status] of [
-    ['icon-persistent', queueDevice, 2, 2],
+    ['promise-persistent', queueDevice, 2, 2],
+    ['promise-unrelated', queueDevice, 1, 2],
+    ['promise-recovered', '', 1, 2],
+    ['promise-recovered', 'private-id', 1, 2],
+    ['placeholder-persistent', queueDevice, 2, 2],
+    ['placeholder-foreign', queueDevice, 1, 2],
+    ['placeholder-other-domain', queueDevice, 1, 2],
+    ['placeholder-transient', '', 1, 2],
+    ['placeholder-transient', 'private-id', 1, 2],
     ['metadata-persistent', queueDevice, 2, 2],
+    ['metadata-foreign', queueDevice, 1, 2],
+    ['metadata-other-domain', queueDevice, 1, 2],
+    ['metadata-transient', '', 1, 2],
+    ['icon-persistent', queueDevice, 2, 2],
     ['icon-foreign', queueDevice, 1, 2],
     ['icon-other-domain', queueDevice, 1, 2],
     ['icon-transient', '', 1, 2],
@@ -254,23 +292,40 @@ test('only the queue device retries its own install metadata failure, once, befo
 });
 
 test('only a stalled address book or location migration gets one isolated restart', () => {
-  const result = spawnSync('python3', ['-B', 'scripts/ci-ios-boot.test.py'], { cwd: root, encoding: 'utf8' });
+  const result = spawnSync('python3', ['-B', 'scripts/ci-ios-boot.test.py'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
 test('private iOS smoke uses only the requested UDID and device set, even for custom names', () => {
-  const result = runSmoke('success', {deviceId: 'private-id'});
+  const result = runSmoke('success', { deviceId: 'private-id' });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  const calls = result.calls.filter(a => a[0] === 'simctl');
-  assert.ok(calls.some(a => a[3] === 'launch'));
+  const calls = result.calls.filter((a) => a[0] === 'simctl');
+  assert.ok(calls.some((a) => a[3] === 'launch'));
   for (const call of calls) {
     assert.deepEqual(call.slice(1, 3), ['--set', result.simulatorRoot]);
     if (call[3] !== 'list') assert.ok(call.includes('private-id'));
   }
-  const missing = runSmoke('success', {deviceId: 'missing-id'});
+  const missing = runSmoke('success', { deviceId: 'missing-id' });
   assert.notEqual(missing.status, 0);
-  assert.ok(!missing.calls.some(a => a.includes('boot')));
+  assert.ok(!missing.calls.some((a) => a.includes('boot')));
+});
+
+test('simctl launch does not depend on descendants closing the stdout pipe', () => {
+  const result = runSmoke('launch-inherited', { deviceId: queueDevice });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /smoke OK: pid=4242/);
+});
+
+test('a hung launch fails before marker polling even if it printed a PID', () => {
+  const result = runSmoke('launch-hung', { deviceId: queueDevice });
+  assert.equal(result.status, 124);
+  assert.match(result.stderr, /simctl launch timed out/);
+  assert.match(result.stdout, /calculator: 4242/);
+  assert.ok(!result.calls.some((a) => a.includes('show')));
 });
 
 test('iOS reads the launched app success marker from unified logging', () => {
