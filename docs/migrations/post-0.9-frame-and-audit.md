@@ -55,7 +55,7 @@ deadline. The deadline does not cancel the engine operation. Configure with
 `configureSuspenseCache`; use the engine argument to `invalidateCommands` when
 only one scope should be invalidated. Unsupported structural inputs throw instead
 of colliding. Mutation completion callbacks remain tied to the invocation even
-when visible hook state has reset. See the [React guide](../../packages/react/README.md).
+when visible hook state has reset. See the [React guide](../getting-started.md#existing-apps-and-plain-functions).
 
 Put `uniffi.output` in a dedicated binding directory such as `uniffi/` or
 `src/bindings/`. It must not overlap schema/TS output or cover the Rust source root

@@ -219,8 +219,8 @@ bun scripts/analyze-nitro-parity-gaps.ts --require-public-parity
 
 소스 대조 지점:
 
-- [공개 generation 보호와 route](../../../packages/types/src/global-sync.ts), [입력 전달·오류 정규화](../../../packages/types/src/frame-engine-sync.ts)
-- [native sync binding](../../../packages/react-native/native/cpp/UnikitSyncBinding.inc), [caller-buffer/소유 버퍼](../../../packages/react-native/native/cpp/UnikitJSIBridge.cpp), [Rust caller-buffer handler](../../../crates/unikit-bridge/src/command_into.rs)
+- [공개 generation 보호와 route](../../../packages/rustra/src/types/global-sync.ts), [입력 전달·오류 정규화](../../../packages/rustra/src/types/frame-engine-sync.ts)
+- [native sync binding](../../../packages/rustra/native/cpp/UnikitSyncBinding.inc), [caller-buffer/소유 버퍼](../../../packages/rustra/native/cpp/UnikitJSIBridge.cpp), [Rust caller-buffer handler](../../../crates/unikit-bridge/src/command_into.rs)
 - [생성 C++ codec](../../../examples/react-native-calculator/modules/unikit-jsi/generated/unikit-generated-codecs.cpp)
 - [Rust DFS/index](../../../examples/calculator/src/parity_bench.rs), [Nitro DFS/index와 fresh buffer](../../../examples/react-native-calculator/modules/nitro-bench/nitro-bench/ios/HybridNitroBench.cpp)
 - [fixture·조회 범위](../../../examples/react-native-calculator/src/nitro-parity/cases.ts), [측정 순서](../../../examples/react-native-calculator/src/nitro-parity/measurement.ts), [고정 lane 순서](../../../examples/react-native-calculator/src/nitro-parity/contract.ts)

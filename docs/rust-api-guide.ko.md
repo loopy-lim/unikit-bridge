@@ -1316,7 +1316,7 @@ tauri_support::register_dispatch_with_swap_events(handle, reporter, builder)
 설계·상태 문서:
 [2026-09-09 네이티브 핫코어 설계](dev/plans/2026-09-09-native-hot-core-design.md).
 같은 루프의 React Native 쪽은
-[`packages/react-native/README.md`](../packages/react-native/README.md).
+[React Native 설정 가이드](extending/react-native-setup.ko.md).
 
 ---
 

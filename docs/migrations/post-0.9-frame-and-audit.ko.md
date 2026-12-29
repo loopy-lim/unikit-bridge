@@ -52,7 +52,7 @@ SSR 요청·계정별로 Provider 엔진을 분리한다. Suspense 캐시는 엔
 않는다. `configureSuspenseCache`로 조정하고, 한 엔진만 무효화하려면
 `invalidateCommands`에 엔진을 전달한다. 미지원 입력은 키 충돌 대신 오류로 거부한다.
 Mutation 완료 콜백은 표시 상태 초기화 후에도 해당 호출에 귀속된다.
-[React 가이드](../../packages/react/README.ko.md)를 참고한다.
+[React 가이드](../getting-started.ko.md#기존-앱과-일반-함수)를 참고한다.
 
 `uniffi.output`은 `uniffi/` 또는 `src/bindings/` 같은 바인딩 전용 디렉터리로 둔다.
 schema·TS 출력과 겹치거나 Rust 소스 루트·Cargo manifest를 덮을 수 없다. 성공한

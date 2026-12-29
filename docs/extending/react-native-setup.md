@@ -277,3 +277,12 @@ An ambiguous Cargo package error is resolved by narrowing `codegen.rustManifest`
 and `codegen.rustPackage` to the app crate. If the generator binary is
 ambiguous, add `codegen.rustBinary`. A staticlib target error is resolved by
 adding `staticlib` to `[lib] crate-type`.
+
+## Related UniKit product: UniKit Engine
+
+This guide covers `rustra`'s JSI bridge for React Native on iOS and Android. If
+you are looking for a **non-WebView macOS / Linux desktop runtime** for
+**existing bare React Native apps**, see **[UniKit Engine](https://unikit.ll3.kr/engine)**
+([Engine documentation](https://unikit.ll3.kr/docs?topic=engine)). UniKit Engine
+is an independent product separate from `rustra`; compatibility or combined
+usage with `rustra` is not assumed or guaranteed without separate verification.

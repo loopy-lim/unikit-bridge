@@ -1,6 +1,8 @@
-English | [Korean](./README.ko.md)
+<p align="center">
+  <a href="https://rustra.ll3.kr"><img src=".github/rustra.svg" alt="rustra — Call Rust from TypeScript." width="100%" /></a>
+</p>
 
-# unikit
+**English** · [한국어](./README.ko.md) · [Docs](https://rustra.ll3.kr/docs/en/README) · [Demo](https://rustra.ll3.kr/#demo)
 
 One Rust core → type-safe clients for Node, Bun, Tauri, and React Native — over
 a compact binary wire, gated by a contract that blocks breaking schema changes

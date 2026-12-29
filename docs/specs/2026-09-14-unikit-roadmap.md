@@ -325,7 +325,7 @@ P1~P6을 적용한다. 도메인 계산 비용이 대부분이면 브릿지 최�
 - [프로젝트 README](../../README.ko.md), [호환성 계약](../compatibility-contract.ko.md), [호환성 매트릭스](../compatibility-matrix.ko.md)
 - [버전 정책](../versioning-policy.ko.md), [안전 계약](../safety-contract.ko.md), [Frame 전환 마이그레이션](../migrations/post-0.9-frame-and-audit.ko.md)
 - [기존 온보딩 게이트](../../scripts/onboarding-gate.mjs), [packed RN consumer 검사](../../scripts/check-packed-react-native-consumer.mjs), [기본 CI 정의](../../.github/workflows/ci.yml)
-- [타입화 에러 생성](../../packages/cli/src/generate-errors.ts), [실제 에러 생성물](../../examples/calculator/generated/errors.ts), [React 캐시](../../packages/react/src/suspense-cache.ts)
+- [타입화 에러 생성](../../packages/rustra/src/cli/generate-errors.ts), [실제 에러 생성물](../../examples/calculator/generated/errors.ts), [React 캐시](../../packages/rustra/src/react/suspense-cache.ts)
 - [Benchmark 정의](../../.github/workflows/bench.yml), [회귀 판정](../../scripts/check-criterion-regression.mjs), [호스트 수동 검증 기록](../verification-checklist.ko.md)
 - [UniFFI 현재 범위](../extending/uniffi-bindings.ko.md), [실험 hot-core 설계](../dev/plans/2026-09-09-native-hot-core-design.md), [9월 12일 감사 기록](../dev/superpowers/reviews/2026-09-12-audit-remediation.md)
 

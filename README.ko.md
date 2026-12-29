@@ -1,6 +1,8 @@
-[English](./README.md)
+<p align="center">
+  <a href="https://rustra.ll3.kr"><img src=".github/rustra.svg" alt="rustra — Rust 함수를 TypeScript에서 호출하기" width="100%" /></a>
+</p>
 
-# unikit
+[English](./README.md) · **한국어** · [개발 문서](https://rustra.ll3.kr/docs/README) · [데모](https://rustra.ll3.kr/#demo)
 
 하나의 Rust 코어 → Node, Bun, Tauri, React Native 어디서든 동작하는 타입 안전
 클라이언트 — compact 바이너리 와이어 위에서, CI에서 breaking 스키마 변경을

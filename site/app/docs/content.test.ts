@@ -152,3 +152,34 @@ test('local article links and section anchors resolve in both languages', () => 
     }
   }
 });
+
+test('docs hub links to UniKit Engine as an independent product and preserves benchmark anchors', () => {
+  for (const ko of [true, false]) {
+    for (const path of ['README', 'extending/react-native-setup']) {
+      const { body } = render(path, ko);
+      const hrefs = new Set(
+        Array.from(body.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g), (match) => match[1]),
+      );
+      assert.ok(hrefs.has('https://unikit.ll3.kr/engine'), `${path}: missing Engine link`);
+      assert.ok(
+        hrefs.has('https://unikit.ll3.kr/docs?topic=engine'),
+        `${path}: missing Engine docs link`,
+      );
+    }
+    const bench = render('benchmarks', ko).body;
+    const anchors = ko
+      ? [
+          'android-hermes-release-단건과-32건-배치',
+          'ios-시뮬레이터-hermes-release-단건과-32건-배치',
+          'nodejs-배치-처리량',
+        ]
+      : [
+          'android-hermes-release-single-calls-and-batches-of-32',
+          'ios-simulator-hermes-release-single-calls-and-batches-of-32',
+          'nodejs-batch-throughput',
+        ];
+    for (const anchor of anchors) {
+      assert.ok(bench.includes(`id="${anchor}"`), `missing benchmark anchor ${anchor}`);
+    }
+  }
+});
