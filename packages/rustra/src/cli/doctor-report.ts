@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import {
   defaultDoctorRunner,
   type DoctorCheck,
@@ -9,6 +9,7 @@ import {
 } from './doctor-types.js';
 import { check, memoizeRunner, readConfig } from './doctor-support.js';
 import { collectConfigChecks } from './doctor-checks.js';
+import { transportChecks } from './doctor-transport.js';
 import { collectBaseChecks } from './doctor-base-checks.js';
 import { buildMatrix, collectSectionChecks } from './doctor-matrix.js';
 
@@ -40,6 +41,7 @@ export function collectDoctorReport(
   // 한 섹션이 red 여도 다른 섹션 검사는 계속 수행된다(루프가 예외를 던지지 않는다).
   checks.push(...collectSectionChecks(cached, configPath, parsed.config));
   checks.push(...collectConfigChecks(options, cached, configPath, parsed.config));
+  checks.push(...transportChecks(dirname(configPath), parsed.config, cached));
   // 매트릭스는 checks 의 파생 뷰 — 호스트 섹션이 2개 이상일 때만 필드 자체를 만든다.
   const matrix = buildMatrix(checks, parsed.config);
   return matrix ? { schemaVersion: 1, checks, matrix } : { schemaVersion: 1, checks };

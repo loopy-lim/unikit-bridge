@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, lstatSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, lstatSync, realpathSync, watch, type FSWatcher } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
@@ -77,7 +77,7 @@ export type WatchHandle = {
 export function createWatchLoop(
   perform: (reason: string) => Promise<void>,
   shouldRun: () => boolean | Promise<boolean>,
-  debounceMs = 300,
+  debounceMs = 80,
 ): WatchLoop {
   const errorOutput = console.error;
   const runContext = new AsyncLocalStorage<object>();
@@ -153,19 +153,59 @@ export function createWatchLoop(
   };
 }
 
-/**
- * Poll pathname snapshots instead of retaining inode subscriptions. This avoids
- * fs.watch descriptor limits/async EMFILE and reconciles atomic replacement,
- * missing paths and directory creation equally on Node and Bun.
- */
-function pollPaths(
+function watchPaths(
+  root: string,
   snapshot: () => Map<string, string>,
   onChange: (path: string) => void,
 ): WatchHandle {
   let previous = snapshot();
   let disposed = false;
-  const timer = setInterval(() => {
+  const handles = new Map<string, { watcher: FSWatcher; stamp: string }>();
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  let fallback = false;
+  function schedule() {
+    if (!disposed && !pending) pending = setTimeout(reconcile, 15);
+  }
+  function close() {
+    for (const { watcher } of handles.values()) watcher.close();
+    handles.clear();
+  }
+  function usePolling() {
+    if (disposed || fallback) return;
+    fallback = true;
+    close();
+    clearInterval(timer);
+    timer = setInterval(reconcile, 100);
+  }
+  function subscribe() {
+    if (fallback) return;
+    const directories = new Map([[dirname(root), 'parent']]);
+    for (const [path, stamp] of previous) {
+      if (stamp.startsWith('directory:')) directories.set(path, stamp);
+      if (directories.size > 128) return usePolling();
+    }
+    for (const [path, handle] of handles) {
+      if (directories.get(path) === handle.stamp) continue;
+      handle.watcher.close();
+      handles.delete(path);
+    }
+    try {
+      for (const [path, stamp] of directories) {
+        if (handles.has(path)) continue;
+        const watcher = watch(path, (_event, filename) => {
+          if (stamp !== 'parent' || !filename || filename === basename(root)) schedule();
+        });
+        watcher.on('error', usePolling);
+        handles.set(path, { watcher, stamp });
+      }
+    } catch {
+      usePolling();
+    }
+  }
+  function reconcile() {
     if (disposed) return;
+    if (pending) clearTimeout(pending);
+    pending = undefined;
     let next: Map<string, string>;
     try {
       next = snapshot();
@@ -178,14 +218,19 @@ function pollPaths(
     const changed = new Set([...previous.keys(), ...next.keys()]);
     const before = previous;
     previous = next;
+    subscribe();
     for (const path of changed) {
       if (disposed) break;
       if (before.get(path) !== next.get(path)) onChange(path);
     }
-  }, 100);
+  }
+  let timer = setInterval(reconcile, 1500);
+  subscribe();
   return {
     dispose() {
       disposed = true;
+      close();
+      if (pending) clearTimeout(pending);
       clearInterval(timer);
     },
   };
@@ -279,7 +324,8 @@ function snapshotWatchRoot(
 export function createFileWatch(specs: readonly FileWatchSpec[]): WatchHandle {
   const handles = specs.map((spec) => {
     const original = resolve(spec.path);
-    return pollPaths(
+    return watchPaths(
+      original,
       () => snapshotWatchRoot(original, false),
       (path) => spec.onChange(path, relative(original, path) || undefined),
     );
@@ -314,5 +360,5 @@ export function createSourceWatch(
 ): WatchHandle {
   const original = resolve(root);
   const excluded = excludedPaths.map((path) => resolve(path));
-  return pollPaths(() => snapshotWatchRoot(original, true, excluded), onChange);
+  return watchPaths(original, () => snapshotWatchRoot(original, true, excluded), onChange);
 }

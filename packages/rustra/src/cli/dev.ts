@@ -15,7 +15,7 @@ import { buildDylibCore, liveArtifactPath, publishGatedArtifact } from './dev-dy
 import { buildWasmEngine } from './dev-wasm.js';
 import { captureSchemaParity } from './dev-schema-capture.js';
 import {
-  devInputFingerprint,
+  createDevFingerprint,
   resolveRustInputPaths,
   type RustInputInvocation,
   type RustInputPaths,
@@ -24,6 +24,7 @@ import { runLegacyDev } from './legacy-dev.js';
 import { withDevGeneratedInputExclusions } from './dev-generated-inputs.js';
 import { createParityGate } from './parity-gate.js';
 import { readFile } from 'node:fs/promises';
+import { currentOutput } from './setup-reuse.js';
 import { isAbortedOperation } from './process.js';
 import { buildDevRuntime, createDevPublication } from './dev-runtime.js';
 
@@ -122,11 +123,8 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
   let configText = '';
   let regenerating = false;
   let lastGeneratedSchema: string | undefined;
-  // warm-loop Stage 1(§(b)) — 마지막 **성공** 파이프라인이 소비한 Rust 입력 지문.
-  // 프로세스 메모리에만 산다(디스크 상태 없음) — 시작 후 첫 틱은 항상 전체
-  // 파이프라인을 돈다. 채택은 성공 틱에서만(아래), 실패·게이트 거부 틱은 이
-  // 값을 건드리지 못한다 — 실패 상태의 지문이 다음 틱의 스킵 근거가 되는
-  // fail-open 을 막는다.
+  const devInputFingerprint = createDevFingerprint();
+  let rendered: string | undefined;
   let lastSuccessfulFingerprint: string | undefined;
   let inputPaths: RustInputPaths;
   let inputPathKey = '';
@@ -177,6 +175,12 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
           tree,
           (changed) => {
             if (config.uniffiBindingPath && isBindingOutputPath(config.uniffiBindingPath, changed))
+              return;
+            if (
+              lastSuccessfulFingerprint &&
+              inputPaths.ignoreScripts &&
+              /\.[cm]?[jt]sx?$/i.test(changed)
+            )
               return;
             loop.schedule('Rust change');
           },
@@ -281,11 +285,13 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
         const { runCodegen } = await import('./cli-codegen.js');
         await runCodegen(['--config', configPath], {
           signal: cancellation.signal,
+          skipGenerate: () => !!rendered && rendered === currentOutput(configPath),
           beforeGenerate: config.nativeBuilds.length
             ? () => buildDevRuntime(config, cancellation.signal)
             : undefined,
         });
         if (disposed) return;
+        rendered = currentOutput(configPath);
         lastGeneratedSchema = readSchemaSnapshot(config.schemaPath);
         if (disposed) return;
         if (config.devWasm) {
@@ -331,11 +337,6 @@ async function runConfigDev(configPath: string, inspect: boolean): Promise<DevWa
         const livePath = publishGatedArtifact(dylibPublish.artifact, dylibPublish.livePath);
         log(`[dev:dylib] launch the host with UNIKIT_HOT_CORE=${livePath}`);
       }
-      // 지문 채택 — 성공 틱 한정(게이트 거부는 위에서 return, 빌드 실패는 catch 로
-      // 가므로 여기에 못 미친다). 코드젠이 **소비한** 입력의 판정 시점 지문을
-      // 채택한다: 코드젠 도중의 편집은 다음 틱 지문을 바꿔놓았을 것이므로, 채택값이
-      // 코드젠 뒤 디스크 재계산값이라면 그 편집이 스킵에 삼켜지는 구멍이 생긴다.
-      // 계산 실패(undefined) 틱은 채택을 보류 — 다음 틱도 전체 파이프라인을 돈다.
       // A first build can discover include!/build-script inputs through Cargo
       // dep-info. Start watching them now, then run once with a pre-build
       // fingerprint of the expanded set rather than adopting a post-build read.

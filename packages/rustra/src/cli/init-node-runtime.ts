@@ -26,17 +26,83 @@ fn run_invoke_stdio() -> unikit_bridge::Result<()> {
     Ok(())
 }
 
+const MAX_LINE_BYTES: u64 = 16 * 1024 * 1024;
+
 fn run_serve_stdio() -> unikit_bridge::Result<()> {
     let package = unikit_app::package();
-    let stdin = std::io::stdin();
-    let mut stdout = std::io::stdout().lock();
-    for line in stdin.lock().lines() {
-        let line = line?;
-        if line.trim().is_empty() { continue; }
-        let response = invoke_response(&package, &line);
-        serde_json::to_writer(&mut stdout, &response).map_err(unikit_bridge::UnikitError::internal)?;
-        stdout.write_all(b"\\n")?;
+    let mut stdin = std::io::stdin().lock();
+    let mut stdout = std::io::BufWriter::new(std::io::stdout().lock());
+    let mut line = String::new();
+    let mut frame = Vec::new();
+    while let Some(&first) = stdin.fill_buf()?.first() {
+        if first == 0 {
+            stdin.consume(1);
+            serve_frames(&package, &mut stdin, &mut stdout, &mut frame)?;
+        } else {
+            line.clear();
+            (&mut stdin).take(MAX_LINE_BYTES + 1).read_line(&mut line)?;
+            if line.len() as u64 > MAX_LINE_BYTES { return Err(unikit_bridge::UnikitError::invalid_args("line too large")); }
+            if line.trim().is_empty() { continue; }
+            let response = invoke_response(&package, &line);
+            write_json(&mut stdout, &response)?;
+        }
         stdout.flush()?;
+    }
+    Ok(())
+}
+
+fn write_json(out: &mut impl Write, response: &Value) -> unikit_bridge::Result<()> {
+    serde_json::to_writer(&mut *out, response).map_err(unikit_bridge::UnikitError::internal)?;
+    out.write_all(b"\\n")?;
+    Ok(())
+}
+
+fn serve_frames(
+    package: &unikit_bridge::Package,
+    input: &mut impl Read,
+    out: &mut impl Write,
+    frame: &mut Vec<u8>,
+) -> unikit_bridge::Result<()> {
+    const MAX_FRAME: usize = 1024 * 1024;
+    let mut count = [0; 2];
+    input.read_exact(&mut count)?;
+    let count = u16::from_le_bytes(count);
+    if !(1..=256).contains(&count) {
+        return Err(unikit_bridge::UnikitError::invalid_args("invalid frame count"));
+    }
+    let limit = if count == 1 { MAX_FRAME } else { 256 };
+    let mut response = [0u8; 256];
+    for _ in 0..count {
+        let mut id = [0; 4];
+        let mut size = [0; 4];
+        input.read_exact(&mut id)?;
+        input.read_exact(&mut size)?;
+        let len = u32::from_le_bytes(size) as usize;
+        if !(2..=limit).contains(&len) {
+            return Err(unikit_bridge::UnikitError::invalid_args("invalid frame size"));
+        }
+        frame.resize(len, 0);
+        input.read_exact(frame)?;
+        let error = match package.invoke_frame_into(frame, &mut response[9..]) {
+            Ok(unikit_bridge::DirectResponse::Written(n)) => {
+                response[1..5].copy_from_slice(&id);
+                response[5..9].copy_from_slice(&(n as u32).to_le_bytes());
+                out.write_all(&response[..9 + n])?;
+                continue;
+            }
+            Ok(unikit_bridge::DirectResponse::Buffered(reply)) if reply.len() <= MAX_FRAME + 8 => {
+                out.write_all(&[0])?;
+                out.write_all(&id)?;
+                out.write_all(&(reply.len() as u32).to_le_bytes())?;
+                out.write_all(&reply)?;
+                continue;
+            }
+            Ok(unikit_bridge::DirectResponse::Buffered(reply)) => unikit_bridge::UnikitError::payload_too_large(reply.len(), MAX_FRAME + 8),
+            Err(error) => error,
+        };
+        let mut response = error_response(error);
+        response["id"] = Value::from(u32::from_le_bytes(id));
+        write_json(out, &response)?;
     }
     Ok(())
 }
@@ -83,7 +149,8 @@ fn handle_request(package: &unikit_bridge::Package, request: &mut Value) -> unik
     }
     if command == "__unikit_capabilities" {
         return Ok(json!({ "ok": true, "result": {
-            "events": "polling", "batch": "invoke-v1", "autoBatch": "settled-v1"
+            "events": "polling", "batch": "invoke-v1", "autoBatch": "settled-v1",
+            "maxLineBytes": MAX_LINE_BYTES, "frame": "mixed-v1"
         } }));
     }
     if command == "__drainEvents" {

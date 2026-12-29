@@ -10,6 +10,7 @@ import {
 } from '../types/index.js';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { verifiedCommand } from './verified-command.js';
+import type { NodeLoopBinaryCodecs } from './node-binary-framing.js';
 
 /**
  * Node JSON 엔진의 기술적 지표(A02) — compatibility-matrix.md 의 Node 열 셀을
@@ -177,8 +178,9 @@ export type NodeBootstrapOptions = {
   binaryName?: string;
   args?: string[];
   spawnOptions?: Parameters<typeof spawn>[2];
-  /** Keep command state and events in one NDJSON runtime (`serve` by default). */
   persistent?: boolean;
+  frameCodecs?: NodeLoopBinaryCodecs;
+  frameInputs?: ReadonlyMap<string, string[] | Readonly<Record<string, string>>>;
   /** Maximum wait for runtime contract/capability probes (default 5000 ms). */
   readinessTimeoutMs?: number;
   contractHash?: string;

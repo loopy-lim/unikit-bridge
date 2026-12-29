@@ -77,7 +77,10 @@ export function createSchemaPostcardCodec(
       new DataView(cmdId.buffer).setUint16(0, commandId, true);
       return concatBytes([cmdId, input.encode(args)]).buffer as ArrayBuffer;
     },
-    decode(buf: ArrayBuffer | ArrayBufferView): {
+    decode(
+      buf: ArrayBuffer | ArrayBufferView,
+      exactLength = false,
+    ): {
       ok: boolean;
       result?: unknown;
       error?: UnikitError;
@@ -97,8 +100,11 @@ export function createSchemaPostcardCodec(
       // postcard output at offset 8
       try {
         const v = output.decode(u8, 8);
+        if (exactLength && 8 + v.bytesRead !== u8.length)
+          throw new Error('unexpected response length');
         return { ok: true, result: outputSchema.type === 'null' ? undefined : v.value };
-      } catch {
+      } catch (error) {
+        if (exactLength) throw error;
         return {
           ok: false,
           error: { code: 'invoke.failed', message: 'response postcard decode failed' },

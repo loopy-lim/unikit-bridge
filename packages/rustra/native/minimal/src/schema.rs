@@ -7,7 +7,8 @@ macro_rules! commands {
         pub fn package() -> Package {
             let builder = Package::builder(env!("CARGO_PKG_NAME"));
             $($(#[cfg($cfg)])? let builder = builder.try_function(stringify!($name), $name,
-                |(code, message)| UnikitError::custom(code, message));)*
+                |(code, message)| UnikitError::custom(code, message))
+                .command_execution(stringify!($name), unikit_bridge::CommandExecution::Sync);)*
             builder.build()
         }
     };

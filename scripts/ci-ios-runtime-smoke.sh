@@ -32,10 +32,27 @@ process.stdin.on("end", () => {
 });
 ')"
 echo "smoke: booting simulator $sim_id"
-"${simctl[@]}" boot "$sim_id" 2>/dev/null || true
-"${simctl[@]}" bootstatus "$sim_id" -b
+if [[ ${UNIKIT_CI_SIM_SET:-} == "$RUNNER_TEMP/devices" ]]; then
+  python3 "$(dirname "${BASH_SOURCE[0]}")/ci-ios-boot.py" "$sim_id"
+else
+  "${simctl[@]}" boot "$sim_id" 2>/dev/null || true
+  "${simctl[@]}" bootstatus "$sim_id" -b
+fi
 echo "smoke: installing $bundle_id"
-"${simctl[@]}" install "$sim_id" "$app"
+if install_output="$("${simctl[@]}" install "$sim_id" "$app" 2>&1)"; then
+  printf '%s' "$install_output"
+else
+  install_status=$?
+  printf '%s\n' "$install_output" >&2
+  if [[ ${UNIKIT_CI_SIM_SET:-} != "$RUNNER_TEMP/devices" || $install_status != 2 ||
+        $install_output != *'(domain=IXErrorDomain, code=2)'* ]] ||
+     ! grep -Eq "^[[:space:]]*Failed to set icon resources promise for ${bundle_id//./[.]}$" <<< "$install_output"; then
+    exit "$install_status"
+  fi
+  echo '::warning::Simulator rejected icon resources immediately after boot; retrying installation once'
+  sleep 5
+  "${simctl[@]}" install "$sim_id" "$app"
+fi
 started_at="@$(date +%s)"
 native_sim_dir="/tmp/unikit-ios-native-${started_at#@}-$$"
 native_sim_stdout_path="$native_sim_dir/unikit-ios-native.stdout.log"
