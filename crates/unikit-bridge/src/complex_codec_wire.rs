@@ -203,6 +203,8 @@ impl<'a> Reader<'a> {
     pub(crate) fn string(&mut self) -> Result<String> {
         let length = self.length()?;
         let bytes = self.raw(length)?;
-        String::from_utf8(bytes.to_vec()).map_err(|_| error("invalid UTF-8 string"))
+        simdutf8::basic::from_utf8(bytes)
+            .map(str::to_owned)
+            .map_err(|_| error("invalid UTF-8 string"))
     }
 }

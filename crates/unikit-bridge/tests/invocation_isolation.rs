@@ -51,7 +51,14 @@ fn state_is_available_in_json_frame_direct_and_raw_routes() {
             package.invoke_frame_into(&[1, 0, 2], &mut target).unwrap(),
             unikit_bridge::DirectResponse::Written(9)
         ));
-        assert_eq!(target[8], 42);
+        assert_eq!(&target[..9], frame);
+        let unikit_bridge::DirectResponse::Buffered(buffered) = package
+            .invoke_frame_into(&[1, 0, 2], &mut target[..8])
+            .unwrap()
+        else {
+            panic!("header-only target cannot hold the response");
+        };
+        assert_eq!(buffered, frame);
         assert_eq!(package.invoke_raw(1, &[2]).unwrap(), 42);
     }
 }

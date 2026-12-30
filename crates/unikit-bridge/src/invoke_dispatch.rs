@@ -1,6 +1,12 @@
 impl Package {
     #[inline]
     fn invoke_frame_command(&self, command: &Command, payload: &[u8]) -> crate::Result<Vec<u8>> {
+        if let Some(handler) = &command.postcard_handler {
+            self.capability_satisfied(command)?;
+            return catch_handler_panic(std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+                || with_state_context(&self.states, || handler(payload)),
+            )));
+        }
         match self.invoke_frame_into_command(command, payload, &mut [])? {
             DirectResponse::Buffered(response) => Ok(response),
             DirectResponse::Written(_) => Err(UnikitError::internal(

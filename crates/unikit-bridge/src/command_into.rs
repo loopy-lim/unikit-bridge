@@ -1,3 +1,27 @@
+fn postcard_input<I: DeserializeOwned>(payload: &[u8], strict_args: bool) -> crate::Result<I> {
+    let body = payload
+        .get(2..)
+        .ok_or_else(|| UnikitError::invalid_args("frame: payload too short"))?;
+    let (input, remaining) = postcard::take_from_bytes(body)
+        .map_err(|e| UnikitError::invalid_args(format!("postcard decode: {e}")))?;
+    if strict_args && !remaining.is_empty() {
+        return Err(UnikitError::invalid_args(
+            "postcard decode: trailing argument bytes",
+        ));
+    }
+    Ok(input)
+}
+
+fn postcard_response<O: Serialize>(output: &O) -> crate::Result<Vec<u8>> {
+    let encoded_len = postcard::experimental::serialized_size(output)
+        .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))?;
+    let mut response = Vec::with_capacity(checked_frame_response_len(encoded_len)?);
+    response.resize(8, 0);
+    response[0] = 1;
+    postcard::to_extend(output, response)
+        .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))
+}
+
 fn build_frame_into_handler<I, O, F>(
     command: &Command,
     handler: &Arc<F>,
@@ -19,17 +43,7 @@ where
         let strict_args = command.function_args.is_some();
         let handler_into = handler.clone();
         Some(Arc::new(move |payload: &[u8], target: &mut [u8]| {
-            if payload.len() < 2 {
-                return Err(UnikitError::invalid_args("frame: payload too short"));
-            }
-            let (input, remaining): (I, _) = postcard::take_from_bytes(&payload[2..])
-                .map_err(|e| UnikitError::invalid_args(format!("postcard decode: {e}")))?;
-            if strict_args && !remaining.is_empty() {
-                return Err(UnikitError::invalid_args(
-                    "postcard decode: trailing argument bytes",
-                ));
-            }
-            let output = handler_into(input)?;
+            let output = handler_into(postcard_input(payload, strict_args)?)?;
 
             // Try-first: caller 버퍼에 바로 직렬화를 시도한다. 대부분의 응답은
             // 여기서 한 번의 패스로 끝난다 — 이전의 serialized_size 선행 패스
@@ -52,15 +66,7 @@ where
 
             // 큰 응답은 현재 output을 정확히 한 번 직렬화해 캐시에 넘긴다.
             // 핸들러를 재실행하지 않으므로 비멱등 command도 안전하다.
-            let encoded_len = postcard::experimental::serialized_size(&output)
-                .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))?;
-            let response_len = checked_frame_response_len(encoded_len)?;
-            let mut response = Vec::with_capacity(response_len);
-            response.resize(8, 0);
-            response[0] = 1;
-            let response = postcard::to_extend(&output, response)
-                .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))?;
-            Ok(DirectResponse::Buffered(response))
+            postcard_response(&output).map(DirectResponse::Buffered)
         }))
     } else {
         let (input_codec, output_codec) = CompiledComplex::pair(
