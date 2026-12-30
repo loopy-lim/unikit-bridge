@@ -48,7 +48,7 @@ Then, and every time you update your native dependencies, run:
 bundle exec pod install --project-directory=ios
 ```
 
-The example uses CocoaPods 1.17, whose `cocoapods-core` requires Active Support < 8. [GHSA-8474-xrp6-wh69](https://github.com/advisories/GHSA-8474-xrp6-wh69) remains open for the locked 7.2.x build dependency. Use trusted Podfiles and podspecs; revisit the lock when a compatible fix is available.
+The published `cocoapods-core` 1.17.0 requires Active Support < 8. The Gemfile pins [the upstream compatibility change](https://github.com/CocoaPods/Core/commit/b026f6c820bab79a83536907145317fc7e1b473d) so CocoaPods can use Active Support 8.0.5.2, which fixes [GHSA-8474-xrp6-wh69](https://github.com/advisories/GHSA-8474-xrp6-wh69). Remove the Git pin when a compatible CocoaPods release is available on RubyGems.
 
 For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
 

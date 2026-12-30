@@ -289,6 +289,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "simdutf8"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
+
+[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -344,7 +350,7 @@ checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
 
 [[package]]
 name = "unikit-bridge"
-version = "0.13.1"
+version = "0.14.0"
 dependencies = [
  "hex",
  "inventory",
@@ -353,12 +359,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "simdutf8",
  "unikit-bridge-macros",
 ]
 
 [[package]]
 name = "unikit-bridge-macros"
-version = "0.13.1"
+version = "0.14.0"
 dependencies = [
  "proc-macro2",
  "quote",

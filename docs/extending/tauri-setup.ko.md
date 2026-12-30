@@ -8,7 +8,7 @@
 ## 기존 앱을 한 명령으로 준비하기
 
 프런트엔드 루트의 `unikit.json`에 `"tauri": {}`를 켜고 CLI 0.18.0으로 실행한다.
-Rust 코어와 Tauri 호스트에는 모두 Unikit 0.13.1을 사용한다.
+Rust 1.92 이상과 Tauri 2.13.1을 사용한다. CLI 0.18.0이 생성한 파일도 포함해 코어와 호스트 모두 Unikit 0.14.0으로 맞춘다. [이전 방법](../migrations/rust-0.13-to-0.14.ko.md)을 참고한다.
 
 ```bash
 bunx --bun @unikit-bridge/rustra@0.18.0 setup --config unikit.json
@@ -108,7 +108,7 @@ bunx --bun @unikit-bridge/rustra@0.18.0 codegen --config unikit.json
 
 ```toml
 [dependencies]
-unikit-bridge = { version = "0.13.1", features = ["tauri"] }
+unikit-bridge = { version = "0.14.0", features = ["tauri"] }
 unikit-app = { path = "../unikit-app" }   # 여러분의 코어 크레이트
 ```
 

@@ -131,7 +131,7 @@ function 으로 발급한다(진짜 유니캐스트). CallInvoker 가 있으면 
 
 | Package                 | Manifest version |
 | ----------------------- | ---------------- |
-| Rust workspace crates   | 0.13.1           |
+| Rust workspace crates   | 0.14.0           |
 | `@unikit-bridge/rustra` | 0.18.0           |
 
 <!-- release:versions:end -->

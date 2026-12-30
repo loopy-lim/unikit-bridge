@@ -58,7 +58,7 @@ console.log(await greet('World'));
 
 Rustra 0.17 defaults to a minimal bridge for new React Native integrations. See [profile selection and rollback](docs/migrations/0.16-to-0.17.md) before creating a new integration.
 
-For an existing app, preview `rustra add --dry-run` before running `rustra add`. The generated entry selects the configured host. [Setup, reload and React queries](docs/getting-started.md#existing-apps-and-plain-functions) require `@unikit-bridge/rustra` 0.18.0 and Rust crates 0.13.1 or later.
+For an existing app, preview `rustra add --dry-run` before running `rustra add`. The generated entry selects the configured host. [Setup, reload and React queries](docs/getting-started.md#existing-apps-and-plain-functions) require `@unikit-bridge/rustra` 0.18.0 and Rust crates 0.13.1 or later. For Tauri, [upgrade both manifests to 0.14.0](docs/migrations/rust-0.13-to-0.14.md) and use Rust 1.92+.
 
 `PackageBuilder::function` registers a macro-free function with 0–12
 positional arguments — no wrapper structs, no `#[bridge_type]`. When you need
@@ -171,7 +171,7 @@ bunx --bun @unikit-bridge/rustra@0.18.0 generate --config unikit.json --check   
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.1"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
 schemars = { version = "0.8", features = ["derive"] }
 ```

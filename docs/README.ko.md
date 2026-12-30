@@ -2,7 +2,7 @@
 
 # rustra 문서
 
-`rustra`(`unikit-bridge`)는 Rust 패키지를 한 번 정의하면 **Node.js**, **Bun**, **Tauri**, **React Native**(iOS / Android)용 타입 안전 TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크입니다(`@unikit-bridge/rustra@0.18.0` · Rust 크레이트 `0.13.1`).
+`rustra`(`unikit-bridge`)는 Rust 패키지를 한 번 정의하면 **Node.js**, **Bun**, **Tauri**, **React Native**(iOS / Android)용 타입 안전 TypeScript 클라이언트를 자동 생성하는 브릿지 프레임워크입니다(`@unikit-bridge/rustra@0.18.0` · Rust 크레이트 `0.14.0`).
 
 ## 배우기
 

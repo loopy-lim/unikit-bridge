@@ -58,6 +58,13 @@ where
             serde_json::to_value(output).map_err(UnikitError::internal)
         }),
     );
+    if matches!(route, FrameRoute::Postcard) {
+        let owned = Arc::clone(&handler);
+        let strict_args = function_args.is_some();
+        command.postcard_handler = Some(Arc::new(move |payload| {
+            postcard_response(&owned(postcard_input(payload, strict_args)?)?)
+        }));
+    }
     command.frame_into_handler = build_frame_into_handler(&command, &handler, route);
     (command.raw_handler, command.raw_input_kinds) =
         build_raw_handler(&command.input_schema, &command.output_schema, &handler);
@@ -110,6 +117,7 @@ fn prepare_command(
         definitions: Arc::new(definitions),
         invoke,
         frame_into_handler: None,
+        postcard_handler: None,
         raw_handler: None,
         buffer_handler: None,
         raw_input_kinds: Vec::new(),

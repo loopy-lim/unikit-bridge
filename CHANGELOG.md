@@ -5,6 +5,10 @@
 
 ## Unreleased
 
+### Rust 0.14.0
+
+- 선택 기능 `tauri`의 의존성을 Tauri 2.13.1과 glib 0.22 계열로 올려 `VariantStrIter` 문제를 해결한다. Tauri 호스트는 Rust 1.92 이상이 필요하며 코어의 최소 버전은 1.88로 유지한다. [기존 앱 이전 방법](docs/migrations/rust-0.13-to-0.14.ko.md)을 확인한다.
+
 ## 0.12.0 (2026-10-03)
 
 ### Added

@@ -205,7 +205,13 @@ impl<'s, 'w, 'b> SerializeMap for SerMap<'s, 'w, 'b> {
         // 정렬은 원본과 동일한 바이트 비교. 총량 한도는 기록하면서 Writer 의
         // payload 한도가 대신 검사한다.
         let entries = buffer.as_mut_slice();
-        entries.sort_by(|left, right| left.0.as_slice().cmp(right.0.as_slice()));
+        if let [first, second] = entries {
+            if first.0.as_slice() > second.0.as_slice() {
+                std::mem::swap(first, second);
+            }
+        } else if entries.len() > 2 {
+            entries.sort_by(|left, right| left.0.as_slice().cmp(right.0.as_slice()));
+        }
         writer.varint(entries.len() as u128)?;
         for (key, value) in entries {
             writer.varint(key.as_slice().len() as u128)?;

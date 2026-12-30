@@ -12,6 +12,7 @@ pub(crate) struct Command {
     pub(crate) invoke: Arc<dyn Fn(Value) -> crate::Result<Value> + Send + Sync>,
     /// caller-buffer fast handler: 작은 응답을 호스트 메모리에 직접 직렬화한다.
     pub(crate) frame_into_handler: Option<BinIntoHandler>,
+    pub(crate) postcard_handler: Option<BufferHandler>,
     /// 스칼라 직결 raw 핸들러 — 인자/결과를 u64 슬롯으로 주고받는다.
     /// postcard 왕복이 없다(정의는 `build_command_raw` 참조).
     pub(crate) raw_handler: Option<RawHandler>,

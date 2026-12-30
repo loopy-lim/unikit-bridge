@@ -27,6 +27,9 @@ export function collectBaseChecks(
   const checks: DoctorCheck[] = [];
   const rustc = runner('rustc', ['--version']);
   const version = parseRustVersion(`${rustc.stdout}\n${rustc.stderr}`);
+  const minimum: [number, number, number] = config?.tauri ? [1, 92, 0] : UNIKIT_MSRV;
+  const msrv = minimum.slice(0, 2).join('.');
+  const toolchain = minimum.join('.');
   checks.push(
     conditionalCheck(
       'rustc.present',
@@ -42,11 +45,11 @@ export function collectBaseChecks(
     conditionalCheck(
       'rustc.msrv',
       true,
-      Boolean(rustc.ok && version && isVersionAtLeast(version, UNIKIT_MSRV)),
-      version ? `Rust ${version.join('.')} satisfies MSRV 1.88` : 'Rust satisfies MSRV 1.88',
-      `Rust 1.88 or newer is required${version ? ` (found ${version.join('.')})` : ''}`,
+      Boolean(rustc.ok && version && isVersionAtLeast(version, minimum)),
+      `Rust ${version?.join('.') ?? ''} satisfies MSRV ${msrv}`,
+      `Rust ${msrv} or newer is required${config?.tauri ? ' for Tauri' : ''}${version ? ` (found ${version.join('.')})` : ''}`,
       rustc.stderr || rustc.error,
-      ['rustup toolchain install 1.88.0', 'rustup default 1.88.0'],
+      [`rustup toolchain install ${toolchain}`, `rustup default ${toolchain}`],
     ),
   );
   const cargo = runner('cargo', ['--version']);

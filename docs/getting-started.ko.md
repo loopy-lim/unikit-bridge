@@ -6,7 +6,7 @@
 
 여러 인자와 일반 반환값을 사용하는 API는 [일반 함수 등록](./function-registration.ko.md)을 참고하세요.
 
-> **릴리스 버전:** 이 문서는 Rust crate 0.13.1과 npm 패키지 `@unikit-bridge/rustra@0.18.0`을
+> **릴리스 버전:** 이 문서는 Rust crate 0.14.0과 npm 패키지 `@unikit-bridge/rustra@0.18.0`을
 > 대상으로 한다. 네이티브 라이브러리·npm 패키지·생성물을 함께 갱신한다.
 > [패키지 통합](migrations/package-consolidation.ko.md)과 [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
 
@@ -21,15 +21,15 @@
 
 ## 전제 조건
 
-| 도구                         | 버전         | 필요한 경우                                                                                          |
-| ---------------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
-| Rust 툴체인                  | 1.88+ (MSRV) | 코어는 Rust 1.88 이상, 선택 기능 `tauri`는 Rust 1.90 이상 필요. 저장소 개발은 Rust 1.95.0 사용       |
-| Bun                          | 1.4+         | 아래 명령과 스캐폴드 데모. Bun 어댑터에는 Bun 필요                                                   |
-| Node.js                      | 18+          | Node 어댑터의 대체 런타임. Bun으로도 실행 가능. 저장소 스크립트는 Node 22.6+ 필요                    |
-| Cargo + 네이티브 링커        | 호스트별     | Rust 빌드에는 플랫폼 링커 필요. Node/Bun만 설정한 doctor는 별도 C++ 컴파일러나 CMake를 요구하지 않음 |
-| C++ 컴파일러 / CMake         | 출력별       | C++ 출력에는 컴파일러, RN에는 둘 다 필요                                                             |
-| Xcode / CocoaPods            | iOS 전용     | React Native iOS ([RN 설정 가이드](extending/react-native-setup.ko.md) 참고)                         |
-| Android SDK/NDK 27+, Java 17 | Android 전용 | React Native Android                                                                                 |
+| 도구                         | 버전         | 필요한 경우                                                                                                |
+| ---------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Rust 툴체인                  | 1.88+ (MSRV) | 코어는 Rust 1.88 이상, 이 저장소의 선택 기능 `tauri`는 Rust 1.92 이상 필요. 저장소 개발은 Rust 1.95.0 사용 |
+| Bun                          | 1.4+         | 아래 명령과 스캐폴드 데모. Bun 어댑터에는 Bun 필요                                                         |
+| Node.js                      | 18+          | Node 어댑터의 대체 런타임. Bun으로도 실행 가능. 저장소 스크립트는 Node 22.6+ 필요                          |
+| Cargo + 네이티브 링커        | 호스트별     | Rust 빌드에는 플랫폼 링커 필요. Node/Bun만 설정한 doctor는 별도 C++ 컴파일러나 CMake를 요구하지 않음       |
+| C++ 컴파일러 / CMake         | 출력별       | C++ 출력에는 컴파일러, RN에는 둘 다 필요                                                                   |
+| Xcode / CocoaPods            | iOS 전용     | React Native iOS ([RN 설정 가이드](extending/react-native-setup.ko.md) 참고)                               |
+| Android SDK/NDK 27+, Java 17 | Android 전용 | React Native Android                                                                                       |
 
 `rustra doctor`가 설정에 적용되는 행을 전부 검사한다 — [개발 허들 가이드](development-hurdles.ko.md) 참고.
 
@@ -80,7 +80,7 @@ Simulator·실기기·WebView 런타임 검증을 뜻하지 않는다.
 
 ### 기존 앱과 일반 함수
 
-이 기능을 쓰려면 `@unikit-bridge/rustra` 0.18.0과 `unikit-bridge`·`unikit-bridge-macros` 0.13.1을 함께 사용한다.
+`@unikit-bridge/rustra` 0.18.0과 `unikit-bridge`·`unikit-bridge-macros` 0.14.0을 함께 사용한다. CLI 0.18.0은 이전 Rust 버전으로 생성하므로 Tauri 호스트를 빌드하기 전에 [생성된 의존성 설정을 갱신한다](migrations/rust-0.13-to-0.14.ko.md).
 
 ```bash
 rustra add --dry-run
@@ -134,7 +134,7 @@ bun run try:node
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.1"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
 schemars = { version = "0.8", features = ["derive"] }
 ```

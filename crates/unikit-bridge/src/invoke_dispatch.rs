@@ -1,6 +1,12 @@
 impl Package {
     #[inline]
     fn invoke_frame_command(&self, command: &Command, payload: &[u8]) -> crate::Result<Vec<u8>> {
+        if let Some(handler) = &command.postcard_handler {
+            self.capability_satisfied(command)?;
+            return catch_handler_panic(std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+                || with_state_context(&self.states, || handler(payload)),
+            )));
+        }
         match self.invoke_frame_into_command(command, payload, &mut [])? {
             DirectResponse::Buffered(response) => Ok(response),
             DirectResponse::Written(_) => Err(UnikitError::internal(
@@ -87,6 +93,7 @@ impl Package {
         catch_handler_panic(outcome)
     }
 
+    #[inline]
     fn invoke_frame_into_command(
         &self,
         command: &Command,
@@ -99,13 +106,18 @@ impl Package {
                 if let Some(handler) = &command.frame_into_handler {
                     return handler(payload, target);
                 }
-                let params = crate::frame_codec::decode_tier3_json(payload)?;
-                let result = (command.invoke)(params)?;
-                crate::frame_codec::encode_tier3_json(&result).map(DirectResponse::Buffered)
+                invoke_json_frame(command, payload)
             })
         }));
         catch_handler_panic(outcome)
     }
+}
+
+#[inline(never)]
+fn invoke_json_frame(command: &Command, payload: &[u8]) -> crate::Result<DirectResponse> {
+    let params = crate::frame_codec::decode_tier3_json(payload)?;
+    let result = (command.invoke)(params)?;
+    crate::frame_codec::encode_tier3_json(&result).map(DirectResponse::Buffered)
 }
 
 fn catch_handler_panic<R>(

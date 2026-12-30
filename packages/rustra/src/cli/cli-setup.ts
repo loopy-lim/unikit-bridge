@@ -77,7 +77,7 @@ export function checkSetupTools(
     runner,
     undefined,
     // Mobile SDK/compiler checks belong to unikit:ios/unikit:android, not host preparation.
-    { node: config.node, bun: config.bun },
+    { node: config.node, bun: config.bun, tauri: config.tauri },
   ).filter((check) => check.required && check.status === 'fail');
   if (failed.length) {
     throw new Error(

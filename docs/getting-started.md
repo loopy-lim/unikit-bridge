@@ -6,7 +6,7 @@ New to unikit? [Call your first Rust command](learn.md). Already have a project?
 
 For ordinary functions with multiple arguments and plain returns, see [function registration](./function-registration.md).
 
-> **Release versions:** this guide targets Rust crates **0.13.1** and npm package
+> **Release versions:** this guide targets Rust crates **0.14.0** and npm package
 > **`@unikit-bridge/rustra@0.18.0`** (subpath exports for adapters). Upgrade native
 > libraries, the npm package, and generated output together; see
 > [package consolidation](migrations/package-consolidation.md) and
@@ -27,15 +27,15 @@ This is the fast path; the detailed sections below remain the complete reference
 
 ## Prerequisites
 
-| Tool                         | Version      | When needed                                                                                                       |
-| ---------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Rust toolchain               | 1.88+ (MSRV) | Core: Rust 1.88+. The optional `tauri` feature requires Rust 1.90+. Repository development uses Rust 1.95.0.      |
-| Bun                          | 1.4+         | The commands and scaffold demo below; the Bun adapter requires Bun                                                |
-| Node.js                      | 18+          | An alternative runtime for the Node adapter; Bun can also run it. Repository scripts require Node 22.6+           |
-| Cargo + native linker        | Per host     | Rust builds need the platform linker; Node/Bun-only doctor checks do not require a separate C++ compiler or CMake |
-| C++ compiler / CMake         | Per output   | C++ output needs a compiler; RN needs both                                                                        |
-| Xcode / CocoaPods            | iOS only     | React Native iOS (see the [RN setup guide](extending/react-native-setup.md))                                      |
-| Android SDK/NDK 27+, Java 17 | Android only | React Native Android                                                                                              |
+| Tool                         | Version      | When needed                                                                                                              |
+| ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Rust toolchain               | 1.88+ (MSRV) | Core: Rust 1.88+. This checkout's optional `tauri` feature requires Rust 1.92+. Repository development uses Rust 1.95.0. |
+| Bun                          | 1.4+         | The commands and scaffold demo below; the Bun adapter requires Bun                                                       |
+| Node.js                      | 18+          | An alternative runtime for the Node adapter; Bun can also run it. Repository scripts require Node 22.6+                  |
+| Cargo + native linker        | Per host     | Rust builds need the platform linker; Node/Bun-only doctor checks do not require a separate C++ compiler or CMake        |
+| C++ compiler / CMake         | Per output   | C++ output needs a compiler; RN needs both                                                                               |
+| Xcode / CocoaPods            | iOS only     | React Native iOS (see the [RN setup guide](extending/react-native-setup.md))                                             |
+| Android SDK/NDK 27+, Java 17 | Android only | React Native Android                                                                                                     |
 
 `rustra doctor` checks every row that applies to your configuration — see the
 [development hurdles guide](development-hurdles.md).
@@ -90,7 +90,7 @@ simulator/device or WebView runtime acceptance.
 
 ### Existing apps and plain functions
 
-Use `@unikit-bridge/rustra` 0.18.0 with `unikit-bridge` and `unikit-bridge-macros` 0.13.1 for these features.
+Use `@unikit-bridge/rustra` 0.18.0 with `unikit-bridge` and `unikit-bridge-macros` 0.14.0. CLI 0.18.0 scaffolds the previous Rust line. [Update generated manifests](migrations/rust-0.13-to-0.14.md) before building a Tauri host.
 
 ```bash
 rustra add --dry-run
@@ -143,7 +143,7 @@ registry publication.
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.1"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
 schemars = { version = "0.8", features = ["derive"] }
 ```

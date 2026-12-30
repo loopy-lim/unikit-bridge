@@ -171,6 +171,25 @@ fn recursive_tuple_variant_and_fixed_array_match_value_codec() {
 }
 
 #[test]
+fn long_strings_validate_utf8_across_block_boundaries() {
+    let mut wire = vec![0x80, 0x80, 4];
+    let text = format!("{}가{}", "x".repeat(63), "y".repeat(65536 - 66));
+    wire.extend_from_slice(text.as_bytes());
+    let read = |bytes: &[u8]| Reader::new(bytes, ComplexCodecLimits::DEFAULT)?.string();
+    assert_eq!(read(&wire).unwrap(), text);
+    for offset in [0, 64, 65535] {
+        let mut invalid = wire.clone();
+        invalid[3 + offset] = 0xff;
+        assert!(
+            read(&invalid)
+                .unwrap_err()
+                .to_string()
+                .contains("invalid UTF-8")
+        );
+    }
+}
+
+#[test]
 fn sequence_reservation_hint_is_capped_by_unread_payload() {
     let limits = ComplexCodecLimits {
         max_collection_length: 100_000,

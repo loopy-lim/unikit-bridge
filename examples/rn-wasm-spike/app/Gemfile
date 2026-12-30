@@ -3,11 +3,13 @@ source 'https://rubygems.org'
 ruby '>= 3.3'
 
 gem 'cocoapods', '~> 1.17.0'
-gem 'activesupport', '>= 7.2.3.1'
+gem 'cocoapods-core', git: 'https://github.com/CocoaPods/Core.git', ref: 'b026f6c820bab79a83536907145317fc7e1b473d'
+gem 'activesupport', '>= 8.0.5.2', '< 8.1'
 gem 'concurrent-ruby', '>= 1.3.7'
 
 # Ruby 3.4.0 has removed some libraries from the standard library.
 gem 'bigdecimal'
+gem 'erb'
 gem 'logger'
 gem 'benchmark'
 gem 'mutex_m'
