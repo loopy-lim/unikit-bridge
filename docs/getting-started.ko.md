@@ -6,7 +6,7 @@
 
 여러 인자와 일반 반환값을 사용하는 API는 [일반 함수 등록](./function-registration.ko.md)을 참고하세요.
 
-> **릴리스 버전:** 이 문서는 Rust crate 0.14.0과 npm 패키지 `@unikit-bridge/rustra@0.18.0`을
+> **릴리스 버전:** 이 문서는 Rust crate 0.14.0과 npm 패키지 `@unikit-bridge/rustra@0.19.0`을
 > 대상으로 한다. 네이티브 라이브러리·npm 패키지·생성물을 함께 갱신한다.
 > [패키지 통합](migrations/package-consolidation.ko.md)과 [DX 마이그레이션 안내](migrations/0.11-to-0.12.ko.md)를 참고한다.
 
@@ -42,8 +42,8 @@
 Rust와 Bun 1.4 이상이 설치되어 있으면 다음 명령을 실행한다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.18.0 init my-project --setup
-# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.18.0 init my-bun-project --host bun --setup
+bunx --bun @unikit-bridge/rustra@0.19.0 init my-project --setup
+# Bun FFI를 쓰려면: bunx --bun @unikit-bridge/rustra@0.19.0 init my-bun-project --host bun --setup
 ```
 
 프로젝트 생성 → 클라이언트 생성 → 의존성 설치 → Rust 빌드 → 데모 호출까지
@@ -51,7 +51,7 @@ bunx --bun @unikit-bridge/rustra@0.18.0 init my-project --setup
 스캐폴드는 Bun을 선택하고 `setup`, `start`, `doctor`, `codegen`, `codegen:check`,
 `dev`, `demo` 스크립트를 만든다.
 
-0.17에서는 `my-project/src/lib.rs`의 `echo`, 이 체크아웃의 0.18 템플릿에서는 `my-project/src/commands.rs`의 `add`를 수정한 뒤 다음 명령으로 첫 호출 흐름을 반복한다.
+0.17에서는 `my-project/src/lib.rs`의 `echo`, 이 체크아웃의 0.19 템플릿에서는 `my-project/src/commands.rs`의 `add`를 수정한 뒤 다음 명령으로 첫 호출 흐름을 반복한다.
 
 ```bash
 cd my-project
@@ -80,7 +80,7 @@ Simulator·실기기·WebView 런타임 검증을 뜻하지 않는다.
 
 ### 기존 앱과 일반 함수
 
-`@unikit-bridge/rustra` 0.18.0과 `unikit-bridge`·`unikit-bridge-macros` 0.14.0을 함께 사용한다. CLI 0.18.0은 이전 Rust 버전으로 생성하므로 Tauri 호스트를 빌드하기 전에 [생성된 의존성 설정을 갱신한다](migrations/rust-0.13-to-0.14.ko.md).
+`@unikit-bridge/rustra` 0.19.0과 `unikit-bridge`·`unikit-bridge-macros` 0.14.0을 함께 사용한다. CLI 0.19.0이 만든 프로젝트는 `^0.14.0`을 고정한다. CLI 0.18.0 이하로 만든 프로젝트는 이전 Rust 버전을 쓰므로 Tauri 호스트를 빌드하기 전에 [생성된 의존성 설정을 갱신한다](migrations/rust-0.13-to-0.14.ko.md).
 
 ```bash
 rustra add --dry-run
@@ -148,7 +148,7 @@ TypeScript는 통합 npm 패키지를 한 번 설치한 뒤 필요한 서브패�
 [패키지 통합](migrations/package-consolidation.ko.md)을 참고한다.
 
 ```bash
-bun add @unikit-bridge/rustra@0.18.0
+bun add @unikit-bridge/rustra@0.19.0
 ```
 
 ### 모노레포 / workspace에서 사용
@@ -1042,8 +1042,8 @@ RN JSI `invokeTyped` 진입을 직접 호출한다. 해당 형태 밖의 명령�
 `commands.ts` 경로를 유지한다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.18.0 doctor --config unikit.json
-bunx --bun @unikit-bridge/rustra@0.18.0 codegen --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.19.0 doctor --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.19.0 codegen --config unikit.json
 ```
 
 **TypeScript 측 사용:**

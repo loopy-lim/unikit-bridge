@@ -6,10 +6,10 @@ Add two numbers in Rust and print the result in TypeScript. Install Rust 1.88+, 
 
 ## Create a project
 
-To try the 0.18 template in this checkout, run `bun run try:node` at the repository root and enter the example directory it prints. For the registry version, run:
+To try the 0.19 template in this checkout, run `bun run try:node` at the repository root and enter the example directory it prints. For the registry version, run:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.18.0 init my-project --setup
+bunx --bun @unikit-bridge/rustra@0.19.0 init my-project --setup
 cd my-project
 ```
 

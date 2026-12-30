@@ -43,7 +43,7 @@ const github = 'https://github.com/loopy-lim/unikit-bridge';
 const unikitHub = 'https://unikit.ll3.kr/';
 const unikitEngine = 'https://unikit.ll3.kr/engine';
 const unikitEngineDocs = 'https://unikit.ll3.kr/docs?topic=engine';
-const cli = 'bunx --bun @unikit-bridge/rustra@0.18.0';
+const cli = 'bunx --bun @unikit-bridge/rustra@0.19.0';
 const quickInit = `${cli} init my-core --setup`;
 
 const hosts = [
@@ -77,7 +77,7 @@ const hosts = [
       'iOS·Android React Native 앱과 Rust 코어를 JSI로 연결합니다. 기존 앱의 unikit.json에 "reactNative": {}를 설정하세요.',
     introEn:
       'Connects iOS/Android React Native apps to a Rust core via JSI. Set "reactNative": {} in unikit.json.',
-    command: 'bun add @unikit-bridge/rustra@0.18.0\nbunx --bun rustra setup --config unikit.json',
+    command: 'bun add @unikit-bridge/rustra@0.19.0\nbunx --bun rustra setup --config unikit.json',
     nextKo:
       'bun run unikit:ios 또는 bun run unikit:android로 네이티브 빌드를 준비한 뒤 앱을 다시 빌드하세요.',
     nextEn:
@@ -370,7 +370,7 @@ function Hero({ ko, docHref, host, setHost }: HostProps) {
             <span className="eyebrow-sep" aria-hidden />
             <span>Rust ↔ TypeScript</span>
             <span className="eyebrow-sep" aria-hidden />
-            <span>v0.18.0</span>
+            <span>v0.19.0</span>
           </div>
           <h1>
             {ko ? (
@@ -835,7 +835,7 @@ function Footer({ ko, docHref }: SectionProps) {
       <div className="wrap footer-bar">
         <div className="footer-brand">
           <SiteBrand />
-          <span className="site-mono">v0.18.0</span>
+          <span className="site-mono">v0.19.0</span>
         </div>
         <nav className="footer-links" aria-label={ko ? '하단 링크' : 'Footer links'}>
           <a href={docHref('learn')}>{ko ? '문서' : 'Docs'}</a>

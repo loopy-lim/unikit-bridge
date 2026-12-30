@@ -94,7 +94,7 @@ usually unnecessary.
 Add the dependencies with Bun 1.4 or later, then run setup:
 
 ```bash
-bun add @unikit-bridge/rustra@0.18.0
+bun add @unikit-bridge/rustra@0.19.0
 bunx --bun rustra setup --config unikit.json
 ```
 

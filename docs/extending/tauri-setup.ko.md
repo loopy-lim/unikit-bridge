@@ -7,11 +7,11 @@
 
 ## 기존 앱을 한 명령으로 준비하기
 
-프런트엔드 루트의 `unikit.json`에 `"tauri": {}`를 켜고 CLI 0.18.0으로 실행한다.
-Rust 1.92 이상과 Tauri 2.13.1을 사용한다. CLI 0.18.0이 생성한 파일도 포함해 코어와 호스트 모두 Unikit 0.14.0으로 맞춘다. [이전 방법](../migrations/rust-0.13-to-0.14.ko.md)을 참고한다.
+프런트엔드 루트의 `unikit.json`에 `"tauri": {}`를 켜고 CLI 0.19.0으로 실행한다.
+Rust 1.92 이상과 Tauri 2.13.1을 사용한다. CLI 0.19.0이 만든 프로젝트는 코어와 호스트가 이미 Unikit 0.14.0이다. CLI 0.18.0 이하로 만든 프로젝트는 [이전 방법](../migrations/rust-0.13-to-0.14.ko.md)으로 올린다.
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.18.0 setup --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.19.0 setup --config unikit.json
 ```
 
 setup은 클라이언트 생성, 의존성 설치, 선택된 Rust 코어 빌드,
@@ -90,7 +90,7 @@ pub fn package() -> Package {
 그리고 클라이언트 표면을 생성한다:
 
 ```bash
-bunx --bun @unikit-bridge/rustra@0.18.0 codegen --config unikit.json
+bunx --bun @unikit-bridge/rustra@0.19.0 codegen --config unikit.json
 ```
 
 `generated/tauri.ts`가 렌더링된다(`types.ts`, `commands.ts`, `contract.ts` 포함).
@@ -181,7 +181,7 @@ Tauri의 `.invoke_handler()`는 이전 핸들러를 교체하므로 `with_app_co
 어댑터를 한 번 설치하고 생성 엔트리를 import한다:
 
 ```bash
-bun add @unikit-bridge/rustra@0.18.0
+bun add @unikit-bridge/rustra@0.19.0
 ```
 
 ```ts
