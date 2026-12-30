@@ -25,13 +25,38 @@ fn postcard_response<O: Serialize>(output: &O) -> crate::Result<Vec<u8>> {
         Err(postcard::Error::SerializeBufferFull) => {}
         Err(e) => return Err(UnikitError::internal(format!("postcard encode: {e}"))),
     }
+    sized_postcard_response(output)
+}
+
+#[inline(never)]
+fn sized_postcard_response<O: Serialize>(output: &O) -> crate::Result<Vec<u8>> {
     let encoded_len = postcard::experimental::serialized_size(output)
         .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))?;
     let mut response = Vec::with_capacity(checked_frame_response_len(encoded_len)?);
     response.resize(8, 0);
     response[0] = 1;
-    postcard::to_extend(output, response)
-        .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))
+    let response = postcard::to_extend(output, response)
+        .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))?;
+    checked_frame_response_len(response.len() - 8)?;
+    Ok(response)
+}
+
+#[test]
+fn buffered_response_checks_actual_size_after_serialization() {
+    struct Growing(std::cell::Cell<bool>);
+    impl Serialize for Growing {
+        fn serialize<S: serde::Serializer>(
+            &self,
+            serializer: S,
+        ) -> std::result::Result<S::Ok, S::Error> {
+            if self.0.replace(true) {
+                serializer.serialize_bytes(&vec![0; crate::limits::max_payload_bytes()])
+            } else {
+                serializer.serialize_u8(0)
+            }
+        }
+    }
+    assert!(sized_postcard_response(&Growing(std::cell::Cell::new(false))).is_err());
 }
 
 #[test]
@@ -110,7 +135,7 @@ where
 
             // 큰 응답은 현재 output을 정확히 한 번 직렬화해 캐시에 넘긴다.
             // 핸들러를 재실행하지 않으므로 비멱등 command도 안전하다.
-            postcard_response(&output).map(DirectResponse::Buffered)
+            sized_postcard_response(&output).map(DirectResponse::Buffered)
         }))
     } else {
         let (input_codec, output_codec) = CompiledComplex::pair(
