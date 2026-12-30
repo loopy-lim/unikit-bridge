@@ -295,6 +295,21 @@ test('setup rebuilds a distinct runtime crate and deduplicates shared generator/
   }
 });
 
+test('setup checks the Tauri toolchain before bootstrapping the project', async () => {
+  const { checkSetupTools } = await import('./cli-setup.js');
+  assert.throws(
+    () =>
+      checkSetupTools(
+        '/project/unikit.json',
+        { schema: 'schema.json', output: 'generated', tauri: {} },
+        'bun',
+        false,
+        (command) => ({ ok: true, stdout: command === 'rustc' ? 'rustc 1.91.0' : '', stderr: '' }),
+      ),
+    /Rust 1\.92 or newer is required for Tauri/,
+  );
+});
+
 test('core setup does not require mobile CMake or C++ tools before explicit native preparation', async () => {
   const { checkSetupTools } = await import('./cli-setup.js');
   const commands: string[] = [];

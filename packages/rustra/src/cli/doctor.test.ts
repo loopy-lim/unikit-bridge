@@ -61,6 +61,29 @@ test('Rust 1.88 satisfies the MSRV and Rust 1.87 fails', () => {
   assert.equal(parseRustVersion('unknown'), null);
 });
 
+test('doctor requires Rust 1.92 for Tauri but keeps the core on 1.88', () => {
+  for (const [host, rust, status] of [
+    [{ node: {} }, '1.88.0', 'pass'],
+    [{ tauri: {} }, '1.91.1', 'fail'],
+    [{ node: {}, tauri: {} }, '1.92.0', 'pass'],
+  ] as const) {
+    withConfig({ schema: './generated/schema.json', output: './generated', ...host }, (path) => {
+      const report = collectDoctorReport(options(path, 'darwin'), (command) => ({
+        ok: true,
+        stdout: command === 'rustc' ? `rustc ${rust}` : '',
+        stderr: '',
+      }));
+      const check = report.checks.find((entry) => entry.id === 'rustc.msrv');
+      assert.equal(check?.status, status);
+      if (status === 'fail') {
+        assert.equal(check?.required, true);
+        assert.match(check.summary, /1\.92/);
+        assert.ok(check.fix?.includes('rustup toolchain install 1.92.0'));
+      }
+    });
+  }
+});
+
 test('strict mode promotes warnings to a failing exit code', () => {
   const report = {
     schemaVersion: 1 as const,
