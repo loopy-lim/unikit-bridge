@@ -15,6 +15,16 @@ fn postcard_input<I: DeserializeOwned>(payload: &[u8], strict_args: bool) -> cra
 
 #[inline(always)]
 fn postcard_response<O: Serialize>(output: &O) -> crate::Result<Vec<u8>> {
+    let mut small = [0u8; 32];
+    match postcard::to_slice(output, &mut small[8..]) {
+        Ok(body) => {
+            let total = checked_frame_response_len(body.len())?;
+            small[0] = 1;
+            return Ok(small[..total].to_vec());
+        }
+        Err(postcard::Error::SerializeBufferFull) => {}
+        Err(e) => return Err(UnikitError::internal(format!("postcard encode: {e}"))),
+    }
     let encoded_len = postcard::experimental::serialized_size(output)
         .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))?;
     let mut response = Vec::with_capacity(checked_frame_response_len(encoded_len)?);
@@ -22,6 +32,38 @@ fn postcard_response<O: Serialize>(output: &O) -> crate::Result<Vec<u8>> {
     response[0] = 1;
     postcard::to_extend(output, response)
         .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))
+}
+
+#[test]
+fn small_responses_encode_once_and_overflow_preserves_the_frame() -> crate::Result<()> {
+    use std::cell::Cell;
+
+    struct Counted<'a>(&'a Cell<usize>, &'a [u8]);
+
+    impl Serialize for Counted<'_> {
+        fn serialize<S: serde::Serializer>(
+            &self,
+            serializer: S,
+        ) -> std::result::Result<S::Ok, S::Error> {
+            self.0.set(self.0.get() + 1);
+            serializer.serialize_bytes(self.1)
+        }
+    }
+
+    for len in [0, 1, 23, 24, 4096] {
+        let bytes = vec![0xab; len];
+        let calls = Cell::new(0);
+        let response = postcard_response(&Counted(&calls, &bytes))?;
+        if len <= 23 {
+            assert_eq!(calls.get(), 1);
+        }
+        assert_eq!(&response[..8], &[1, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(
+            postcard::from_bytes::<&[u8]>(&response[8..]),
+            Ok(bytes.as_slice())
+        );
+    }
+    Ok(())
 }
 
 fn build_frame_into_handler<I, O, F>(
