@@ -33,11 +33,12 @@ on:
       - 'scripts/benchmark-workflow.test.mjs'
       - 'scripts/benchmark-environment*'
       - 'scripts/benchmark-comparison*'
+      - 'scripts/benchmark-runner.sh'
 
 jobs:
   rust-bench:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.comparison_ref != '' && 60 || 30 }}
+    timeout-minutes: 60
     env:
       RUSTUP_TOOLCHAIN: 1.95.0
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
@@ -75,10 +76,15 @@ jobs:
           name: criterion-results
           path: target/criterion
 
-      - name: Build both revisions and measure comparison baseline
-        if: github.event_name == 'workflow_dispatch' && inputs.comparison_ref != ''
+      - name: Pin benchmark CPU and select accepted revision
         env:
-          COMPARISON_REF: ${{ inputs.comparison_ref }}
+          COMPARISON_REF: ${{ inputs.comparison_ref || '' }}
+          BOOTSTRAP_BASELINE: ${{ inputs.bootstrap_baseline || false }}
+        run: bash scripts/benchmark-runner.sh
+
+      - name: Build both revisions and measure comparison baseline
+        if: env.REUSE_ACCEPTED != 'true' && (github.event_name != 'workflow_dispatch' || inputs.bootstrap_baseline != true)
+        env:
           BOOTSTRAP_BASELINE: ${{ inputs.bootstrap_baseline || false }}
         run: node scripts/benchmark-comparison.mjs
 
@@ -95,6 +101,7 @@ jobs:
           fi
 
       - name: Discard restored measurements before this run
+        if: inputs.bootstrap_baseline == true || env.REUSE_ACCEPTED == 'true'
         run: bun scripts/check-criterion-regression.mjs --prepare
 
       # dev 프로파일 벤치 — dynamic(Tier 3) 경로가 register 로만 도달해
@@ -103,24 +110,28 @@ jobs:
       # tee 종료 코드(0)에 묻혀 거짓 그린이 된다(실증: dynamic_registry 패닉
       # 무시, 2026-09-01).
       - name: Run tier_compare benchmark
+        if: inputs.bootstrap_baseline == true || env.REUSE_ACCEPTED == 'true'
         shell: bash
         run: |
           set -o pipefail
           cargo bench -p unikit-bridge --profile dev --bench tier_compare 2>&1 | tee bench_tier.txt
 
       - name: Run type_scaling benchmark
+        if: inputs.bootstrap_baseline == true || env.REUSE_ACCEPTED == 'true'
         shell: bash
         run: |
           set -o pipefail
           cargo bench -p unikit-bridge --profile dev --bench type_scaling 2>&1 | tee bench_scaling.txt
 
       - name: Run dynamic_registry benchmark
+        if: inputs.bootstrap_baseline == true || env.REUSE_ACCEPTED == 'true'
         shell: bash
         run: |
           set -o pipefail
           cargo bench -p unikit-bridge --profile dev --bench dynamic_registry 2>&1 | tee bench_dynamic.txt
 
       - name: Run complex_route benchmark
+        if: inputs.bootstrap_baseline == true || env.REUSE_ACCEPTED == 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -129,12 +140,14 @@ jobs:
           cargo bench -p unikit-bridge --bench complex_route 2>&1 | tee bench_complex.txt
 
       - name: Run tree_route benchmark
+        if: inputs.bootstrap_baseline == true || env.REUSE_ACCEPTED == 'true'
         shell: bash
         run: |
           set -o pipefail
           cargo bench -p unikit-bridge --bench tree_route 2>&1 | tee bench_tree.txt
 
       - name: Run function_dispatch benchmark
+        if: inputs.bootstrap_baseline == true || env.REUSE_ACCEPTED == 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -152,7 +165,7 @@ jobs:
           {
             echo "## Benchmark results"
             echo '```'
-            grep -E "time:|change:|Performance has" bench_tier.txt bench_scaling.txt bench_dynamic.txt bench_complex.txt bench_tree.txt bench_functions.txt || true
+            grep -E "time:|change:|Performance has" bench_*.txt target/criterion/comparison/candidate-*.log 2>/dev/null || true
             echo '```'
             if [ -f bench-report.md ]; then
               cat bench-report.md

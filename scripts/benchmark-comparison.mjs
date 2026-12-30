@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
-import { cp, mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -91,15 +91,16 @@ function runCargo(repository, target, args, logPath, env) {
   });
 }
 
-async function hasBaseline(directory) {
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      const child = join(directory, entry.name);
-      if (entry.name === 'base' && (await readdir(child)).includes('estimates.json')) return true;
-      if (await hasBaseline(child)) return true;
-    }
+async function routes(root, kind, dir = '') {
+  const found = [];
+  for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const child = join(dir, entry.name);
+    if (entry.name === kind && (await readdir(join(root, child))).includes('estimates.json')) {
+      found.push(dir);
+    } else found.push(...(await routes(root, kind, child)));
   }
-  return false;
+  return found.sort();
 }
 
 export async function prepareComparison(repository, request, env = process.env) {
@@ -159,7 +160,12 @@ export async function prepareComparison(repository, request, env = process.env) 
       }
     }
 
+    const oldCriterion = join(directory, 'results');
+    const runner = env.CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER;
+    receipt.runner = runner ?? null;
     for (const bench of benches) {
+      const pair = join(directory, `pair-${bench}`);
+      const pairedEnv = { ...env, CRITERION_HOME: pair };
       await checkpoint(`measure-old-${bench}`);
       const args = [
         'bench',
@@ -169,17 +175,46 @@ export async function prepareComparison(repository, request, env = process.env) 
         '--bench',
         bench,
       ];
-      await runCargo(oldRepository, oldTarget, args, join(diagnostics, `old-${bench}.log`), env);
+      await runCargo(
+        oldRepository,
+        oldTarget,
+        args,
+        join(diagnostics, `old-${bench}.log`),
+        pairedEnv,
+      );
+      const expected = await routes(pair, 'base');
+      if (!expected.length) throw new Error(`Missing baseline for ${bench}`);
+      for (const route of expected) {
+        for (const kind of ['new', 'change'])
+          await rm(join(pair, route, kind), { recursive: true, force: true });
+      }
+      await checkpoint(`measure-candidate-${bench}`);
+      await runCargo(
+        repository,
+        candidateTarget,
+        args,
+        join(diagnostics, `candidate-${bench}.log`),
+        pairedEnv,
+      );
+      for (const kind of ['new', 'change']) {
+        if (JSON.stringify(await routes(pair, kind)) !== JSON.stringify(expected)) {
+          throw new Error(`Incomplete ${kind} measurements for ${bench}`);
+        }
+      }
+      for (const route of expected) {
+        await cp(join(pair, route), join(oldCriterion, route), {
+          recursive: true,
+          force: false,
+          errorOnExist: true,
+        });
+      }
     }
-    const oldCriterion = join(oldTarget, 'criterion');
-    if (!(await hasBaseline(oldCriterion)))
-      throw new Error('Old revision produced no Criterion baseline estimates.');
     await recordBenchmarkEnvironment(oldCriterion, { ...env, GITHUB_SHA: request.comparison });
     await checkpoint('install-baseline');
     // Partial old builds/measurements never enter the candidate Criterion tree.
     await cp(oldCriterion, join(candidateTarget, 'criterion'), { recursive: true });
     receipt.baselineInstalled = true;
-    await checkpoint('ready-for-candidate-measurements');
+    await checkpoint('paired-measurements-complete');
     console.log(
       `Same-runner baseline ${request.comparison} is ready; candidate ${request.candidate} must pass the unchanged regression gate.`,
     );

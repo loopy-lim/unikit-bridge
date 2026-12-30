@@ -93,7 +93,10 @@ test('benchmark gate preserves inconclusive/regression exit codes', async () => 
 });
 
 test('every Cargo-registered benchmark is invoked by CI', async () => {
-  const cargo = await readFile(new URL('../crates/unikit-bridge/Cargo.toml', import.meta.url), 'utf8');
+  const cargo = await readFile(
+    new URL('../crates/unikit-bridge/Cargo.toml', import.meta.url),
+    'utf8',
+  );
   const benches = [...cargo.matchAll(/\[\[bench\]\]\s*name\s*=\s*"([^"]+)"/g)].map(
     (match) => match[1],
   );
@@ -212,8 +215,9 @@ if (build && process.env.BENCH_FAIL === 'build-' + revision) process.exit(17);
 if (!build) {
   for (const bench of benches) {
     if (process.env.BENCH_FAIL === 'measure-' + bench) process.exit(19);
-    for (const kind of ['base', 'new']) {
-      const directory = join(process.env.CARGO_TARGET_DIR, 'criterion', bench, 'case', kind);
+    if (revision === 'candidate' && process.env.BENCH_FAIL === 'missing-' + bench) continue;
+    for (const kind of revision === 'old' ? ['base', 'new'] : ['base', 'new', 'change']) {
+      const directory = join(process.env.CRITERION_HOME, bench, 'case', kind);
       mkdirSync(directory, { recursive: true });
       writeFileSync(join(directory, 'estimates.json'), JSON.stringify({ mean: {
         point_estimate: 100, confidence_interval: { lower_bound: 99, upper_bound: 101 }
@@ -276,6 +280,53 @@ if (!build) {
   }
 }
 
+test(
+  'Linux runner pins the benchmark process and reads only a valid accepted SHA',
+  { skip: process.platform !== 'linux' },
+  async () => {
+    const root = await mkdtemp(join(tmpdir(), 'benchmark-runner-'));
+    const runner = fileURLToPath(new URL('./benchmark-runner.sh', import.meta.url));
+    const envFile = join(root, 'env');
+    const invoke = (ref = '', bootstrap = 'false', head = '') =>
+      spawnSync('bash', [runner], {
+        cwd: root,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          COMPARISON_REF: ref,
+          BOOTSTRAP_BASELINE: bootstrap,
+          RUNNER_TEMP: root,
+          GITHUB_ENV: envFile,
+          GITHUB_SHA: head,
+        },
+      });
+    try {
+      assert.notEqual(invoke().status, 0);
+      assert.notEqual(invoke('bad\nOTHER=value').status, 0);
+      assert.equal(invoke('', 'true').status, 0);
+      assert.doesNotMatch(await readFile(envFile, 'utf8'), /COMPARISON_REF|OTHER=/);
+      await mkdir(join(root, 'target/criterion'), { recursive: true });
+      const sha = 'a'.repeat(40);
+      await writeFile(
+        join(root, 'target/criterion/runner-environment.json'),
+        JSON.stringify({ workflow: { GITHUB_SHA: sha } }),
+      );
+      assert.equal(invoke('', 'false', sha).status, 0);
+      assert.match(await readFile(envFile, 'utf8'), /REUSE_ACCEPTED=true/);
+      assert.deepEqual(await readdir(join(root, 'target')), ['criterion']);
+      await writeFile(envFile, '');
+      const result = invoke();
+      assert.equal(result.status, 0, result.stderr);
+      const output = await readFile(envFile, 'utf8');
+      assert.match(output, /CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=taskset -c \d+/);
+      assert.ok(output.endsWith(`COMPARISON_REF=${sha}\n`));
+      assert.deepEqual(await readdir(join(root, 'target')), []);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
 test('manual same-runner comparison does not alter normal baseline restoration or gate eligibility', () => {
   assert.match(workflow, /comparison_ref:\s*\n[\s\S]*?type: string/);
   assert.match(workflow, /fetch-depth: 0/);
@@ -292,11 +343,11 @@ test('manual same-runner comparison does not alter normal baseline restoration o
     'input must enter via env, not shell code',
   );
   for (const [event, ref, normal, compare] of [
-    ['push', '', true, false],
-    ['workflow_dispatch', '', true, false],
+    ['push', '', true, true],
+    ['workflow_dispatch', '', true, true],
     ['workflow_dispatch', 'a'.repeat(40), false, true],
   ]) {
-    const context = { github: { event_name: event }, inputs: { comparison_ref: ref } };
+    const context = { github: { event_name: event }, inputs: { comparison_ref: ref }, env: {} };
     const evaluate = (block) =>
       runInNewContext(/^\s+if:\s*(.+)$/m.exec(block)?.[1] ?? '', context, { timeout: 100 });
     assert.equal(evaluate(restore), normal);
@@ -348,14 +399,14 @@ test('comparison prebuilds both revisions and all six benches before any measure
         `${revision} must finish building every bench before old measurements`,
       );
     }
-    assert.ok(
+    assert.deepEqual(
       operations
         .slice(firstMeasurement)
-        .every((operation) => !operation.build && operation.revision === 'old'),
-    );
-    assert.deepEqual(
-      operations.slice(firstMeasurement).flatMap((operation) => operation.benches),
-      comparisonBenches,
+        .map(({ revision, build, benches }) => [revision, build, benches]),
+      comparisonBenches.flatMap((bench) => [
+        ['old', false, [bench]],
+        ['candidate', false, [bench]],
+      ]),
     );
     assert.ok(operations.every((operation) => operation.toolchain === '1.95.0'));
     assert.equal(
@@ -397,6 +448,15 @@ test('comparison prebuilds both revisions and all six benches before any measure
       1,
       'temporary old checkout must be cleaned up',
     );
+  });
+});
+
+test('missing paired candidate results cannot reuse old measurements', async () => {
+  await withComparisonFixture(async ({ invoke, baselineFiles }) => {
+    const result = invoke({ BENCH_FAIL: 'missing-tree_route' });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Incomplete new measurements/);
+    assert.deepEqual(await baselineFiles(), []);
   });
 });
 
