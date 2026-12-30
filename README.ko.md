@@ -58,7 +58,7 @@ console.log(await greet('World'));
 
 Rustra 0.17부터 새 React Native 프로젝트에는 최소형 브릿지를 기본으로 생성합니다. [프로필 선택 및 롤백](docs/migrations/0.16-to-0.17.ko.md)을 참고하세요.
 
-기존 앱은 `rustra add --dry-run`으로 변경 내역을 확인한 뒤 `rustra add`를 실행한다. 생성된 진입점이 호스트를 선택한다. [설치·재연결·React 조회](docs/getting-started.ko.md#기존-앱과-일반-함수)에는 `@unikit-bridge/rustra` 0.18.0과 Rust 크레이트 0.13.1 이상이 필요하다.
+기존 앱은 `rustra add --dry-run`으로 변경 내역을 확인한 뒤 `rustra add`를 실행한다. 생성된 진입점이 호스트를 선택한다. [설치·재연결·React 조회](docs/getting-started.ko.md#기존-앱과-일반-함수)에는 `@unikit-bridge/rustra` 0.18.0과 Rust 크레이트 0.13.1 이상이 필요하다. Tauri는 [코어와 호스트를 모두 0.14.0으로 올리고](docs/migrations/rust-0.13-to-0.14.ko.md) Rust 1.92 이상을 사용한다.
 
 `PackageBuilder::function`은 매크로 없이 0~12개 위치 인자 함수를 등록한다 —
 래퍼 구조체도 `#[bridge_type]`도 필요 없다. async 핸들러나 상태 주입이
@@ -166,7 +166,7 @@ bunx --bun @unikit-bridge/rustra@0.18.0 generate --config unikit.json --check   
 
 ```toml
 [dependencies]
-unikit-bridge = "0.13.1"
+unikit-bridge = "0.14.0"
 serde = { version = "1", features = ["derive"] }
 schemars = { version = "0.8", features = ["derive"] }
 ```

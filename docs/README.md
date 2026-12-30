@@ -2,7 +2,7 @@ English | [한국어](./README.ko.md)
 
 # rustra Documentation
 
-`rustra` (`unikit-bridge`) generates host-neutral, type-safe TypeScript clients from a single Rust package for **Node.js**, **Bun**, **Tauri**, and **React Native** (iOS / Android) over a compact binary wire (`@unikit-bridge/rustra@0.18.0` · Rust crate `0.13.1`).
+`rustra` (`unikit-bridge`) generates host-neutral, type-safe TypeScript clients from a single Rust package for **Node.js**, **Bun**, **Tauri**, and **React Native** (iOS / Android) over a compact binary wire (`@unikit-bridge/rustra@0.18.0` · Rust crate `0.14.0`).
 
 ## Learn
 

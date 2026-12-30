@@ -122,7 +122,7 @@ jobs:
 
       - name: Create release PR or publish
         id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           # v2 부터 입력 이름이 변경됨 — 구 이름(publish/version/title/commit)은
           # 하드-fail 한다 (2026-08-29 main Release failure 원인).
