@@ -1,3 +1,4 @@
+#[inline(always)]
 fn postcard_input<I: DeserializeOwned>(payload: &[u8], strict_args: bool) -> crate::Result<I> {
     let body = payload
         .get(2..)
@@ -12,6 +13,7 @@ fn postcard_input<I: DeserializeOwned>(payload: &[u8], strict_args: bool) -> cra
     Ok(input)
 }
 
+#[inline(always)]
 fn postcard_response<O: Serialize>(output: &O) -> crate::Result<Vec<u8>> {
     let encoded_len = postcard::experimental::serialized_size(output)
         .map_err(|e| UnikitError::internal(format!("postcard encode: {e}")))?;
