@@ -209,6 +209,11 @@ if (args.includes('--version')) { console.log('cargo 1.95.0 (fixture)'); process
 const revision = readFileSync('revision', 'utf8');
 const build = args.includes('--no-run');
 const benches = args.flatMap((arg, index) => arg === '--bench' ? [args[index + 1]] : []);
+if (args.includes('--list')) {
+  console.log(benches[0] + '/case: benchmark');
+  if (!(revision === 'candidate' && process.env.BENCH_FAIL === 'omit')) console.log(benches[0] + '/second: benchmark');
+  process.exit(0);
+}
 appendFileSync(process.env.BENCH_CALL_LOG, JSON.stringify({ args, revision, build, benches,
   target: process.env.CARGO_TARGET_DIR, toolchain: process.env.RUSTUP_TOOLCHAIN }) + '\n');
 if (build && process.env.BENCH_FAIL === 'build-' + revision) process.exit(17);
@@ -217,7 +222,7 @@ if (!build) {
     if (process.env.BENCH_FAIL === 'measure-' + bench) process.exit(19);
     if (revision === 'candidate' && process.env.BENCH_FAIL === 'missing-' + bench) continue;
     for (const kind of revision === 'old' ? ['base', 'new'] : ['base', 'new', 'change']) {
-      const directory = join(process.env.CRITERION_HOME, bench, 'case', kind);
+      const directory = join(process.env.CRITERION_HOME, args.at(-1), kind);
       mkdirSync(directory, { recursive: true });
       writeFileSync(join(directory, 'estimates.json'), JSON.stringify({ mean: {
         point_estimate: 100, confidence_interval: { lower_bound: 99, upper_bound: 101 }
@@ -400,13 +405,13 @@ test('comparison prebuilds both revisions and all six benches before any measure
       );
     }
     assert.deepEqual(
-      operations
-        .slice(firstMeasurement)
-        .map(({ revision, build, benches }) => [revision, build, benches]),
-      comparisonBenches.flatMap((bench) => [
-        ['old', false, [bench]],
-        ['candidate', false, [bench]],
-      ]),
+      operations.slice(firstMeasurement).map(({ revision, args }) => [revision, ...args.slice(-2)]),
+      comparisonBenches.flatMap((bench) =>
+        ['case', 'second'].flatMap((name) => [
+          ['old', '--exact', `${bench}/${name}`],
+          ['candidate', '--exact', `${bench}/${name}`],
+        ]),
+      ),
     );
     assert.ok(operations.every((operation) => operation.toolchain === '1.95.0'));
     assert.equal(
@@ -429,13 +434,13 @@ test('comparison prebuilds both revisions and all six benches before any measure
       builds.find((operation) => operation.revision === 'old').target,
       builds.find((operation) => operation.revision === 'candidate').target,
     );
-    assert.equal((await baselineFiles()).length, 6);
+    assert.equal((await baselineFiles()).length, 12);
     const environment = JSON.parse(
       await readFile(join(repo, 'target/criterion/runner-environment.json'), 'utf8'),
     );
     assert.equal(environment.workflow.GITHUB_SHA, old);
     const log = await readFile(
-      join(repo, 'target/criterion/comparison/old-function_dispatch.log'),
+      join(repo, 'target/criterion/comparison/old-function_dispatch-1.log'),
       'utf8',
     );
     assert.match(log, /measurement-tail old function_dispatch/);
@@ -448,6 +453,15 @@ test('comparison prebuilds both revisions and all six benches before any measure
       1,
       'temporary old checkout must be cleaned up',
     );
+  });
+});
+
+test('candidate may not omit a listed case', async () => {
+  await withComparisonFixture(async ({ invoke, baselineFiles }) => {
+    const result = invoke({ BENCH_FAIL: 'omit' });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Criterion case mismatch/);
+    assert.deepEqual(await baselineFiles(), []);
   });
 });
 
@@ -488,7 +502,7 @@ test('partial old measurements are diagnostic data, never an installed candidate
       'partial old results must not become candidate baseline data',
     );
     assert.match(
-      await readFile(join(repo, 'target/criterion/comparison/old-tier_compare.log'), 'utf8'),
+      await readFile(join(repo, 'target/criterion/comparison/old-tier_compare-0.log'), 'utf8'),
       /measurement-tail/,
     );
   });
