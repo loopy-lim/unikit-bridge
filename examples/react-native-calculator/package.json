@@ -54,9 +54,9 @@
     "@unikit-bridge/rustra": "file:../../packages/rustra",
     "expo": "~54.0.33",
     "expo-status-bar": "~3.0.9",
-    "msgpackr": "^2.0.1",
+    "msgpackr": "^2.1.6",
     "nitro-bench": "workspace:*",
-    "react": "19.1.0",
+    "react": "19.3.1",
     "react-native": "0.81.5",
     "react-native-nitro-modules": "0.37.2",
     "unikit-calculator": "workspace:*"
@@ -64,8 +64,8 @@
   "devDependencies": {
     "@react-native-community/cli": "20.2.0",
     "@react-native-community/cli-platform-android": "20.2.0",
-    "@react-native-community/cli-platform-ios": "21.1.1",
-    "@types/react": "~19.1.0",
+    "@react-native-community/cli-platform-ios": "21.1.2",
+    "@types/react": "~19.3.4",
     "typescript": "~5.9.2"
   },
   "overrides": {
