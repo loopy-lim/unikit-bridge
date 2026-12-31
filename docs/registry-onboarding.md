@@ -2,7 +2,7 @@ English | [한국어](registry-onboarding.ko.md)
 
 # Verify public-registry onboarding
 
-New applications install **`@unikit-bridge/rustra@0.18.0`** (subpath exports) and depend on
+New applications install **`@unikit-bridge/rustra@0.19.0`** (subpath exports) and depend on
 `unikit-bridge` on crates.io only. Legacy multi-package pins below describe how the
 registry consumer gate exercises published lines; see [package consolidation](migrations/package-consolidation.md) when upgrading manifests.
 

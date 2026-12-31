@@ -88,7 +88,7 @@ target 이름은 Cargo metadata에서 추론하므로 보통 `rustLibrary`는 �
 Bun 1.4 이상으로 의존성을 추가한 뒤 setup을 실행합니다.
 
 ```bash
-bun add @unikit-bridge/rustra@0.18.0
+bun add @unikit-bridge/rustra@0.19.0
 bunx --bun rustra setup --config unikit.json
 ```
 
