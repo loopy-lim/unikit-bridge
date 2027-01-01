@@ -5,11 +5,11 @@
     "": {
       "name": "rustra-site",
       "dependencies": {
-        "@unikit-bridge/ui": "^0.8.0",
+        "@unikit-bridge/ui": "^0.9.0",
         "github-slugger": "^2.0.0",
         "highlight.js": "^11.13.0",
-        "lucide-react": "^1.94.0",
-        "markdown-it": "^15.2.0",
+        "lucide-react": "^1.96.0",
+        "markdown-it": "^15.2.2",
         "next": "16.5.3",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -227,7 +227,7 @@
 
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.1.2", "", { "os": "win32", "cpu": "x64" }, "sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ=="],
 
-    "@unikit-bridge/ui": ["@unikit-bridge/ui@0.8.0", "", { "dependencies": { "@stylexjs/stylex": "0.15.4" }, "peerDependencies": { "@tiptap/extensions": "^3.0.0", "@tiptap/markdown": "^3.0.0", "@tiptap/pm": "^3.0.0", "@tiptap/react": "^3.0.0", "@tiptap/starter-kit": "^3.0.0", "@ui-sdk/core": "0.1.0-beta.6", "class-variance-authority": "^0.7.0", "clsx": "^2.1.0", "lightningcss": "~1.30.1", "lucide-react": "^1.71.0", "lucide-react-native": "^1.71.0", "react": "^19.0.0", "react-dom": "^19.0.0", "react-hook-form": "^7.0.0", "react-native": ">=0.81.0", "react-native-reanimated": ">=4.0.0", "react-native-svg": ">=15.0.0", "react-native-webview": "^14.0.0", "react-strict-dom": "0.0.55", "tailwind-merge": "^3.0.0", "uniwind": ">=1.13.0" }, "optionalPeers": ["@tiptap/extensions", "@tiptap/markdown", "@tiptap/pm", "@tiptap/react", "@tiptap/starter-kit", "@ui-sdk/core", "lightningcss", "lucide-react", "lucide-react-native", "react-dom", "react-hook-form", "react-native", "react-native-reanimated", "react-native-svg", "react-native-webview", "react-strict-dom", "uniwind"], "bin": { "unikit-motion-css": "tools/motion-css.cjs" } }, "sha512-6kAaEiTEDoVynP/9dFCxWD6XoQ3rTWiUGD924W9XouqUgUrmbj3KrW18H2n6MlHugPgvmD54RUUObv1/7Hsl4w=="],
+    "@unikit-bridge/ui": ["@unikit-bridge/ui@0.9.0", "", { "dependencies": { "@stylexjs/stylex": "0.15.4" }, "peerDependencies": { "@a2ui/web_core": "~0.16.1", "@tiptap/extensions": "^3.0.0", "@tiptap/markdown": "^3.0.0", "@tiptap/pm": "^3.0.0", "@tiptap/react": "^3.0.0", "@tiptap/starter-kit": "^3.0.0", "@ui-sdk/core": "0.1.0-beta.6", "class-variance-authority": "^0.7.0", "clsx": "^2.1.0", "lightningcss": "~1.30.1", "lucide-react": "^1.71.0", "lucide-react-native": "^1.71.0", "react": "^19.0.0", "react-dom": "^19.0.0", "react-hook-form": "^7.0.0", "react-native": ">=0.81.0", "react-native-reanimated": ">=4.0.0", "react-native-svg": ">=15.0.0", "react-native-webview": "^14.0.0", "react-strict-dom": "0.0.55", "tailwind-merge": "^3.0.0", "uniwind": ">=1.13.0", "zod": "^3.25.76" }, "optionalPeers": ["@a2ui/web_core", "@tiptap/extensions", "@tiptap/markdown", "@tiptap/pm", "@tiptap/react", "@tiptap/starter-kit", "@ui-sdk/core", "lightningcss", "lucide-react", "lucide-react-native", "react-dom", "react-hook-form", "react-native", "react-native-reanimated", "react-native-svg", "react-native-webview", "react-strict-dom", "uniwind", "zod"], "bin": { "unikit-motion-css": "tools/motion-css.cjs" } }, "sha512-Iu3SpmXEq6Jq6/CHmV1kP00USgrXXgAAcrIpc/hiOidhprlzLvsfdT1wkFUg5kQfylekS/Y5Ai0lprYaxK8NZg=="],
 
     "@zeit/schemas": ["@zeit/schemas@2.36.0", "", {}, "sha512-7kjMwcChYEzMKjeex9ZFXkt1AyNov9R5HZtjBKVsmVpw7pa7ZtlCGvCBC2vnnXctaYN+aRI61HjIqeetZW5ROg=="],
 
@@ -355,11 +355,11 @@
 
     "loose-envify": ["loose-envify@1.4.0", "", { "dependencies": { "js-tokens": "^3.0.0 || ^4.0.0" }, "bin": { "loose-envify": "cli.js" } }, "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q=="],
 
-    "lucide-react": ["lucide-react@1.94.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ=="],
+    "lucide-react": ["lucide-react@1.96.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw=="],
 
     "magic-string": ["magic-string@1.4.5", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w=="],
 
-    "markdown-it": ["markdown-it@15.2.0", "", { "dependencies": { "argparse": "^3.0.4", "entities": "^8.1.0", "linkify-it": "^6.1.2", "mdurl": "^2.1.0", "punycode.js": "^2.3.1", "uc.micro": "^3.0.0" }, "bin": { "markdown-it": "bin/markdown-it.mjs" } }, "sha512-VNZbudCJJe79woBxhGjMtsUuJ3tyh+G7hG0HQRv5QpXx0CgoprqUuGsgeFPF5SjDe1IREN5OchFqx9YWVLk3NQ=="],
+    "markdown-it": ["markdown-it@15.2.2", "", { "dependencies": { "argparse": "^3.0.4", "entities": "^8.1.0", "linkify-it": "^6.1.2", "mdurl": "^2.1.0", "punycode.js": "^2.3.1", "uc.micro": "^3.0.0" }, "bin": { "markdown-it": "bin/markdown-it.mjs" } }, "sha512-pGN/uzpFJntXypDJ9SCeQaeDqppePXLyoXEjLWG1d0M5HEkMWCXyAG41SDoWZN80alIzb7HnbURo4ixRWiV32A=="],
 
     "mdurl": ["mdurl@2.1.0", "", {}, "sha512-1+HBaOx0zi/dQWht8rNv9MYf9qqpqL/kxI0hXImU6Y547zM6Sni8BQibt7ifgMcYtQg41ao3Ivd6cnSM86inpg=="],
 
